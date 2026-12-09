@@ -7,7 +7,8 @@
 - Geliştirme ve teslim kuralları [AGENTS.md](AGENTS.md) dosyasında. Test kapsamı yeni yazılan, kodu değiştirilen ve ortak kod değişikliğinden etkilenen oyunları içeriyor. Mobil hedefler Android Chrome ve iPhone Safari.
 - Görsel öncelikler animasyon kalitesi ve sahne içinde birbiriyle uyumlu görsel varlıklar. Renk paleti çocuklara uygun olacak şekilde oyun bazında seçiliyor.
 - **Gerçek 2 kutulu laptop düzeni, 38. oyun ve varsayılan 2 kişilik mod:** `GameFrame` içinde `splitGameChildren` ile tüm oyunlarda kontroller sol kutuya (`.game-controls-pane`), tahta sağ kutuya (`.game-board-pane`) ayrıldı. **#38 Çarpışan Sayılar** (`g38_carpisan_sayilar`) eklendi (`10×10` çarpım tablosu, sırayla çarpan seçme, Basketbol vs Futbol 4'lü sıra). `g01`–`g24` oyunları varsayılan olarak `2 Kişi` (`pvp`) modunda başlatıldı.
-- **Son doğrulama:** `npm test` (38 dosya, 189 test geçti), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` başarılı. Tarayıcıda masaüstü görsel kontrolü beklemede.
+- **Son doğrulama ve depo:** `npm test` (**39 dosya, 193 test** geçti), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` başarılı. Proje `.gitignore` ve `README.md` ile birlikte `https://github.com/insifa0/Akil_Atolyesi.git` (`main`) deposuna yüklendi.
+- **Yarın için sıradaki adım:** Laptop tarayıcısında gerçek 2 kutulu düzeni ve `#38 Çarpışan Sayılar` oyununu canlı kontrol edip [GOREV_LISTESI.md](GOREV_LISTESI.md) 5. (animasyonlar) ve 6. (son teslim testi) adımlarını tamamlamak.
 
 ## Görsel referans · Merak Adası
 
@@ -19,13 +20,13 @@
 ### 2026-12-10 · Gerçek 2 kutulu laptop düzeni, #38 Çarpışan Sayılar ve 2 kişilik varsayılan mod
 
 - **Değişiklikler.** `GameFrame.tsx` içine `splitGameChildren` eklendi; `.game-controls-pane` sol kutuda, `.game-board-pane` sağ kutuda yer alacak şekilde `src/index.css` laptop (`>= 960px`) düzeni güncellendi (mobilde `display: contents` ile dikey akış korundu). Yeni oyun `#38 Çarpışan Sayılar` (`src/games/g38_carpisan_sayilar/`) oluşturuldu, `catalog.ts` ve `GameCoverArt.tsx` içine eklendi. `g01`–`g24` arası tüm strateji oyunları varsayılan `pvp` (`2 Kişi`) moduna alındı.
-- **Doğrulama.** `npm test`, `npm run lint` ve `npm run build` çalıştırılıyor.
+- **Doğrulama ve GitHub.** `GameCoverArt.test.ts` 38 oyun için güncellendi; `npm test` (39 dosya, 193 test), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` geçti. `.gitignore` oluşturularak `https://github.com/insifa0/Akil_Atolyesi.git` (`main`) deposuna ilk gönderim yapıldı.
 
 ### 2026-12-10 · 2 sütunlu masaüstü düzeni, tahta görünürlüğü düzeltmesi, yeni varlıklar ve bot hızı
 
 - **Hata ve çözüm (not):** `.oak-frame` üzerinde `width: fit-content` ve `svg { width: auto; max-height: 54dvh; }` kullanıldığında *Köprü Yarışı* gibi `width="100%"` SVG tahtaları 0×0 piksele çöküyordu. İkinci olarak, kaydırılabilir 2 sütunlu `.game-main` üzerinde `align-content: center` + açık satır şablonu olmadan `grid-row: 1 / span 10` kullanıldığında üst kısım kırpılıp sol sütunda boşluk oluştu. Düzeltme: `align-content: start`, `grid-template-rows: repeat(5, auto) 1fr` ve tahta genişliği `min(100%, calc(100dvh - 165px))` ile kaydırma çubuğu ve kırpılma tamamen kaldırıldı.
 - **Değişiklikler.** `@media (min-width: 960px)` için sol sütunda kontroller/skor/durum, sağ sütunda büyük tahta olacak şekilde 2 sütunlu CSS Grid düzeni kuruldu. `src/assets/merak-adasi-genis.jpg` masaüstü arka planı, `src/assets/kasif-erkek.png` ve `src/assets/kasif-kiz.png` katalog maskotu + Öğretmen Modu/zafer ekranı oyuncu avatarları olarak eklendi. 24 bot oyununda hamle gecikmesi `850 ms` (Öğretmen Modu'nda `1100 ms`) yapıldı; SVG taş/şekil geçiş animasyonları eklendi.
-- **Doğrulama.** `npm test`, `npm run lint` ve `npm run build` çalıştırılıyor.
+- **Doğrulama.** Sonraki adımda 2 kutulu düzenle birlikte doğrulandı (`npm test`, `npm run lint`, `npm run build` geçti).
 
 ### 2026-12-09 · Öğretmen Modu ve sınıf özellikleri
 
