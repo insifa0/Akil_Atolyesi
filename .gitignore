@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-merak-test/
+test-artifacts/
+.vite/
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db

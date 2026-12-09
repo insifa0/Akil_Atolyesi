@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest'
+import {
+  algebraicToSq,
+  applyMove,
+  chooseBotMove,
+  createInitialState,
+  getLegalMoves,
+  perft,
+  stateFromFen,
+} from './rules'
+
+describe('g24_satranc (Satranç — Full FIDE Rules)', () => {
+  it('matches exact Perft(1)=20 and Perft(2)=400 from initial position', () => {
+    const init = createInitialState()
+    expect(perft(init, 1)).toBe(20)
+    expect(perft(init, 2)).toBe(400)
+  })
+
+  it('supports short & long castling and blocks castling through attacked transit square', () => {
+    // White can castle both ways when path is clear and unattacked
+    const clear = stateFromFen('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1')
+    const moves = getLegalMoves(clear)
+    const castleK = moves.find((m) => m.castle === 'K')
+    const castleQ = moves.find((m) => m.castle === 'Q')
+    expect(castleK).toBeDefined()
+    expect(castleQ).toBeDefined()
+
+    // Execute queenside castle and verify king on c1 & rook on d1
+    const afterQ = applyMove(clear, castleQ!)
+    expect(afterQ.board[algebraicToSq('c1')]).toEqual({ color: 'w', type: 'k' })
+    expect(afterQ.board[algebraicToSq('d1')]).toEqual({ color: 'w', type: 'r' })
+
+    // Black rook on f8 attacks f1 (kingside transit square) -> short castling MUST be forbidden!
+    const attackedF1 = stateFromFen('4kr2/8/8/8/8/8/8/R3K2R w KQ - 0 1')
+    const movesBlocked = getLegalMoves(attackedF1)
+    expect(movesBlocked.find((m) => m.castle === 'K')).toBeUndefined()
+    expect(movesBlocked.find((m) => m.castle === 'Q')).toBeDefined()
+  })
+
+  it('supports en passant AND forbids horizontal discovered-check en passant', () => {
+    // Legal en passant: white pawn on e5 captures black pawn that just moved d7-d5
+    const epReady = stateFromFen('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1')
+    const epMove = getLegalMoves(epReady).find((m) => m.isEnPassant)
+    expect(epMove).toBeDefined()
+    expect(epMove?.to).toBe(algebraicToSq('d6'))
+
+    const afterEp = applyMove(epReady, epMove!)
+    expect(afterEp.board[algebraicToSq('d6')]).toEqual({ color: 'w', type: 'p' })
+    expect(afterEp.board[algebraicToSq('d5')]).toBeNull()
+
+    // Horizontal discovered-check pin: White King on a5, White Pawn on e5, Black Pawn on d5, Black Rook on h5
+    // Capturing en passant removes BOTH pawns from rank 5, exposing White King to Black Rook on h5 -> ILLEGAL!
+    const epPinned = stateFromFen('4k3/8/8/K2pP2r/8/8/8/8 w - d6 0 1')
+    const illegalEp = getLegalMoves(epPinned).find((m) => m.isEnPassant)
+    expect(illegalEp).toBeUndefined()
+  })
+
+  it('generates all 4 promotion choices and executes promotion', () => {
+    const promoState = stateFromFen('4k3/P7/8/8/8/8/8/4K3 w - - 0 1')
+    const promoMoves = getLegalMoves(promoState).filter(
+      (m) => m.from === algebraicToSq('a7') && m.to === algebraicToSq('a8'),
+    )
+    expect(promoMoves.map((m) => m.promotion).sort()).toEqual(['b', 'n', 'q', 'r'])
+
+    const promoted = applyMove(promoState, promoMoves.find((m) => m.promotion === 'q')!)
+    expect(promoted.board[algebraicToSq('a8')]).toEqual({ color: 'w', type: 'q' })
+  })
+
+  it('detects checkmate, stalemate, insufficient material, and 50-move draw', () => {
+    // Fool's mate
+    let s = createInitialState()
+    s = applyMove(s, { from: algebraicToSq('f2'), to: algebraicToSq('f3') })
+    s = applyMove(s, { from: algebraicToSq('e7'), to: algebraicToSq('e5') })
+    s = applyMove(s, { from: algebraicToSq('g2'), to: algebraicToSq('g4') })
+    s = applyMove(s, { from: algebraicToSq('d8'), to: algebraicToSq('h4') })
+    expect(s.status).toBe('checkmate')
+    expect(s.winner).toBe('b')
+
+    // Stalemate
+    const stale = stateFromFen('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1')
+    expect(stale.status).toBe('stalemate')
+    expect(stale.winner).toBe('draw')
+
+    // Insufficient material (K+B vs K)
+    const insuf = stateFromFen('4k3/8/8/8/8/8/4B3/4K3 w - - 0 1')
+    expect(insuf.status).toBe('draw_insufficient')
+    expect(insuf.winner).toBe('draw')
+
+    // 50-move draw (halfMoveClock = 100)
+    const fifty = stateFromFen('4k3/8/8/8/8/8/4R3/4K3 w - - 100 60')
+    expect(fifty.status).toBe('draw_fifty')
+    expect(fifty.winner).toBe('draw')
+  })
+
+  it('PST Alpha-Beta bot chooses a legal move and finds mate in 1', () => {
+    const mateIn1 = stateFromFen('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1')
+    const best = chooseBotMove(mateIn1, 'orta')
+    expect(best).not.toBeNull()
+    if (best) {
+      const next = applyMove(mateIn1, best)
+      expect(next.status).toBe('checkmate')
+      expect(next.winner).toBe('w')
+    }
+  })
+})

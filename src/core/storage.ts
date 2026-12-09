@@ -1,0 +1,141 @@
+import type { AppSettings, GameResultPayload, GameStats } from './types'
+import { getTodayKey } from './daily'
+
+const SETTINGS_KEY = 'akil_atolyesi_settings_v1'
+const STATS_KEY = 'akil_atolyesi_stats_v1'
+const SAVE_PREFIX = 'akil_atolyesi_save_v1_'
+const TUTORIAL_PREFIX = 'akil_atolyesi_tutorial_v1_'
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  soundEnabled: true,
+  musicEnabled: true,
+  musicTrack: 'auto',
+  reducedMotion: false,
+  colorblindPatterns: true,
+  grayscaleTest: false,
+  teacherMode: false,
+  teacherP1Name: '1. Oyuncu',
+  teacherP2Name: '2. Oyuncu',
+  teacherRelaxedTimer: false,
+  teacherLargeText: false,
+}
+
+export function loadSettings(): AppSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY)
+    if (!raw) {
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      return { ...DEFAULT_SETTINGS, reducedMotion: Boolean(prefersReduced) }
+    }
+    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<AppSettings>) }
+  } catch {
+    return { ...DEFAULT_SETTINGS }
+  }
+}
+
+export function saveSettings(settings: AppSettings): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadAllStats(): Record<string, GameStats> {
+  try {
+    const raw = localStorage.getItem(STATS_KEY)
+    return raw ? (JSON.parse(raw) as Record<string, GameStats>) : {}
+  } catch {
+    return {}
+  }
+}
+
+export function recordGameResult(
+  gameId: string,
+  result: GameResultPayload,
+  isDaily = false,
+): Record<string, GameStats> {
+  const all = loadAllStats()
+  const cur: GameStats = all[gameId] ?? { played: 0, wins: 0 }
+  const next: GameStats = {
+    ...cur,
+    played: cur.played + 1,
+    wins: cur.wins + (result.winner === 'p1' || result.winner === 'win' ? 1 : 0),
+  }
+  if (typeof result.score === 'number') {
+    next.bestScore = cur.bestScore === undefined ? result.score : Math.max(cur.bestScore, result.score)
+  }
+  if (typeof result.timeSec === 'number' && result.timeSec > 0) {
+    next.bestTimeSec =
+      cur.bestTimeSec === undefined ? result.timeSec : Math.min(cur.bestTimeSec, result.timeSec)
+  }
+  if (typeof result.levelCompleted === 'number') {
+    next.highestLevel = Math.max(cur.highestLevel ?? 0, result.levelCompleted)
+  }
+  if (isDaily && (result.winner === 'win' || result.winner === 'p1')) {
+    next.dailyCompletedDate = getTodayKey()
+  }
+  const updated = { ...all, [gameId]: next }
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(updated))
+  } catch {
+    // Ignore storage errors
+  }
+  return updated
+}
+
+export function saveGameState<T>(gameId: string, state: T): void {
+  try {
+    localStorage.setItem(
+      SAVE_PREFIX + gameId,
+      JSON.stringify({ v: 1, ts: Date.now(), state }),
+    )
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+export function loadGameState<T>(gameId: string): T | null {
+  try {
+    const raw = localStorage.getItem(SAVE_PREFIX + gameId)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { v?: number; state?: T }
+    return parsed && parsed.v === 1 && parsed.state !== undefined ? parsed.state : null
+  } catch {
+    return null
+  }
+}
+
+export function clearGameState(gameId: string): void {
+  try {
+    localStorage.removeItem(SAVE_PREFIX + gameId)
+  } catch {
+    // Ignore
+  }
+}
+
+export function hasSavedGame(gameId: string): boolean {
+  try {
+    return localStorage.getItem(SAVE_PREFIX + gameId) !== null
+  } catch {
+    return false
+  }
+}
+
+export function hasSeenTutorial(gameId: string): boolean {
+  try {
+    return localStorage.getItem(TUTORIAL_PREFIX + gameId) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function markTutorialSeen(gameId: string): void {
+  try {
+    localStorage.setItem(TUTORIAL_PREFIX + gameId, '1')
+  } catch {
+    // Ignore storage errors
+  }
+}
