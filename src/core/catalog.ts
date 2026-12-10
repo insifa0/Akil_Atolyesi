@@ -37,6 +37,7 @@ import Game_g35_dusen_bilye from '../games/g35_dusen_bilye'
 import Game_g36_isin_aynasi from '../games/g36_isin_aynasi'
 import Game_g37_kurbaga from '../games/g37_kurbaga'
 import Game_g38_carpisan_sayilar from '../games/g38_carpisan_sayilar'
+import Game_g39_resimli_sozler from '../games/g39_resimli_sozler'
 
 export const GAME_CATALOG: readonly GameMeta[] = [
   // === TAHTA VE STRATEJİ (24 OYUN) ===
@@ -743,6 +744,25 @@ export const GAME_CATALOG: readonly GameMeta[] = [
       'Yatay, dikey veya çapraz 4 topunu yan yana getiren oyuncu kazanır!',
     ],
     component: Game_g38_carpisan_sayilar,
+  },
+  {
+    id: 'g39_resimli_sozler',
+    num: 39,
+    slug: 'resimli-sozler',
+    name: 'Resimli Sözler',
+    category: 'mantik',
+    shortDesc: 'Görsel sahne ve anlam ipuçlarından atasözü ve deyimleri bul; az ipucuyla yüksek puan kap.',
+    playersLabel: 'Tek Kişi',
+    complexity: 2,
+    icon: '🖼️',
+    accent: '#D3A665',
+    supportsDaily: true,
+    tutorialSteps: [
+      'Görselden veya Anlamdan modunu seç; Karışık, Atasözü ya da Deyim destesini oyna.',
+      'İstersen harf aç, istersen "Tahmin Et" düğmesine basıp doğrudan tüm sözü yazarak yüksek puan al.',
+      'Ne kadar az harf ipucu ve yanlış tahmin yaparsan o kadar çok puan kazanırsın!',
+    ],
+    component: Game_g39_resimli_sozler,
   },
 ] as const
 

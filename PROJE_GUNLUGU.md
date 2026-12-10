@@ -7,8 +7,9 @@
 - Geliştirme ve teslim kuralları [AGENTS.md](AGENTS.md) dosyasında. Test kapsamı yeni yazılan, kodu değiştirilen ve ortak kod değişikliğinden etkilenen oyunları içeriyor. Mobil hedefler Android Chrome ve iPhone Safari.
 - Görsel öncelikler animasyon kalitesi ve sahne içinde birbiriyle uyumlu görsel varlıklar. Renk paleti çocuklara uygun olacak şekilde oyun bazında seçiliyor.
 - **Gerçek 2 kutulu laptop düzeni, 38. oyun ve varsayılan 2 kişilik mod:** `GameFrame` içinde `splitGameChildren` ile tüm oyunlarda kontroller sol kutuya (`.game-controls-pane`), tahta sağ kutuya (`.game-board-pane`) ayrıldı. **#38 Çarpışan Sayılar** (`g38_carpisan_sayilar`) eklendi (`10×10` çarpım tablosu, sırayla çarpan seçme, Basketbol vs Futbol 4'lü sıra). `g01`–`g24` oyunları varsayılan olarak `2 Kişi` (`pvp`) modunda başlatıldı.
-- **Son doğrulama ve depo:** `npm test` (**39 dosya, 193 test** geçti), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` başarılı. Proje `.gitignore` ve `README.md` ile birlikte `https://github.com/insifa0/Akil_Atolyesi.git` (`main`) deposuna yüklendi.
-- **Yarın için sıradaki adım:** Laptop tarayıcısında gerçek 2 kutulu düzeni ve `#38 Çarpışan Sayılar` oyununu canlı kontrol edip [GOREV_LISTESI.md](GOREV_LISTESI.md) 5. (animasyonlar) ve 6. (son teslim testi) adımlarını tamamlamak.
+- **#39 Resimli Sözler ve Web Skill'i:** `g39_resimli_sozler` eklendi (25 atasözü + 25 deyim = 50 kart, `Görselden`/`Anlamdan` modu, `Karışık`/`Atasözü`/`Deyim` filtresi, az harf ipucuyla daha yüksek puan veren sistem, sol panelde `Tahmin Et` kutucuğu ve `Anlam İpucunu Göster` düğmesi, Türkçe/fiziksel klavye, `Arşiv 0/50` ve `createPortal` ile tam ekran bulanık arka planlı görsel önizleme). **21 atasözü görseli** (`public/sozler/`, 640×640 JPEG, toplam 1.1 MB) bağlandı; `#5, #8, #15, #18` atasözleri ile `#26–#50` deyimlerinin görselleri bekleniyor. Web-öncelikli oyun geliştirme notları `.agent/skills/akil-atolyesi-web-oyun/SKILL.md` dosyasına kaydedildi.
+- **Son doğrulama ve depo:** `npm test` (**40 dosya, 200 test** geçti), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` başarılı (PWA precache 47 dosya).
+- **Sıradaki adım:** Kalan atasözü/deyim görsellerini `gorseller/` üzerinden `public/sozler/` altına eklemek; istenirse `.mp3`/`.ogg` müzik dosyasını `public/audio/` altına ekleyip bağlamak ve [GOREV_LISTESI.md](GOREV_LISTESI.md) 5.–6. adımlarını tamamlamak.
 
 ## Görsel referans · Merak Adası
 
@@ -16,6 +17,22 @@
 - Dörtlü Sıra için turkuaz çerçeve, derin yuvalar ve sarı/mercan taşlar. Işın Aynası için krem karolar, renkli aynalar ve belirgin ışın. Oyun parçalarını küçük ekranda şekil ve kontrastla okunabilir tut.
 
 ## Geçmiş
+
+### 2026-12-10 · #39 Resimli Sözler görselleri, sıfır kaydırma düzeni ve tam ekran önizleme
+
+- **Değişiklikler.** `gorseller/` içindeki 21 adet görsel incelenip ilgili atasözleriyle eşleştirildi (`01–04, 06–07, 09–14, 16–17, 19–25`), `640×640` JPEG (toplam 1.1 MB) olarak `public/sozler/` altına optimize edildi ve `data.ts` içinde bağlandı. `Anlam İpucunu Göster` düğmesi ve `Tahmin Et` kutucuğu sol kontrol paneline alındı; masaüstünde (`>= 960px`) görsel alanı `flex: 1 1 auto; min-height: 0;` ile sıfır kaydırma çubuğu ve büyük görsel gösterecek şekilde düzenlendi. Görsele tıklayınca açılan bulanık arka planlı tam ekran önizleme (`lightbox`) ve Arşiv modalı eklendi.
+- **Hatalar ve çözümler (not):**
+  1. `public/sozler/*.jpg` ham ~2.2 MB dosyaları `vite-plugin-pwa` 2 MiB precache sınırını aştığı için derleme hata verdi → `640×640` JPEG'e düşürülerek çözüldü.
+  2. `src/index.css` içindeki `.game-shell .board-stage svg { width: 100%; }` kuralı `.board-stage` içindeki Lucide `<Eye />` ikonunu büyüttü → `.rs-board-stage button svg` için `15×15 px` sınırı eklendi.
+  3. `.game-controls-pane` üzerindeki `backdrop-filter: blur(8px)`, `position: fixed` tam ekran önizlemeyi sol panele hapsetti → hem tam ekran görsel hem Arşiv modalı `createPortal(..., document.body)` ile dışarı taşındı.
+  4. İlk prompt şablonunda arka planı ikiye bölen ifade (`Warm cream and soft lagoon turquoise backdrop`) yerine yumuşak geçişli tek zemin ve meslek/aksiyon detayları standartlaştırıldı.
+- **Doğrulama.** `npm test` (40 dosya, 200 test), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` (PWA precache 47 dosya) geçti. Tüm notlar `.agent/skills/akil-atolyesi-web-oyun/SKILL.md` dosyasına işlendi.
+
+### 2026-12-10 · #39 Resimli Sözler oyunu, Tahmin Et puanlama sistemi ve web skill'i
+
+- **Değişiklikler.** `src/games/g39_resimli_sozler/` altında `data.ts` (50 atasözü ve deyim), `rules.ts`, `rules.test.ts`, `styles.css` ve `index.tsx` oluşturuldu; `catalog.ts`, `GameCoverArt.tsx` ve `GameCoverArt.test.ts` güncellendi. Masaüstü 2 sütunlu `GameFrame` düzeni için tahta alanına `.board-stage` sınıfı verildi ve fiziksel Türkçe klavye desteği eklendi. `.agent/skills/akil-atolyesi-web-oyun/SKILL.md` oluşturuldu.
+- **Hata ve çözüm (not):** İlk `tsc -b` derlemesinde `sfx.click()`, `sfx.pop()` ve `sfx.error()` çağrıları TS2339 hatası verdi (`src/core/audio.ts` yalnızca `tap`, `place`, `invalid`, `win` vb. sunar). Metotlar `sfx.tap()`, `sfx.place()`, `sfx.invalid()` olarak düzeltildi ve skill dosyasına not eklendi.
+- **Doğrulama.** `npm test` (40 dosya, 200 test), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` geçti.
 
 ### 2026-12-10 · Gerçek 2 kutulu laptop düzeni, #38 Çarpışan Sayılar ve 2 kişilik varsayılan mod
 

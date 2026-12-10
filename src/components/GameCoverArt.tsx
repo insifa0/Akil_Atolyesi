@@ -61,6 +61,7 @@ export const COVER_GAME_IDS: readonly string[] = [
   'g36_isin_aynasi',
   'g37_kurbaga',
   'g38_carpisan_sayilar',
+  'g39_resimli_sozler',
 ] as const
 
 function CoverDefs({ uid }: { uid: string }) {
@@ -1314,6 +1315,30 @@ function renderScene(gameId: string, uid: string): ReactNode {
             <circle cx="119" cy="89" r="9.5" fill="#F8FBFF" stroke="#1E3A5F" strokeWidth="1.6" />
             <circle cx="151" cy="89" r="9.5" fill="#F8FBFF" stroke="#1E3A5F" strokeWidth="1.6" />
           </g>
+        </g>
+      )
+    }
+    case 'g39_resimli_sozler': {
+      return (
+        <g>
+          <rect width="240" height="160" fill={`url(#${uid}-wood)`} />
+          <rect x="28" y="18" width="184" height="84" rx="12" fill="#FFF8E9" stroke="#9F7036" strokeWidth="3" />
+          <rect x="86" y="28" width="68" height="16" rx="8" fill="#F3DEB3" />
+          <circle cx="120" cy="64" r="14" fill="#2CA391" opacity="0.85" />
+          <path d="M120 50 C126 58 128 65 120 74 C112 65 114 58 120 50 Z" fill="#FFFDF7" opacity="0.85" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <rect
+              key={i}
+              x={54 + i * 28}
+              y="114"
+              width="22"
+              height="26"
+              rx="6"
+              fill="#FFFDF7"
+              stroke="#C69553"
+              strokeWidth="2"
+            />
+          ))}
         </g>
       )
     }

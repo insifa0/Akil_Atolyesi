@@ -4,8 +4,8 @@ import { COVER_GAME_IDS } from './GameCoverArt'
 
 describe('GameCoverArt', () => {
   it('covers all games in GAME_CATALOG without duplicates', () => {
-    expect(GAME_CATALOG).toHaveLength(38)
-    expect(COVER_GAME_IDS).toHaveLength(38)
+    expect(GAME_CATALOG).toHaveLength(39)
+    expect(COVER_GAME_IDS).toHaveLength(39)
 
     const coverSet = new Set(COVER_GAME_IDS)
     expect(coverSet.size).toBe(GAME_CATALOG.length)
