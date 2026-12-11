@@ -1,6 +1,6 @@
 # Akıl Atölyesi · Merak Adası
 
-37 adet strateji, dikkat & hız ve mantık oyununu içeren etkileşimli web uygulaması. Dizüstü bilgisayar (laptop) üzerinde öğretmen ve öğrencilerin birlikte oynaması için **Öğretmen Modu** ile mobil web deneyimini bir arada sunar.
+39 adet strateji, dikkat & hız ve mantık oyununu içeren etkileşimli web uygulaması. Dizüstü bilgisayar (laptop) üzerinde öğretmen ve öğrencilerin birlikte oynaması için **Öğretmen Modu** ile mobil web deneyimini bir arada sunar.
 
 ## Gereksinimler
 
@@ -8,17 +8,16 @@
 
 ## Yerelde (Local) Çalıştırma
 
-Proje kaynakları `akil_atolyesi_kaynak` klasöründedir. Terminali açıp aşağıdaki adımları izleyin:
+Proje kaynakları deponun kök klasöründedir. Terminali açıp aşağıdaki adımları izleyin:
 
 ```powershell
-cd akil_atolyesi_kaynak
 npm install
 npm run dev
 ```
 
 Terminalde görünen yerel adresi (genellikle `http://localhost:5173`) tarayıcıda açın.
 
-> İlk kurulumdan sonra `node_modules` hazırsa sonraki çalıştırmalarda yalnızca `cd akil_atolyesi_kaynak` ve `npm run dev` yeterlidir.
+> İlk kurulumdan sonra `node_modules` hazırsa sonraki çalıştırmalarda yalnızca `npm run dev` yeterlidir.
 
 ## Diğer Yararlı Komutlar
 

@@ -215,6 +215,8 @@ export function GameFrame({
 
   const paused = isPaused || autoPaused
   const { controls, boards } = splitGameChildren(children)
+  // Kontrolleri kendi içinde taşıyan oyunlarda (ör. Kurbağa) boş sol kutu gösterilmez.
+  const boardOnly = boards.length > 0 && controls.length === 0 && !toast
   const isVictory = Boolean(
     result && (result.winner === 'win' || result.winner === 'p1'),
   )
@@ -496,21 +498,32 @@ export function GameFrame({
         </section>
       )}
 
-      <main className={`game-main ${isShaking ? 'anim-shake' : ''}`}>
+      <main
+        className={[
+          'game-main',
+          boards.length > 0 ? 'game-main--split' : '',
+          boardOnly ? 'game-main--board-only' : '',
+          isShaking ? 'anim-shake' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
         {boards.length > 0 ? (
           <>
-            <div className="game-controls-pane">
-              {toast && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className={`toast-banner ${toast.kind === 'error' ? 'error' : toast.kind === 'success' ? 'success' : ''}`}
-                >
-                  {toast.text}
-                </div>
-              )}
-              {controls}
-            </div>
+            {!boardOnly && (
+              <div className="game-controls-pane">
+                {toast && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className={`toast-banner ${toast.kind === 'error' ? 'error' : toast.kind === 'success' ? 'success' : ''}`}
+                  >
+                    {toast.text}
+                  </div>
+                )}
+                {controls}
+              </div>
+            )}
             <div className="game-board-pane">{boards}</div>
           </>
         ) : (

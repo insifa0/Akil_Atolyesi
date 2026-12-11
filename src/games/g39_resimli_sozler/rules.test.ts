@@ -84,4 +84,14 @@ describe('g39_resimli_sozler', () => {
     expect(state.bulbsLeft).toBe(0)
     expect(state.questionStatus).toBe('lost')
   })
+
+  it('prefers cards that have an image in Görselden mode', () => {
+    for (const seed of [1, 7, 42, 2026]) {
+      const state = createInitialState('gorsel', 'karisik', seed)
+      expect(state.deck).toHaveLength(ROUND_SIZE)
+      expect(state.deck.every((item) => Boolean(item.imagePath))).toBe(true)
+    }
+    const deyim = createInitialState('gorsel', 'deyim', 3)
+    expect(deyim.deck).toHaveLength(ROUND_SIZE)
+  })
 })

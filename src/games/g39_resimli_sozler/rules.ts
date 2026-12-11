@@ -72,12 +72,22 @@ function seededShuffle<T>(items: readonly T[], seed?: number): T[] {
   return arr
 }
 
-export function buildDeck(filter: SozFilter, seed?: number): ResimliSozItem[] {
+export function buildDeck(
+  filter: SozFilter,
+  seed?: number,
+  mode: SozMode = 'anlam',
+): ResimliSozItem[] {
   const pool =
     filter === 'karisik'
       ? RESIMLI_SOZLER_DATA
       : RESIMLI_SOZLER_DATA.filter((item) => item.type === filter)
-  return seededShuffle(pool, seed).slice(0, ROUND_SIZE)
+  const shuffled = seededShuffle(pool, seed)
+  if (mode !== 'gorsel') return shuffled.slice(0, ROUND_SIZE)
+  // Görselden modunda görseli hazır kartlar öne alınır; eksik kalırsa
+  // sahne metniyle anlatılan kartlarla tamamlanır.
+  const withImage = shuffled.filter((item) => item.imagePath)
+  const withoutImage = shuffled.filter((item) => !item.imagePath)
+  return [...withImage, ...withoutImage].slice(0, ROUND_SIZE)
 }
 
 export function createInitialState(
@@ -85,7 +95,7 @@ export function createInitialState(
   filter: SozFilter = 'karisik',
   seed?: number,
 ): ResimliSozlerState {
-  const deck = buildDeck(filter, seed)
+  const deck = buildDeck(filter, seed, mode)
   return {
     mode,
     filter,
