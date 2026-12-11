@@ -9,6 +9,7 @@
 - **Gerçek 2 kutulu laptop düzeni, 38. oyun ve varsayılan 2 kişilik mod:** `GameFrame` içinde `splitGameChildren` ile tüm oyunlarda kontroller sol kutuya (`.game-controls-pane`), tahta sağ kutuya (`.game-board-pane`) ayrıldı. **#38 Çarpışan Sayılar** (`g38_carpisan_sayilar`) eklendi (`10×10` çarpım tablosu, sırayla çarpan seçme, Basketbol vs Futbol 4'lü sıra). `g01`–`g24` oyunları varsayılan olarak `2 Kişi` (`pvp`) modunda başlatıldı.
 - **#39 Resimli Sözler ve Web Skill'i:** `g39_resimli_sozler` eklendi (25 atasözü + 25 deyim = 50 kart, `Görselden`/`Anlamdan` modu, `Karışık`/`Atasözü`/`Deyim` filtresi, az harf ipucuyla daha yüksek puan veren sistem, sol panelde `Tahmin Et` kutucuğu ve `Anlam İpucunu Göster` düğmesi, Türkçe/fiziksel klavye, `Arşiv 0/50` ve `createPortal` ile tam ekran bulanık arka planlı görsel önizleme). **21 atasözü görseli** (`public/sozler/`, 640×640 JPEG, toplam 1.1 MB) bağlandı; `#5, #8, #15, #18` atasözleri ile `#26–#50` deyimlerinin görselleri bekleniyor. Web-öncelikli oyun geliştirme notları `.agent/skills/akil-atolyesi-web-oyun/SKILL.md` dosyasına kaydedildi.
 - **Son doğrulama ve depo:** `npm test` (**40 dosya, 200 test** geçti), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` başarılı (PWA precache 47 dosya).
+- **2026-12-11 düzen düzeltmeleri:** `iyilestirme/masaustu-mobil-duzen` dalında masaüstü düzen hataları düzeltildi ve tek ekran mobil görünüm eklendi; tarayıcıda görsel kontrol bekliyor.
 - **Sıradaki adım:** Kalan atasözü/deyim görsellerini `gorseller/` üzerinden `public/sozler/` altına eklemek; istenirse `.mp3`/`.ogg` müzik dosyasını `public/audio/` altına ekleyip bağlamak ve [GOREV_LISTESI.md](GOREV_LISTESI.md) 5.–6. adımlarını tamamlamak.
 
 ## Görsel referans · Merak Adası
@@ -17,6 +18,12 @@
 - Dörtlü Sıra için turkuaz çerçeve, derin yuvalar ve sarı/mercan taşlar. Işın Aynası için krem karolar, renkli aynalar ve belirgin ışın. Oyun parçalarını küçük ekranda şekil ve kontrastla okunabilir tut.
 
 ## Geçmiş
+
+### 2026-12-11 · Masaüstü düzen düzeltmeleri ve tek ekran mobil görünüm
+
+- **Değişiklikler.** `GameFrame` kontrolü olmayan oyunlarda boş sol kutuyu göstermiyor (`game-main--board-only`) ve bölünmüş düzene `game-main--split` sınıfını ekliyor. Kurbağa'nın 78rem genişlik sınırı kaldırıldı, tahtası artık ekran yüksekliğine göre büyüyor. Sol kutuda skor kartları sarılıyor (Dokuz Taş, Çarpışan Sayılar), seviye şeritleri yatay kaydırma yerine satır satır diziliyor (Kavşak Aç–Işın Aynası), Koloni Çemberi kamera düğmeleri yan yana (`control-bar--row`). Sol kutu içerik kadar uzuyor. Tek tahtalı oyunlarda tahta `container-type: size` + `100cqh` ile kalan alana göre boyutlanıyor. Telefon (`< 768px`) için oyun ekranı `100dvh` içine sığıyor: kontroller üstte (en fazla %44, kendi içinde kayar), tahta kalan alanı dolduruyor. Yatay telefon (`max-height: 540px`) iki kutulu düzeni kullanıyor. `user-scalable=no` kaldırıldı, `touch-action: manipulation` eklendi. Modal kartlara `max-height` + kaydırma, `.app-viewport`'a `overflow-x: clip` eklendi (yapışkan katalog başlığı). Resimli Sözler Görselden modunda görseli olan kartları öne alıyor; görselsiz sahne kutusu büyütüldü. Oyun sayısı 37 → 39 (index.html, manifest, README), manifest `orientation: any`, README'deki eski klasör yolu düzeltildi.
+- **Bulgular.** Canlı sitede 1366×768 taraması: Dokuz Taş skor kartı taşması ve yatay kaydırma, Kurbağa'da boş sol kutu ve ~180 px tahta, Düşen Bilye/Işın Aynası seviye şeridi taşması, Koloni Çemberi kamera düğmelerinin alt alta dizilmesi, Resimli Sözler'de görselsiz boş kart.
+- **Doğrulama.** `npm test` (40 dosya, 201 test), `npm run lint` (0 uyarı) ve `npm run build` geçti. Bu ortamda yerel tarayıcı indirilemediği için yeni CSS tarayıcıda görsel olarak **doğrulanmadı**; masaüstü (1366×768, 1280×720) ve telefon (390×844) kontrolü beklemede.
 
 ### 2026-12-10 · #39 Resimli Sözler görselleri, sıfır kaydırma düzeni ve tam ekran önizleme
 

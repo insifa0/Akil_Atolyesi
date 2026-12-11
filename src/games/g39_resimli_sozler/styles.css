@@ -312,14 +312,20 @@
 }
 
 .rs-scene-box {
-  font-size: 0.84rem;
+  font-size: clamp(0.95rem, 1.6vw, 1.2rem);
+  font-weight: 700;
   color: #5b4631;
   background: rgba(242, 227, 198, 0.42);
-  border: 1px dashed rgba(159, 112, 54, 0.35);
-  border-radius: 10px;
-  padding: 8px 12px;
-  line-height: 1.4;
-  max-width: 520px;
+  border: 2px dashed rgba(159, 112, 54, 0.4);
+  border-radius: 14px;
+  padding: 18px 20px;
+  line-height: 1.5;
+  max-width: 560px;
+  width: 100%;
+  min-height: clamp(140px, 24dvh, 260px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .rs-words-wrap {
@@ -553,5 +559,17 @@
     min-width: 29px;
     height: 34px;
     font-size: 0.82rem;
+  }
+}
+
+/* Telefon: görsel kalan yüksekliğe göre küçülür, harfler ve klavye aynı ekrana sığar */
+@media (max-width: 767px) {
+  .rs-scene-img {
+    height: clamp(130px, 30dvh, 280px);
+  }
+
+  .rs-scene-box {
+    min-height: clamp(100px, 18dvh, 180px);
+    padding: 12px 14px;
   }
 }

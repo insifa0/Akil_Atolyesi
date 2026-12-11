@@ -697,7 +697,7 @@ export default function KoloniCemberiGame({
 
       {/* Dedicated Non-Conflicting Camera Controls (Focus / Zoom / Pan) */}
       <div
-        className="control-bar"
+        className="control-bar control-bar--row"
         style={{
           justifyContent: 'center',
           gap: 6,
