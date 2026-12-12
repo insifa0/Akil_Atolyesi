@@ -10,6 +10,8 @@ import g05Img from '../assets/covers/merak-mangala.webp'
 import g06Img from '../assets/covers/merak-besli-kesisim.webp'
 import dortluImg from '../assets/covers/merak-dortlu-sira.webp'
 import isinImg from '../assets/covers/merak-isin-aynasi.webp'
+import carpisanImg from '../assets/covers/merak-carpisan-sayilar.webp'
+import resimliSozlerImg from '../assets/covers/merak-resimli-sozler.webp'
 
 const PHOTO_COVERS: Readonly<Record<string, string>> = {
   g01_kopru_yarisi: g01Img,
@@ -20,6 +22,8 @@ const PHOTO_COVERS: Readonly<Record<string, string>> = {
   g06_besli_kesisim: g06Img,
   g07_dortlu_sira: dortluImg,
   g36_isin_aynasi: isinImg,
+  g38_carpisan_sayilar: carpisanImg,
+  g39_resimli_sozler: resimliSozlerImg,
 }
 
 export const COVER_GAME_IDS: readonly string[] = [

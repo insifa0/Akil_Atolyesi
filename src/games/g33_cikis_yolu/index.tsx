@@ -10,11 +10,19 @@ import {
   Lightbulb,
 } from 'lucide-react'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
-import { TEAM_COLORS } from '../../core/types'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
+import aracKirmiziImg from '../../assets/games/cikis-yolu/arac-kirmizi.webp'
+import aracSariImg from '../../assets/games/cikis-yolu/arac-sari.webp'
+import aracMaviImg from '../../assets/games/cikis-yolu/arac-mavi.webp'
+import aracKamyonImg from '../../assets/games/cikis-yolu/arac-kamyon.webp'
+import bariyerImg from '../../assets/games/cikis-yolu/bariyer.webp'
+import otoparkTahtaImg from '../../assets/games/cikis-yolu/otopark-tahta.webp'
+import dubaImg from '../../assets/games/cikis-yolu/duba.webp'
+import trafikIsigiImg from '../../assets/games/cikis-yolu/trafik-isigi.webp'
+import otoparkBgImg from '../../assets/games/cikis-yolu/otopark-bg.webp'
 import {
   EXIT_ROW,
   GRID_SIZE,
@@ -30,20 +38,17 @@ import {
 import type { RushMove, RushState } from './rules'
 
 const CELL = 54
-const PAD = 18
-const EXIT_W = 34
+const PAD = 30
+const EXIT_W = 48
 const BOARD_PX = GRID_SIZE * CELL
-const SVG_W = PAD * 2 + BOARD_PX + EXIT_W
+const SVG_W = PAD + BOARD_PX + EXIT_W
 const SVG_H = PAD * 2 + BOARD_PX
 
-const GRAD_IDS = [
-  'grad-ivory',
-  'grad-coral',
-  'grad-amber',
-  'grad-sky',
-  'grad-jade',
-  'grad-rose',
-] as const
+function getVehicleSprite(isTarget: boolean, len: 2 | 3, colorIndex: number): string {
+  if (isTarget) return aracKirmiziImg
+  if (len === 3) return aracKamyonImg
+  return colorIndex % 2 === 0 ? aracMaviImg : aracSariImg
+}
 
 interface DragState {
   vehicleIndex: number
@@ -98,9 +103,12 @@ export default function CikisYoluGame({
   const [drag, setDrag] = useState<DragState | null>(null)
   const [sparkles, setSparkles] = useState<SparkleFx[]>([])
   const [callout, setCallout] = useState<CalloutFx | null>(null)
+  const [exitAnim, setExitAnim] = useState(false)
+  const [bumpIdx, setBumpIdx] = useState<number | null>(null)
 
   const svgRef = useRef<SVGSVGElement | null>(null)
   const fxSeqRef = useRef(0)
+  const winTimerRef = useRef<number | null>(null)
 
   const triggerSparkles = useCallback((items: Array<{ x: number; y: number; color: string; radius?: number }>) => {
     setSparkles(items.map((it) => ({ ...it, id: ++fxSeqRef.current })))
@@ -123,6 +131,10 @@ export default function CikisYoluGame({
   }, [callout])
 
   const loadLevel = useCallback((idx: number) => {
+    if (winTimerRef.current) {
+      window.clearTimeout(winTimerRef.current)
+      winTimerRef.current = null
+    }
     const nextLv = RUSH_LEVELS[idx]
     setLevelIdx(idx)
     setState(createInitialState(nextLv))
@@ -134,6 +146,14 @@ export default function CikisYoluGame({
     setDrag(null)
     setSparkles([])
     setCallout(null)
+    setExitAnim(false)
+    setBumpIdx(null)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (winTimerRef.current) window.clearTimeout(winTimerRef.current)
+    }
   }, [])
 
   const commitMove = useCallback(
@@ -180,29 +200,43 @@ export default function CikisYoluGame({
           score: Math.max(100, 1000 - Math.max(0, next.moves - level.par) * 60),
           levelCompleted: level.id,
         }
-        setResult(payload)
-        onRecordResult(payload)
+        setExitAnim(true)
+        const showDelay = settings.reducedMotion ? 50 : 480
+        winTimerRef.current = window.setTimeout(() => {
+          setResult(payload)
+          onRecordResult(payload)
+        }, showDelay)
       }
     },
-    [level, onRecordResult, state, triggerCallout, triggerSparkles],
+    [level, onRecordResult, settings.reducedMotion, state, triggerCallout, triggerSparkles],
   )
 
   const handleUndo = useCallback(() => {
     if (history.length === 0) return
+    if (winTimerRef.current) {
+      window.clearTimeout(winTimerRef.current)
+      winTimerRef.current = null
+    }
     const prev = history[history.length - 1]
     setHistory((h) => h.slice(0, -1))
     setState(prev)
     setHintMove(null)
     setResult(null)
+    setExitAnim(false)
     setToast(null)
   }, [history])
 
   const handleRestart = useCallback(() => {
+    if (winTimerRef.current) {
+      window.clearTimeout(winTimerRef.current)
+      winTimerRef.current = null
+    }
     setState(createInitialState(level))
     setHistory([])
     setSelectedIdx(0)
     setHintMove(null)
     setResult(null)
+    setExitAnim(false)
     setToast(null)
     setDrag(null)
   }, [level])
@@ -239,6 +273,8 @@ export default function CikisYoluGame({
       const targetPos = Math.max(range.min, Math.min(range.max, cur + delta))
       if (targetPos === cur) {
         sfx.invalid()
+        setBumpIdx(selectedIdx)
+        window.setTimeout(() => setBumpIdx((c) => (c === selectedIdx ? null : c)), 300)
         return
       }
       commitMove({ vehicleIndex: selectedIdx, toPos: targetPos })
@@ -344,6 +380,7 @@ export default function CikisYoluGame({
       toast={toast}
       result={result}
       onDismissResult={() => setResult(null)}
+      backdropUrl={otoparkBgImg}
     >
       {/* Floating Comic Callout */}
       {callout && <FloatingCallout key={callout.id} text={callout.text} tone={callout.tone} />}
@@ -374,68 +411,93 @@ export default function CikisYoluGame({
       </div>
 
       {/* 6x6 Parking Lot Board */}
-      <div className="oak-frame">
-        <div className="felt-surface board-stage" style={{ padding: 4 }}>
-          <svg
-            ref={svgRef}
-            viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-            style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'none' }}
-            role="img"
-            aria-label={`Çıkış Yolu Seviye ${level.id} otopark tahtası`}
-          >
-            <SvgTabletopDefs />
+      <div
+        className="board-stage"
+        style={{
+          width: 'min(100%, 580px)',
+          filter: 'drop-shadow(0 14px 28px rgba(16, 41, 48, 0.34))',
+        }}
+      >
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+          style={{ width: '100%', height: 'auto', display: 'block', touchAction: 'none', overflow: 'visible' }}
+          role="img"
+          aria-label={`Çıkış Yolu Seviye ${level.id} otopark tahtası`}
+        >
+          <SvgTabletopDefs />
 
-            {/* Outer Parking Lot Curb */}
-            <rect
-              x={PAD - 5}
-              y={PAD - 5}
-              width={BOARD_PX + 10}
-              height={BOARD_PX + 10}
-              rx={12}
-              fill="#194f47"
-              stroke="#FFD48F"
-              strokeWidth={2.2}
-              strokeOpacity={0.65}
-            />
+          {/* Asphalt Parking Lot Board Image */}
+          <image
+            href={otoparkTahtaImg}
+            x={0}
+            y={0}
+            width={SVG_W}
+            height={SVG_H - 1}
+            preserveAspectRatio="none"
+            style={{ pointerEvents: 'none' }}
+          />
 
-            {/* Exit Ramp Gate */}
+          {/* Exit Label Badge on Asphalt Exit */}
+          <g style={{ pointerEvents: 'none' }}>
             <rect
-              x={PAD + BOARD_PX - 2}
-              y={PAD + EXIT_ROW * CELL + 2}
-              width={EXIT_W + 10}
-              height={CELL - 4}
+              x={PAD + BOARD_PX + 10}
+              y={PAD + EXIT_ROW * CELL + 10}
+              width={32}
+              height={CELL - 20}
               rx={6}
-              fill="rgba(255, 94, 91, 0.24)"
-              stroke="#FF7470"
-              strokeWidth={1.8}
+              fill="rgba(20, 43, 50, 0.86)"
+              stroke="#FFE082"
+              strokeWidth={1.6}
             />
             <text
-              x={PAD + BOARD_PX + 18}
-              y={PAD + EXIT_ROW * CELL + CELL / 2 - 4}
+              x={PAD + BOARD_PX + 26}
+              y={PAD + EXIT_ROW * CELL + CELL / 2 - 2}
               textAnchor="middle"
-              fontSize={9}
+              fontSize={7.8}
               fontWeight={800}
               fill="#FFFDF7"
             >
               ÇIKIŞ
             </text>
             <path
-              d={`M ${PAD + BOARD_PX + 11} ${PAD + EXIT_ROW * CELL + CELL / 2 + 4} L ${PAD + BOARD_PX + 23} ${PAD + EXIT_ROW * CELL + CELL / 2 + 9} L ${PAD + BOARD_PX + 11} ${PAD + EXIT_ROW * CELL + CELL / 2 + 14}`}
+              d={`M ${PAD + BOARD_PX + 21} ${PAD + EXIT_ROW * CELL + CELL / 2 + 4} L ${PAD + BOARD_PX + 31} ${PAD + EXIT_ROW * CELL + CELL / 2 + 9} L ${PAD + BOARD_PX + 21} ${PAD + EXIT_ROW * CELL + CELL / 2 + 14}`}
               fill="none"
               stroke="#FFE082"
-              strokeWidth={2.4}
+              strokeWidth={2.2}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
+          </g>
 
-            {/* Exit Row Asphalt Highlight */}
-            <rect
-              x={PAD}
-              y={PAD + EXIT_ROW * CELL}
-              width={BOARD_PX}
-              height={CELL}
-              fill="rgba(255, 116, 112, 0.1)"
+          {/* Animated Exit Barrier */}
+          <g
+            transform={`translate(${PAD + BOARD_PX + 6}, ${PAD + EXIT_ROW * CELL + 3}) rotate(${exitAnim ? -25 : 88})`}
+            style={{
+              transformOrigin: '0px 0px',
+              transition: settings.reducedMotion ? 'none' : 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)',
+              pointerEvents: 'none',
+            }}
+          >
+            <image
+              href={bariyerImg}
+              x={-2}
+              y={-7}
+              width={CELL}
+              height={14}
+              preserveAspectRatio="xMidYMid meet"
             />
+          </g>
+
+          {/* Exit Row Subtle Guide Highlight */}
+          <rect
+            x={PAD}
+            y={PAD + EXIT_ROW * CELL}
+            width={BOARD_PX}
+            height={CELL}
+            fill="rgba(255, 224, 130, 0.06)"
+            style={{ pointerEvents: 'none' }}
+          />
 
             {/* 6x6 Grid Cells */}
             {Array.from({ length: GRID_SIZE }, (_, cy) =>
@@ -458,9 +520,9 @@ export default function CikisYoluGame({
                     width={CELL - 4}
                     height={CELL - 4}
                     rx={6}
-                    fill={reachable ? 'rgba(255, 212, 143, 0.18)' : 'url(#glazed-board-cell)'}
-                    stroke={reachable ? 'rgba(255, 212, 143, 0.45)' : 'rgba(243, 232, 208, 0.1)'}
-                    strokeWidth={1}
+                    fill={reachable ? 'rgba(255, 224, 130, 0.24)' : 'transparent'}
+                    stroke={reachable ? 'rgba(255, 224, 130, 0.65)' : 'transparent'}
+                    strokeWidth={1.4}
                     onClick={() => handleCellClick(cx, cy)}
                   />
                 )
@@ -488,20 +550,19 @@ export default function CikisYoluGame({
               )
             })()}
 
-            {/* Vehicles (smooth piece-glide via translate + cute toy car details) */}
+            {/* Vehicles (AI toy sprites + smooth glide, headlights & exit drive) */}
             {level.vehicles.map((v, i) => {
               const isDragging = drag?.vehicleIndex === i
               const pos = isDragging ? drag.floatPos : state.positions[i]
-              const x = PAD + (v.axis === 'h' ? pos : v.x) * CELL + 4
+              const exitOffset = exitAnim && v.isTarget ? 32 : 0
+              const x = PAD + (v.axis === 'h' ? pos : v.x) * CELL + 4 + exitOffset
               const y = PAD + (v.axis === 'v' ? pos : v.y) * CELL + 4
               const w = (v.axis === 'h' ? v.len : 1) * CELL - 8
               const h = (v.axis === 'v' ? v.len : 1) * CELL - 8
-              const team = TEAM_COLORS[v.colorIndex % TEAM_COLORS.length]
-              const fillUrl = settings.colorblindPatterns
-                ? `url(#${team.patternId})`
-                : `url(#${GRAD_IDS[v.colorIndex % GRAD_IDS.length]})`
+              const spriteSrc = getVehicleSprite(Boolean(v.isTarget), v.len, v.colorIndex)
               const isSelected = selectedIdx === i
               const isHinted = hintMove?.vehicleIndex === i
+              const isBumping = bumpIdx === i
 
               return (
                 <g
@@ -519,190 +580,157 @@ export default function CikisYoluGame({
                 >
                   <g
                     className={
-                      isHinted
-                        ? 'anim-pulse-target'
-                        : isSelected && !isDragging
-                          ? 'piece-selected'
-                          : undefined
+                      isBumping
+                        ? 'anim-shake'
+                        : isHinted
+                          ? 'anim-pulse-target'
+                          : isSelected && !isDragging
+                            ? 'piece-selected'
+                            : undefined
                     }
                     style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                     filter={isSelected && !isHinted ? undefined : 'url(#piece-shadow)'}
                   >
-                    {/* Chassis */}
+                    {/* Hitbox so the entire vehicle rectangle is clickable/draggable */}
                     <rect
                       x={0}
                       y={0}
                       width={w}
                       height={h}
-                      rx={13}
-                      fill={fillUrl}
-                      stroke={isHinted ? '#FFE082' : isSelected ? '#FFFDF7' : team.stroke}
-                      strokeWidth={isSelected || isHinted ? 2.8 : 1.7}
+                      rx={12}
+                      fill="rgba(0, 0, 0, 0.001)"
                     />
 
-                    {/* Cute Toy Car Roof Gloss */}
-                    <rect
-                      x={4}
-                      y={3.5}
-                      width={w - 8}
-                      height={Math.min(11, h * 0.26)}
-                      rx={6}
-                      fill="#FFFFFF"
-                      fillOpacity={0.24}
-                      style={{ pointerEvents: 'none' }}
-                    />
+                    {/* Selection / Hint Halo */}
+                    {(isSelected || isHinted) && (
+                      <rect
+                        x={-2}
+                        y={-2}
+                        width={w + 4}
+                        height={h + 4}
+                        rx={14}
+                        fill="none"
+                        stroke={isHinted ? '#FFE082' : '#FFFDF7'}
+                        strokeWidth={2.5}
+                        strokeDasharray={isHinted ? '5 3' : undefined}
+                        style={{ pointerEvents: 'none' }}
+                      />
+                    )}
 
-                    {/* Windshield, Cabin, Headlights & Taillights */}
+                    {/* Subtle Headlight Beam for Selected Vehicle */}
+                    {isSelected && !isDragging && (
+                      v.axis === 'h' ? (
+                        <polygon
+                          points={`${w - 2},${h * 0.25} ${w + 18},${h * 0.04} ${w + 18},${h * 0.96} ${w - 2},${h * 0.75}`}
+                          fill="rgba(255, 244, 179, 0.34)"
+                          style={{ pointerEvents: 'none' }}
+                        />
+                      ) : (
+                        <polygon
+                          points={`${w * 0.25},2 ${w * 0.04},-18 ${w * 0.96},-18 ${w * 0.75},2`}
+                          fill="rgba(255, 244, 179, 0.34)"
+                          style={{ pointerEvents: 'none' }}
+                        />
+                      )
+                    )}
+
+                    {/* Top-Down Toy Vehicle Sprite */}
                     {v.axis === 'h' ? (
-                      <g style={{ pointerEvents: 'none' }}>
-                        {/* Front Windshield */}
-                        <rect
-                          x={w - 25}
-                          y={7}
-                          width={14}
-                          height={h - 14}
-                          rx={5}
-                          fill="#102930"
-                          fillOpacity={0.5}
-                        />
-                        {/* Windshield Sky Reflection */}
-                        <line
-                          x1={w - 21}
-                          y1={11}
-                          x2={w - 15}
-                          y2={17}
-                          stroke="#FFFFFF"
-                          strokeOpacity={0.45}
-                          strokeWidth={1.8}
-                          strokeLinecap="round"
-                        />
-                        {/* Rear Window or Truck Cargo Split */}
-                        {v.len === 3 ? (
-                          <>
-                            <line
-                              x1={w - 34}
-                              y1={5}
-                              x2={w - 34}
-                              y2={h - 5}
-                              stroke={team.stroke}
-                              strokeWidth={2.2}
-                              strokeOpacity={0.6}
-                            />
-                            <rect
-                              x={10}
-                              y={9}
-                              width={w - 50}
-                              height={h - 18}
-                              rx={5}
-                              fill="#FFFFFF"
-                              fillOpacity={0.14}
-                            />
-                          </>
-                        ) : (
-                          <rect
-                            x={10}
-                            y={9}
-                            width={9}
-                            height={h - 18}
-                            rx={3.5}
-                            fill="#102930"
-                            fillOpacity={0.32}
-                          />
-                        )}
-                        {/* Headlights (Front Right) */}
-                        <circle cx={w - 4.5} cy={11} r={3.2} fill="#FFF4B3" />
-                        <circle cx={w - 4.5} cy={h - 11} r={3.2} fill="#FFF4B3" />
-                        {/* Taillights (Rear Left) */}
-                        <rect x={2} y={9} width={3} height={7} rx={1.5} fill="#FF5E5B" fillOpacity={0.85} />
-                        <rect x={2} y={h - 16} width={3} height={7} rx={1.5} fill="#FF5E5B" fillOpacity={0.85} />
-                      </g>
+                      <image
+                        href={spriteSrc}
+                        x={0}
+                        y={0}
+                        width={w}
+                        height={h}
+                        preserveAspectRatio="xMidYMid meet"
+                        style={{ pointerEvents: 'none' }}
+                      />
                     ) : (
-                      <g style={{ pointerEvents: 'none' }}>
-                        {/* Top Windshield */}
-                        <rect
-                          x={7}
-                          y={11}
-                          width={w - 14}
-                          height={14}
-                          rx={5}
-                          fill="#102930"
-                          fillOpacity={0.5}
+                      <g
+                        transform={`translate(${w / 2}, ${h / 2}) rotate(-90) translate(${-h / 2}, ${-w / 2})`}
+                        style={{ pointerEvents: 'none' }}
+                      >
+                        <image
+                          href={spriteSrc}
+                          x={0}
+                          y={0}
+                          width={h}
+                          height={w}
+                          preserveAspectRatio="xMidYMid meet"
                         />
-                        {/* Windshield Reflection */}
-                        <line
-                          x1={11}
-                          y1={15}
-                          x2={17}
-                          y2={21}
-                          stroke="#FFFFFF"
-                          strokeOpacity={0.45}
-                          strokeWidth={1.8}
-                          strokeLinecap="round"
-                        />
-                        {v.len === 3 ? (
-                          <>
-                            <line
-                              x1={5}
-                              y1={34}
-                              x2={w - 5}
-                              y2={34}
-                              stroke={team.stroke}
-                              strokeWidth={2.2}
-                              strokeOpacity={0.6}
-                            />
-                            <rect
-                              x={9}
-                              y={40}
-                              width={w - 18}
-                              height={h - 50}
-                              rx={5}
-                              fill="#FFFFFF"
-                              fillOpacity={0.14}
-                            />
-                          </>
-                        ) : (
-                          <rect
-                            x={9}
-                            y={h - 19}
-                            width={w - 18}
-                            height={9}
-                            rx={3.5}
-                            fill="#102930"
-                            fillOpacity={0.32}
-                          />
-                        )}
-                        {/* Headlights (Front Top) */}
-                        <circle cx={11} cy={4.5} r={3.2} fill="#FFF4B3" />
-                        <circle cx={w - 11} cy={4.5} r={3.2} fill="#FFF4B3" />
-                        {/* Taillights (Rear Bottom) */}
-                        <rect x={9} y={h - 5} width={7} height={3} rx={1.5} fill="#FF5E5B" fillOpacity={0.85} />
-                        <rect x={w - 16} y={h - 5} width={7} height={3} rx={1.5} fill="#FF5E5B" fillOpacity={0.85} />
                       </g>
                     )}
 
-                    {/* Emblem / Letter for Colorblind Accessibility */}
-                    <text
-                      x={w / 2}
-                      y={h / 2 + 5}
-                      textAnchor="middle"
-                      fontSize={13}
-                      fontWeight={800}
-                      fill={v.colorIndex === 0 ? '#142B32' : '#FFFDF7'}
-                      style={{ pointerEvents: 'none' }}
-                    >
-                      {v.isTarget ? '★' : v.id}
-                    </text>
+                    {/* Colorblind / Accessibility Badge */}
+                    {(settings.colorblindPatterns || !v.isTarget) && (
+                      <g transform={`translate(${w / 2}, ${h / 2})`} style={{ pointerEvents: 'none' }}>
+                        <circle
+                          r={8.5}
+                          fill="rgba(20, 43, 50, 0.62)"
+                          stroke="rgba(255, 253, 247, 0.75)"
+                          strokeWidth={1.2}
+                        />
+                        <text
+                          y={3.6}
+                          textAnchor="middle"
+                          fontSize={10}
+                          fontWeight={800}
+                          fill="#FFFDF7"
+                        >
+                          {v.isTarget ? '★' : v.id}
+                        </text>
+                      </g>
+                    )}
                   </g>
                 </g>
               )
             })}
+
+            {/* Decorative Traffic Cones & Exit Control Post */}
+            <g style={{ pointerEvents: 'none' }}>
+              {[
+                [4, 4],
+                [PAD + BOARD_PX - 2, 4],
+                [4, SVG_H - 26],
+                [PAD + BOARD_PX - 2, SVG_H - 26],
+                [PAD + BOARD_PX + 2, PAD + EXIT_ROW * CELL - 24],
+                [PAD + BOARD_PX + 2, PAD + (EXIT_ROW + 1) * CELL + 2],
+              ].map(([cx, cy], idx) => (
+                <image
+                  key={idx}
+                  href={dubaImg}
+                  x={cx}
+                  y={cy}
+                  width={22}
+                  height={22}
+                  preserveAspectRatio="xMidYMid meet"
+                />
+              ))}
+
+              <image
+                href={trafikIsigiImg}
+                x={PAD + BOARD_PX + 4}
+                y={PAD + EXIT_ROW * CELL - 2}
+                width={16}
+                height={32}
+                preserveAspectRatio="xMidYMid meet"
+              />
+              {exitAnim && (
+                <circle
+                  cx={PAD + BOARD_PX + 12}
+                  cy={PAD + EXIT_ROW * CELL + 4}
+                  r={6}
+                  fill="#22C55E"
+                  opacity={0.75}
+                />
+              )}
+            </g>
 
             {/* Sparkle Bursts */}
             {sparkles.map((sp) => (
               <SparkleBurst key={sp.id} x={sp.x} y={sp.y} color={sp.color} radius={sp.radius} />
             ))}
           </svg>
-        </div>
       </div>
 
       {/* Tactile Nudge & Hint Controls */}

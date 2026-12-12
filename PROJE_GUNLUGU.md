@@ -7,9 +7,10 @@
 - Geliştirme ve teslim kuralları [AGENTS.md](AGENTS.md) dosyasında. Test kapsamı yeni yazılan, kodu değiştirilen ve ortak kod değişikliğinden etkilenen oyunları içeriyor. Mobil hedefler Android Chrome ve iPhone Safari.
 - Görsel öncelikler animasyon kalitesi ve sahne içinde birbiriyle uyumlu görsel varlıklar. Renk paleti çocuklara uygun olacak şekilde oyun bazında seçiliyor.
 - **Gerçek 2 kutulu laptop düzeni, 38. oyun ve varsayılan 2 kişilik mod:** `GameFrame` içinde `splitGameChildren` ile tüm oyunlarda kontroller sol kutuya (`.game-controls-pane`), tahta sağ kutuya (`.game-board-pane`) ayrıldı. **#38 Çarpışan Sayılar** (`g38_carpisan_sayilar`) eklendi (`10×10` çarpım tablosu, sırayla çarpan seçme, Basketbol vs Futbol 4'lü sıra). `g01`–`g24` oyunları varsayılan olarak `2 Kişi` (`pvp`) modunda başlatıldı.
-- **#39 Resimli Sözler ve Web Skill'i:** `g39_resimli_sozler` eklendi (25 atasözü + 25 deyim = 50 kart, `Görselden`/`Anlamdan` modu, `Karışık`/`Atasözü`/`Deyim` filtresi, az harf ipucuyla daha yüksek puan veren sistem, sol panelde `Tahmin Et` kutucuğu ve `Anlam İpucunu Göster` düğmesi, Türkçe/fiziksel klavye, `Arşiv 0/50` ve `createPortal` ile tam ekran bulanık arka planlı görsel önizleme). **21 atasözü görseli** (`public/sozler/`, 640×640 JPEG, toplam 1.1 MB) bağlandı; `#5, #8, #15, #18` atasözleri ile `#26–#50` deyimlerinin görselleri bekleniyor. Web-öncelikli oyun geliştirme notları `.agent/skills/akil-atolyesi-web-oyun/SKILL.md` dosyasına kaydedildi.
-- **Son doğrulama ve depo:** `npm test` (**40 dosya, 200 test** geçti), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` başarılı (PWA precache 47 dosya).
-- **Sıradaki adım:** Kalan atasözü/deyim görsellerini `gorseller/` üzerinden `public/sozler/` altına eklemek; istenirse `.mp3`/`.ogg` müzik dosyasını `public/audio/` altına ekleyip bağlamak ve [GOREV_LISTESI.md](GOREV_LISTESI.md) 5.–6. adımlarını tamamlamak.
+- **#39 Resimli Sözler ve Web Skill'i:** `g39_resimli_sozler` eklendi (25 atasözü + 25 deyim = 50 kart, `Görselden`/`Anlamdan` modu, `Karışık`/`Atasözü`/`Deyim` filtresi, az harf ipucuyla daha yüksek puan veren sistem, sol panelde `Tahmin Et` kutucuğu ve `Anlam İpucunu Göster` düğmesi, Türkçe/fiziksel klavye, `Arşiv 0/50` ve `createPortal` ile tam ekran bulanık arka planlı görsel önizleme). **21 atasözü görseli** (`01–04, 06–07, 09–14, 16–17, 19–25`) ve **25 deyim görseli** (`26–50`, toplam 46/50 görsel) `public/sozler/` altına 640×640 JPEG olarak bağlandı; yalnızca `#5, #8, #15, #18` atasözlerinin görselleri bekleniyor. Oyunun yeni kapak görseli (`merak-resimli-sozler.webp`) `GameCoverArt.tsx` içine, oyun arka planı (`src/assets/games/resimli-sozler/arkaplan.webp`) `GameFrame` `backdropUrl` ile yalnızca bu oyuna bağlandı; ana sayfa masaüstü arka planı ise kullanıcının paylaştığı gökyüzü/uçan ada görseli (`src/assets/site-arkaplan.webp`) olarak güncellendi. Web-öncelikli oyun geliştirme notları `.agent/skills/akil-atolyesi-web-oyun/SKILL.md` dosyasına kaydedildi.
+- **#37 Kurbağa ve #33 Çıkış Yolu AI varlıkları ve animasyonları:** `gorseller/` içindeki 4 Kurbağa ve 9 Çıkış Yolu görseli (araçlar, bariyer, 6×6 otopark tahtası, duba, trafik ışığı, şehir otoparkı arka planı) optimize WebP olarak `src/assets/games/kurbaga/` ve `src/assets/games/cikis-yolu/` altına eklendi. **Kurbağa (`g37_kurbaga`)** gerçek 2 kutulu `GameFrame` düzenine geçirildi ve parabolik sıçrama, su dalgası halkası (`ripple`), nilüfer yaylanması ve bekleme animasyonları eklendi. **Çıkış Yolu (`g33_cikis_yolu`)** için `GameFrame` üzerine `backdropUrl` desteği eklendi; şehir otoparkı arka planı, asfalt 6×6 otopark tahtası, köşe dubaları, trafik ışığı, oyuncak araç sprite'ları, seçili araç far ışığı ve bariyer açılışlı çıkış sürüşü zafer animasyonu eklendi.
+- **Son doğrulama ve depo:** `npm test` (**40 dosya, 201 test** geçti), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` başarılı (PWA precache 95 dosya). Chrome uzaktan hata ayıklama (`DevToolsActivePort`) etkin olmadığı için canlı tarayıcı görsel/oynanış kontrolü henüz çalıştırılmadı.
+- **Sıradaki adım:** Kalan 4 atasözü görselini (`#5, #8, #15, #18`) `public/sozler/` altına eklemek; tarayıcıda yeni arka plan, kapak ve deyim görsellerini kontrol edip [GOREV_LISTESI.md](GOREV_LISTESI.md) 5.–6. adımlarını tamamlamak.
 
 ## Görsel referans · Merak Adası
 
@@ -17,6 +18,55 @@
 - Dörtlü Sıra için turkuaz çerçeve, derin yuvalar ve sarı/mercan taşlar. Işın Aynası için krem karolar, renkli aynalar ve belirgin ışın. Oyun parçalarını küçük ekranda şekil ve kontrastla okunabilir tut.
 
 ## Geçmiş
+
+### 2026-12-12 · #38 Çarpışan Sayılar 2D spor-arkade varlıkları, karakter portreleri ve kural doğrulaması
+
+- **Varlıklar.** `gorseller/basketbol/` içindeki 8 görsel işlendi: `arkaplan.webp` (1600×900, 97.6 KB), `merak-carpisan-sayilar.webp` (720×405, 52.6 KB), flood-fill ile şeffaflaştırılan `basketbol-topu.webp` (14.6 KB), `futbol-topu.webp` (13.7 KB), `erkek-basketbol.webp` (19.2 KB), `kiz-basketbol.webp` (21.6 KB), `erkek-futbol.webp` (22.2 KB) ve `kiz-futbol.webp` (22.0 KB) `src/assets/games/carpisan-sayilar/` ve `src/assets/covers/` altına kaydedildi.
+- **Değişiklikler.**
+  - `src/games/g38_carpisan_sayilar/index.tsx`: `GameFrame` `backdropUrl={arkaplanImg}`, turuncu/mavi skor kartlarında tıklanarak Erkek/Kız seçilebilen karakter avatarları, koyu ahşap çarpım göstergesi, aktif çarpan düğmelerinde mini top ikonu, tahtada seçili `f1` satırı / `f2` sütunu vurgusu ve yeni top sprite'ları bağlandı. Durum metni oyuncunun aynı çarpanı koruyabileceğini netleştirecek şekilde güncellendi.
+  - `src/games/g38_carpisan_sayilar/rules.test.ts`: Oyuncunun sonraki turda kendi önceki çarpanını değiştirmeden yeniden seçebildiğini doğrulayan test eklendi.
+  - `src/components/GameCoverArt.tsx`: `PHOTO_COVERS` içine `g38_carpisan_sayilar` kapak görseli eklendi.
+- **Doğrulama.** `npm test` (40 dosya, 201 test geçti), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` (PWA precache 95 girdi) geçti.
+
+### 2026-12-12 · Atasözleri ve Deyimler oynanış güncellemeleri (Buldum!, sınırsız deste, isim değişikliği)
+
+- **Değişiklikler.**
+  - `src/core/catalog.ts`: `#39` oyununun adı **Atasözleri ve Deyimler** olarak güncellendi.
+  - `src/games/g39_resimli_sozler/rules.ts` ve `rules.test.ts`: 5 soruluk `ROUND_SIZE` sınırı kaldırılarak seçilen filtredeki tüm soruların (`Karışık` 50, `Atasözü` 25, `Deyim` 25) oynanabilmesi sağlandı; `revealAnswer` (**Buldum! (Cevabı Göster)**) ve `finishSession` (**Oyunu Bitir**) fonksiyonları eklendi.
+  - `src/games/g39_resimli_sozler/index.tsx`: Sol kontrol paneline `Anlam İpucunu Göster` düğmesinin altına **Buldum! (Cevabı Göster)** ve **Oyunu Bitir** düğmeleri eklendi; alt başlık `Soru X/toplam` şeklinde güncellendi.
+- **Doğrulama.** `npm test` (40 dosya, 200 test geçti), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` (PWA precache 87 girdi) geçti.
+
+### 2026-12-12 · Ana sayfa (Homepage) tasarımı ve Türkçe font düzeltmesi
+
+- **Hata ve çözüm (not):** `Fredoka` yazı tipi `latin-ext` (Türkçe `ö, ç, ş, ı, ğ, ü`) karakterlerini içermediği için başlıklarda sistem fontuna düşüp kalınlık/biçim bozulması yapıyordu → [index.html](index.html) ve [src/index.css](src/index.css) içinde `--font-display` tam `latin-ext` destekli, öğrenci ve öğretmen arayüzüne uygun **`Baloo 2` (600/700/800) + `Nunito`** ikilisiyle değiştirildi.
+- **Değişiklikler.**
+  - `src/components/CatalogView.tsx`: Görseldeki referans tasarıma uygun olarak üstte asılı **AKIL ATÖLYESİ — Merak Adası** tabelalı ahşap gezinme çubuğu (`.home-wood-nav`), gezinme bağlantıları (`Akıl Oyunları`, `Atasözü & Deyim`, `Günün Görevi`, `Öğretmen Modu`, müzik ve `Ayarlar`), sol hizalı **Hero** alanı (`Dersleri Akıllı Tahtada Maceraya Dönüştürün!`, `Oyunları Keşfet`, `Günün Görevini Başlat`, toplam oyun/galibiyet rozeti), 3 kartlı **Hemen Keşfet** öne çıkan oyunlar şeridi ve altında arama/kategori/oyuncu filtresi araç çubuğu (`.home-catalog-toolbar`) uygulandı.
+  - `src/index.css`: `.home-wood-nav`, `.home-wood-sign`, `.home-hero`, `.btn-wood-cta`, `.home-featured-section` ve `.home-catalog-toolbar` responsive (mobil + masaüstü) stilleri eklendi.
+- **Doğrulama.** `npm test` (40 dosya, 200 test geçti), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` (PWA precache 87 girdi) geçti.
+
+### 2026-12-12 · #39 Resimli Sözler 25 deyim görseli, oyun kapağı, oyun içi arka plan ve ana sayfa arka planı
+
+- **Varlıklar.**
+  - `gorseller/Deyimler ve Atasözleri/` içindeki 25 deyim görseli (`26–50`) 640×640 optimize JPEG (toplam 0.89 MB) olarak `public/sozler/26.jpg`–`50.jpg` altına kaydedildi.
+  - `gorseller/Deyimler ve Atasözleri/Deyimler ve Atasözleri Arkaplan.jpeg` (2720×1530) 1600×900 WebP (`src/assets/games/resimli-sozler/arkaplan.webp`, 166 KB) olarak optimize edildi ve yalnızca **Resimli Sözler** oyununa ayrıldı.
+  - Kullanıcının paylaştığı gökyüzü ve uçan ada ana sayfa arka planı 1600×900 WebP (`src/assets/site-arkaplan.webp`, 62.5 KB) olarak optimize edildi.
+  - Kullanıcının paylaştığı kapak görseli 720×405 WebP (`src/assets/covers/merak-resimli-sozler.webp`, 60 KB) olarak kaydedildi.
+- **Değişiklikler.**
+  - `src/games/g39_resimli_sozler/data.ts`: `#26–#50` arası tüm deyimlere `imagePath: '/sozler/26.jpg'`–`'/sozler/50.jpg'` bağlandı.
+  - `src/games/g39_resimli_sozler/index.tsx`: `<GameFrame>` bileşenine `backdropUrl={sozlerBgImg}` eklendi.
+  - `src/index.css`: `@media (min-width: 768px)` `.app-viewport` arka planı `./assets/site-arkaplan.webp` (uçan ada gökyüzü sahnesi) olarak güncellendi.
+  - `src/components/GameCoverArt.tsx`: `PHOTO_COVERS` içine `g39_resimli_sozler: resimliSozlerImg` eklendi.
+- **Doğrulama ve açık durum.** `npm test` (40 dosya, 200 test geçti), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` (PWA precache 87 girdi) geçti. Chrome uzaktan hata ayıklama (`DevToolsActivePort` bulunamadı) açık olmadığı için canlı tarayıcı görsel doğrulaması beklemede kaldı.
+
+### 2026-12-11 · #37 Kurbağa ve #33 Çıkış Yolu AI görsel varlıkları, animasyonlar ve 2 kutulu Kurbağa düzeni
+
+- **Varlıklar.** `gorseller/Kurbaga oyunu gorselleri/` (4 görsel) ve `gorseller/Cikis Yolu/` (5 görsel) içindeki AI üretimleri köşelerden flood-fill yöntemiyle şeffaflaştırıldı, kırpıldı ve `src/assets/games/kurbaga/` (`nilufer.webp`, `kurbaga-yesil-idle.webp`, `kurbaga-yesil-jump.webp`, `kurbaga-altin.webp`) ile `src/assets/games/cikis-yolu/` (`arac-kirmizi.webp`, `arac-sari.webp`, `arac-mavi.webp`, `arac-kamyon.webp`, `bariyer.webp`) altına optimize WebP (4–25 KB) olarak kaydedildi.
+- **Değişiklikler.**
+  - `src/games/g37_kurbaga/index.tsx` ve `pond.css`: Kontroller (bölüm, hamle/kurbağa sayacı, ipucu, durum ve nasıl oynanır rehberi) sol panele (`.frog-controls`), gölet ise sağ paneldeki `.board-stage` alanına taşındı. Parabolik zıplama (`frog-jumper` + `kurbaga-yesil-jump.webp`), zemin gölgesi ayrılması, üzerinden atlanan kurbağada su dalgası halkası (`frog-splash-ripple`), inişte nilüfer yaylanması (`frogPadLand`), bekleme nefesi ve `reducedMotion` desteği eklendi.
+  - `src/components/GameFrame.tsx`: Oyuna özel sayfa arka planı verebilmek için `backdropUrl?: string` prop'u eklendi.
+  - `src/games/g33_cikis_yolu/index.tsx`: Düz SVG dikdörtgenler ve yeşil tahta yerine AI araç sprite'ları (`-90°` dikey dönüşlü), `otopark-tahta.webp` 6×6 asfalt zemini, köşe dubaları (`duba.webp`), çıkış trafik ışığı (`trafik-isigi.webp`), `otopark-bg.webp` şehir otoparkı arka planı, seçili araç far ışığı, sınırda geri tepme (`anim-shake`) ve kazanıldığında bariyerin açılıp kırmızı aracın çıkışa sürülmesi animasyonu eklendi.
+- **Hata ve çözüm (not):** Çıkış Yolu'nda şasi `<rect>` kaldırılıp `<image>` üzerine `pointerEvents: 'none'` konduğunda araçların SVG hit-test alanı kalmadığı için tıklama/sürükleme çalışmadı → her araç `<g>` içine şeffaf `fill="rgba(0, 0, 0, 0.001)"` hit-box `<rect>` eklenerek çözüldü.
+- **Doğrulama.** `npm test` (40 dosya, 200 test), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` (PWA precache 56 girdi) geçti. Tarayıcıda canlı görsel/animasyon doğrulaması kullanıcı tarafından sürüyor.
 
 ### 2026-12-10 · #39 Resimli Sözler görselleri, sıfır kaydırma düzeni ve tam ekran önizleme
 

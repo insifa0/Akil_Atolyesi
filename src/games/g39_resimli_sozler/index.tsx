@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, BookOpen, Eye, Image as ImageIcon, Lightbulb, Send, SkipForward, X } from 'lucide-react'
+import { ArrowRight, BookOpen, CheckCircle2, Eye, Flag, Image as ImageIcon, Lightbulb, Send, SkipForward, X } from 'lucide-react'
 import { GameFrame } from '../../components/GameFrame'
+import sozlerBgImg from '../../assets/games/resimli-sozler/arkaplan.webp'
 import { sfx } from '../../core/audio'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
 import { RESIMLI_SOZLER_DATA } from './data'
 import {
   HINT_PENALTY,
   MAX_BULBS,
-  ROUND_SIZE,
   TURKISH_KEYBOARD_ROWS,
   advanceQuestion,
   createInitialState,
+  finishSession,
   getCurrentItem,
   pickLetter,
+  revealAnswer,
   skipQuestion,
   submitPhraseGuess,
   toTrUpper,
@@ -153,6 +155,34 @@ export default function Game_g39_resimli_sozler({
     setState(skipQuestion(state))
   }
 
+  const handleRevealAnswer = () => {
+    if (isQuestionDone) return
+    const next = revealAnswer(state)
+    if (next === state) return
+    sfx.win()
+    unlockInArchive(currentItem.id)
+    setShowGuessBox(false)
+    setGuessText('')
+    setState(next)
+  }
+
+  const handleFinishGame = () => {
+    sfx.tap()
+    setShowGuessBox(false)
+    setShowImageZoom(false)
+    const next = finishSession(state)
+    setState(next)
+    const answeredCount = Math.max(1, next.questionIndex + (isQuestionDone ? 1 : 0))
+    const payload: GameResultPayload = {
+      title: next.solvedCount > 0 ? 'Harika Çözdün!' : 'Oyun Tamamlandı!',
+      subtitle: `${answeredCount} sorudan ${next.solvedCount} tanesini bildin • Toplam ${next.totalScore} puan`,
+      winner: next.solvedCount > 0 ? 'win' : 'draw',
+      score: next.totalScore,
+    }
+    setResult(payload)
+    onRecordResult(payload)
+  }
+
   const handleNextQuestion = () => {
     sfx.tap()
     setShowGuessBox(false)
@@ -162,10 +192,11 @@ export default function Game_g39_resimli_sozler({
     const next = advanceQuestion(state)
     setState(next)
     if (next.finished) {
+      const totalQuestions = next.deck.length
       const payload: GameResultPayload = {
-        title: next.solvedCount >= 3 ? 'Harika Çözdün!' : 'Tur Tamamlandı!',
-        subtitle: `${ROUND_SIZE} sorudan ${next.solvedCount} tanesini bildin • Toplam ${next.totalScore} puan`,
-        winner: next.solvedCount >= 3 ? 'win' : 'draw',
+        title: next.solvedCount > 0 ? 'Harika Çözdün!' : 'Tur Tamamlandı!',
+        subtitle: `${totalQuestions} sorudan ${next.solvedCount} tanesini bildin • Toplam ${next.totalScore} puan`,
+        winner: next.solvedCount > 0 ? 'win' : 'draw',
         score: next.totalScore,
       }
       setResult(payload)
@@ -207,7 +238,7 @@ export default function Game_g39_resimli_sozler({
   const wrongSet = useMemo(() => new Set(state.wrongLetters), [state.wrongLetters])
 
   const typeLabel = currentItem.type === 'atasozu' ? 'Atasözü' : 'Deyim'
-  const subtitle = `Soru ${state.questionIndex + 1}/${ROUND_SIZE} • ${typeLabel} • Arşiv ${archiveIds.length}/${RESIMLI_SOZLER_DATA.length}`
+  const subtitle = `Soru ${state.questionIndex + 1}/${state.deck.length} • ${typeLabel} • Arşiv ${archiveIds.length}/${RESIMLI_SOZLER_DATA.length}`
 
   const filteredArchive = useMemo(
     () =>
@@ -224,6 +255,7 @@ export default function Game_g39_resimli_sozler({
       subtitle={subtitle}
       onRestart={() => handleRestart()}
       onBack={onBack}
+      backdropUrl={sozlerBgImg}
       result={result}
       onDismissResult={() => setResult(null)}
       extraHeaderActions={
@@ -373,7 +405,7 @@ export default function Game_g39_resimli_sozler({
               onClick={handleNextQuestion}
             >
               <ArrowRight size={17} />
-              {state.questionIndex + 1 >= ROUND_SIZE ? 'Sonucu Gör' : 'Sonraki Soru'}
+              {state.questionIndex + 1 >= state.deck.length ? 'Sonucu Gör' : 'Sonraki Soru'}
             </button>
           )}
 
@@ -398,6 +430,28 @@ export default function Game_g39_resimli_sozler({
               )}
             </>
           )}
+
+          {!isQuestionDone && (
+            <button
+              type="button"
+              className="btn btn-oak"
+              style={{ width: '100%', justifyContent: 'center', gap: 6 }}
+              onClick={handleRevealAnswer}
+            >
+              <CheckCircle2 size={16} />
+              Buldum! (Cevabı Göster)
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="btn btn-ghost"
+            style={{ width: '100%', justifyContent: 'center', gap: 6 }}
+            onClick={handleFinishGame}
+          >
+            <Flag size={15} />
+            Oyunu Bitir
+          </button>
         </div>
       </div>
 
@@ -530,7 +584,7 @@ export default function Game_g39_resimli_sozler({
             className="rs-archive-backdrop"
             role="dialog"
             aria-modal="true"
-            aria-label="Resimli Sözler Arşivi"
+            aria-label="Atasözleri ve Deyimler Arşivi"
             onClick={() => setShowArchive(false)}
           >
             <div className="rs-archive-modal" onClick={(e) => e.stopPropagation()}>

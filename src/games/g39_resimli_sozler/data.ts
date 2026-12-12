@@ -264,6 +264,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 26,
     type: 'deyim',
     text: 'Ağzı kulaklarına varmak',
+    imagePath: '/sozler/26.jpg',
     meaning: 'Çok sevinmek, yüzünden mutluluk taşmak.',
     sceneTr: 'Yanakları pembeleşmiş aşırı sevinçli kil karakterin kocaman gülümsemesinin uçlarının gerçekten iki kulağına kadar uzanması.',
     sceneEn:
@@ -273,6 +274,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 27,
     type: 'deyim',
     text: 'Gözden düşmek',
+    imagePath: '/sozler/27.jpg',
     meaning: 'Daha önce gördüğü ilgi ve değeri davranışları yüzünden kaybetmek.',
     sceneTr: 'Üstteki dev oyma göz şeklindeki ahşap rafın alt göz kapağı kenarından ayağı kayıp havada aşağıya doğru düşen şaşkın küçük altın yıldız.',
     sceneEn:
@@ -282,6 +284,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 28,
     type: 'deyim',
     text: 'Kulak misafiri olmak',
+    imagePath: '/sozler/28.jpg',
     meaning: 'Yanında konuşulanlara doğrudan katılmadan, istemeden ya da gizlice kulak vermek.',
     sceneTr: 'Ortada taburede fısıldaşarak sohbet eden iki figür ve ince ahşap paravanın arkasından dev gibi büyümüş tek kulağını uzatıp gizlice dinleyen meraklı figür.',
     sceneEn:
@@ -291,6 +294,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 29,
     type: 'deyim',
     text: 'Burnu havada olmak',
+    imagePath: '/sozler/29.jpg',
     meaning: 'Kendini başkalarından üstün görmek, kibirli davranmak.',
     sceneTr: 'Silindir şapkalı ve papyonlu kibirli figürün burnunu 90 derece gökyüzüne dikip gözleri kapalı yürürken yerdeki ahşap bloğa takılmak üzere olması.',
     sceneEn:
@@ -300,6 +304,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 30,
     type: 'deyim',
     text: 'Etekleri zil çalmak',
+    imagePath: '/sozler/30.jpg',
     meaning: 'Çok heyecanlanmak ve sevinçten içi içine sığmamak.',
     sceneTr: 'Sevinçten havaya zıplayıp kollarını iki yana açmış kil karakterin dönen turkuaz eteğinin ucuna dikili parlak altın zillerin çınlayarak sallanması.',
     sceneEn:
@@ -309,6 +314,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 31,
     type: 'deyim',
     text: 'İpe un sermek',
+    imagePath: '/sozler/31.jpg',
     meaning: 'İşi yapmamak için bahaneler bulmak.',
     sceneTr: 'İki ahşap direk arasına gerilmiş ince çamaşır ipine kürekle beyaz un serpmeye çalışan komik figür ve ipten aşağıya dökülen un bulutları.',
     sceneEn:
@@ -318,6 +324,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 32,
     type: 'deyim',
     text: 'Saman altından su yürütmek',
+    imagePath: '/sozler/32.jpg',
     meaning: 'Başkalarına fark ettirmeden gizli iş çevirmek.',
     sceneTr: 'Üstü sakin ve kuru görünen altın saman yığınının yandan kesit görünümünde, tam altındaki topraktan gizlice akan ince turkuaz su kanalı.',
     sceneEn:
@@ -327,6 +334,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 33,
     type: 'deyim',
     text: 'Pireyi deve yapmak',
+    imagePath: '/sozler/33.jpg',
     meaning: 'Küçük bir olayı gereğinden fazla abartıp büyütmek.',
     sceneTr: 'Solda büyüteç altında minicik bir kil pire, sağda ise göğe kadar yükselen devasa kil deve.',
     sceneEn:
@@ -336,6 +344,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 34,
     type: 'deyim',
     text: 'Kılı kırk yarmak',
+    imagePath: '/sozler/34.jpg',
     meaning: 'En küçük ayrıntılara kadar aşırı titizlikle incelemek.',
     sceneTr: 'Kalın yuvarlak gözlüklü titiz bilginin ahşap stant üzerindeki tek bir siyah saç telini büyüteç ve minik gümüş cımbız-makasla boylamasına ayırmaya çalışması.',
     sceneEn:
@@ -345,6 +354,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 35,
     type: 'deyim',
     text: 'Ateş püskürmek',
+    imagePath: '/sozler/35.jpg',
     meaning: 'Çok öfkelenip sert ve kızgın sözler söylemek.',
     sceneTr: 'Yüzü kıpkırmızı kesilmiş, kaşları çatık kızgın figürün açık ağzından turuncu-kırmızı kil alevler ve sarı kıvılcımlar püskürtmesi.',
     sceneEn:
@@ -354,6 +364,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 36,
     type: 'deyim',
     text: 'Çam devirmek',
+    imagePath: '/sozler/36.jpg',
     meaning: 'Farkında olmadan karşısındakini kıracak, yersiz bir söz söylemek.',
     sceneTr: 'Şaşkın arkadaşının karşısında heyecanla konuşan figürün farkında olmadan dirseğiyle arkasındaki büyük boyalı çam ağacını devirmesi.',
     sceneEn:
@@ -363,6 +374,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 37,
     type: 'deyim',
     text: 'Kulağına küpe olmak',
+    imagePath: '/sozler/37.jpg',
     meaning: 'Yaşanan bir olaydan unutulmayacak önemli bir ders çıkarmak.',
     sceneTr: 'Bir eliyle çenesini tutan bilge görünümlü figürün diğer eliyle kulağındaki minik yazılı parşömen şeklindeki parlak altın halkalı küpeyi işaret etmesi.',
     sceneEn:
@@ -372,6 +384,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 38,
     type: 'deyim',
     text: 'Göz boyamak',
+    imagePath: '/sozler/38.jpg',
     meaning: 'Bir şeyi gerçekte olduğundan daha iyi gösterip insanları aldatmak.',
     sceneTr: 'Sinsi gülüşlü figürün elindeki geniş fırçayla çürük ve çatlak eski ahşap sandığın ön yüzünü pırıl pırıl altın sarısına boyayarak kusurunu gizlemesi.',
     sceneEn:
@@ -381,6 +394,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 39,
     type: 'deyim',
     text: 'Balık baştan kokar',
+    imagePath: '/sozler/39.jpg',
     meaning: 'Bir toplulukta veya işte bozulma varsa bunun kaynağı baştaki yöneticidedir.',
     sceneTr: 'Ahşap tepsideki büyük gümüş balığın kuyruğu tazeyken yalnızca baş kısmından yoğun yeşil koku bulutlarının yükselmesi (yanında burnunu kapatan minik kedi).',
     sceneEn:
@@ -390,6 +404,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 40,
     type: 'deyim',
     text: 'El etek çekmek',
+    imagePath: '/sozler/40.jpg',
     meaning: 'Artık o işle veya toplulukla ilgilenmeyi tamamen bırakıp köşeye çekilmek.',
     sceneTr: 'Yelekli yaşlı ustanın önlüğünü askıya asıp düzenli tezgâhından uzaklaşarak küçük bahçe kapısını huzurla arkadan kapatması.',
     sceneEn:
@@ -399,6 +414,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 41,
     type: 'deyim',
     text: 'Ağız aramak',
+    imagePath: '/sozler/41.jpg',
     meaning: 'Karşısındakinin düşüncesini ve sırrını dolaylı sorularla öğrenmeye çalışmak.',
     sceneTr: 'Trençkotlu ve şapkalı dedektif kil figürün elinde fener ve büyük büyüteçle dev heykel şeklindeki konuşan bir ağzın içine dikkatlice bakarak sır araması.',
     sceneEn:
@@ -408,6 +424,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 42,
     type: 'deyim',
     text: 'Buzları eritmek',
+    imagePath: '/sozler/42.jpg',
     meaning: 'Aralarındaki soğukluğu ve dargınlığı giderip samimi ortam kurmak.',
     sceneTr: 'Ahşap masanın iki yanındaki iki karakterin ortasında duran soğuk mavi buz duvarının sıcak çaydanlıktan çıkan buharla eriyip su birikintisine dönüşmesi.',
     sceneEn:
@@ -417,6 +434,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 43,
     type: 'deyim',
     text: 'Taş üstünde taş bırakmamak',
+    imagePath: '/sozler/43.jpg',
     meaning: 'Bir yeri veya düzeni tamamen yıkıp bozmak, yerle bir etmek.',
     sceneTr: 'Eskiden bir kalenin durduğu yuvarlak ahşap zeminde hiçbir taş üst üste kalmamış, tüm gri kale taşlarının yere dümdüz dağılmış hali.',
     sceneEn:
@@ -426,6 +444,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 44,
     type: 'deyim',
     text: 'Yüreği ağzına gelmek',
+    imagePath: '/sozler/44.jpg',
     meaning: 'Ani bir korku veya heyecanla çok şaşırmak ve ürkmek.',
     sceneTr: 'Korkudan saçları dikleşmiş ve gözleri fal taşı gibi açılmış şaşkın figürün göğsünden fırlayan mercan kalbin tam açık ağzının içine zıplaması.',
     sceneEn:
@@ -435,6 +454,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 45,
     type: 'deyim',
     text: 'Kendi yağında kavrulmak',
+    imagePath: '/sozler/45.jpg',
     meaning: 'Kimseye muhtaç olmadan, kendi imkânlarıyla geçinip gitmek.',
     sceneTr: 'Küçük ahşap mutfakta ev önlüklü mutlu kil karakterin küçük bakır tavada kendi yemeğini keyifle pişirmesi.',
     sceneEn:
@@ -444,6 +464,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 46,
     type: 'deyim',
     text: 'Dilinde tüy bitmek',
+    imagePath: '/sozler/46.jpg',
     meaning: 'Aynı şeyi defalarca söylemekten bıkmak ve yorulmak.',
     sceneTr: 'Elinde megafonla yorgun düşmüş gözlüklü öğretmenin yanında dev konuşma balonu yığını ve dışarı çıkardığı dilinin üzerinde komik beyaz tüyler.',
     sceneEn:
@@ -453,6 +474,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 47,
     type: 'deyim',
     text: 'Sütten ağzı yanmak',
+    imagePath: '/sozler/47.jpg',
     meaning: 'Bir işten zarar gördükten sonra benzer durumlarda aşırı temkinli davranmak.',
     sceneTr: 'Arkasında devrilmiş sıcak dumanı tüten süt kupası dururken önündeki soğuk beyaz yoğurt kaşığını bile dudaklarını büzüp korkuyla üfleyen temkinli figür.',
     sceneEn:
@@ -462,6 +484,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 48,
     type: 'deyim',
     text: 'Göz kulak olmak',
+    imagePath: '/sozler/48.jpg',
     meaning: 'Bir şeyi veya birini özenle koruyup gözetmek.',
     sceneTr: 'Elinde çoban değneği olan dikkatli kil çobanın küçük ahşap çit içindeki pofuduk beyaz koyunları açık gözler ve dikkatli kulaklarla koruması.',
     sceneEn:
@@ -471,6 +494,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 49,
     type: 'deyim',
     text: 'Abayı yakmak',
+    imagePath: '/sozler/49.jpg',
     meaning: 'Birine gönülden âşık olmak, çok beğenmek.',
     sceneTr: 'Gözleri kalp şeklini almış, yanakları pembeleşmiş figürün elinde parlayan kalp feneriyle ahşap köprünün karşısına hayranlıkla bakarken yün hırkasından hafifçe tatlı dumanlar tütmesi.',
     sceneEn:
@@ -480,6 +504,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 50,
     type: 'deyim',
     text: 'Dimyata pirince giderken evdeki bulgurdan olmak',
+    imagePath: '/sozler/50.jpg',
     meaning: 'Daha fazlasını elde etmeye çalışırken elindeki mevcut imkânı da kaybetmek.',
     sceneTr: 'Uzak adadaki dev beyaz pirinç çuvalına koşan açgözlü yolcunun arkasına bakmadan gerideki kendi dolu altın bulgur kâsesini devirip tamamen dökmesi.',
     sceneEn:

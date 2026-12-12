@@ -1,13 +1,30 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Lightbulb } from 'lucide-react'
 import { GameFrame } from '../../components/GameFrame'
 import { sfx } from '../../core/audio'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
+import niluferImg from '../../assets/games/kurbaga/nilufer.webp'
+import frogGreenIdleImg from '../../assets/games/kurbaga/kurbaga-yesil-idle.webp'
+import frogGreenJumpImg from '../../assets/games/kurbaga/kurbaga-yesil-jump.webp'
+import frogGoldImg from '../../assets/games/kurbaga/kurbaga-altin.webp'
 import { createPond, isSolved, jump, legalJumps, LEVELS, padLabel, PADS, PATHS, solutionHint } from './rules'
-import type { Jump, Pond } from './rules'
+import type { Frog, Jump, Pond } from './rules'
 import './pond.css'
 
 const position = (coordinate: number) => 12 + coordinate * 19
+const JUMP_MS = 420
+
+interface JumpAnim {
+  id: number
+  from: number
+  to: number
+  over: number
+  frog: Frog
+  dxPct: number
+  dyPct: number
+  angleDeg: number
+}
 
 export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, onBack, onRecordResult }: GameComponentProps) {
   const [levelIndex, setLevelIndex] = useState(() => isDaily ? (dailySeed >>> 0) % LEVELS.length : 0)
@@ -18,11 +35,38 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
   const [hint, setHint] = useState<Jump | null>(null)
   const [message, setMessage] = useState('')
   const [showResult, setShowResult] = useState(false)
+  const [jumpAnim, setJumpAnim] = useState<JumpAnim | null>(null)
+  const [landedPad, setLandedPad] = useState<number | null>(null)
+  const animSeqRef = useRef(0)
+  const jumpTimerRef = useRef<number | null>(null)
+  const landTimerRef = useRef<number | null>(null)
+
   const won = isSolved(pond)
   const moves = legalJumps(pond)
   const blocked = !won && moves.length === 0
 
+  useEffect(() => {
+    return () => {
+      if (jumpTimerRef.current) window.clearTimeout(jumpTimerRef.current)
+      if (landTimerRef.current) window.clearTimeout(landTimerRef.current)
+    }
+  }, [])
+
+  function clearAnimTimers() {
+    if (jumpTimerRef.current) {
+      window.clearTimeout(jumpTimerRef.current)
+      jumpTimerRef.current = null
+    }
+    if (landTimerRef.current) {
+      window.clearTimeout(landTimerRef.current)
+      landTimerRef.current = null
+    }
+    setJumpAnim(null)
+    setLandedPad(null)
+  }
+
   function loadLevel(index: number) {
+    clearAnimTimers()
     const next = LEVELS[index]
     setLevelIndex(index)
     setPond(createPond(next.gold, next.greens))
@@ -36,11 +80,45 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
   function undo() {
     const previous = history.at(-1)
     if (!previous || won) return
+    clearAnimTimers()
     setPond(previous)
     setHistory(history.slice(0, -1))
     setSelected(null)
     setHint(null)
     setMessage('')
+  }
+
+  function triggerJumpAnimation(move: Jump, movingFrog: Frog) {
+    if (settings.reducedMotion) return
+    if (jumpTimerRef.current) window.clearTimeout(jumpTimerRef.current)
+    if (landTimerRef.current) window.clearTimeout(landTimerRef.current)
+
+    const [fx, fy] = PADS[move.from]
+    const [tx, ty] = PADS[move.to]
+    const dxPct = position(tx) - position(fx)
+    const dyPct = position(ty) - position(fy)
+    const angleDeg = (Math.atan2(dyPct, dxPct) * 180) / Math.PI
+    const id = ++animSeqRef.current
+
+    setLandedPad(null)
+    setJumpAnim({
+      id,
+      from: move.from,
+      to: move.to,
+      over: move.over,
+      frog: movingFrog,
+      dxPct,
+      dyPct,
+      angleDeg,
+    })
+
+    jumpTimerRef.current = window.setTimeout(() => {
+      setJumpAnim((curr) => (curr?.id === id ? null : curr))
+      setLandedPad(move.to)
+      landTimerRef.current = window.setTimeout(() => {
+        setLandedPad((curr) => (curr === move.to ? null : curr))
+      }, 360)
+    }, JUMP_MS)
   }
 
   function selectPad(index: number) {
@@ -59,14 +137,22 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
       return
     }
 
+    const movingFrog = pond[move.from]
     const next = jump(pond, move)
     setHistory([...history, pond])
     setPond(next)
     setSelected(null)
+    if (movingFrog) {
+      triggerJumpAnimation(move, movingFrog)
+    }
+
     if (isSolved(next)) {
       sfx.win()
-      setShowResult(true)
-      onRecordResult(makeResult(history.length + 1))
+      const delay = settings.reducedMotion ? 80 : JUMP_MS + 140
+      window.setTimeout(() => {
+        setShowResult(true)
+        onRecordResult(makeResult(history.length + 1))
+      }, delay)
     } else {
       sfx.capture()
     }
@@ -91,7 +177,8 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
       : 'Bu dizilim çözülemiyor. Bir hamleyi geri al veya bölümü yeniden başlat.')
   }
 
-  const status = won ? 'Bölüm tamamlandı.'
+  const frogCount = pond.filter(Boolean).length
+  const status = won ? 'Bölüm tamamlandı!'
     : blocked ? 'Hamle kalmadı. Geri al veya yeniden başlat.'
       : message || (selected === null ? 'Sıçratmak istediğin kurbağayı seç.' : 'İşaretli boş nilüferlerden birini seç.')
 
@@ -103,7 +190,52 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
       result={showResult ? makeResult(history.length) : null}
       onDismissResult={() => setShowResult(false)}
     >
-      <section className="frog-game" aria-label="Kurbağa bulmacası">
+      {/* Sol Kontrol Paneli */}
+      <div className="frog-controls">
+        {!isDaily && (
+          <label className="frog-level">
+            <span>Bölüm</span>
+            <select value={levelIndex} onChange={event => loadLevel(Number(event.target.value))}>
+              {LEVELS.map((item, index) => <option key={item.name} value={index}>{index + 1}. {item.name}</option>)}
+            </select>
+          </label>
+        )}
+
+        <div className="frog-stats">
+          <div className="frog-stat-chip">
+            <span>Hamle</span>
+            <strong>{history.length}</strong>
+          </div>
+          <div className="frog-stat-chip">
+            <span>Kurbağa</span>
+            <strong>{frogCount}</strong>
+          </div>
+        </div>
+
+        <button type="button" className="btn btn-oak frog-hint-btn" onClick={showHint} disabled={won || blocked}>
+          <Lightbulb size={17} aria-hidden="true" /> İpucu Göster
+        </button>
+
+        <p className="frog-status" role="status">{status}</p>
+
+        {won && !isDaily && levelIndex + 1 < LEVELS.length && (
+          <button type="button" className="btn btn-primary frog-next-btn" onClick={() => loadLevel(levelIndex + 1)}>
+            Sonraki Bölüm
+          </button>
+        )}
+
+        <div className="frog-guide">
+          <strong>Nasıl Oynanır?</strong>
+          <ul>
+            <li>Bir kurbağayı seç ve diğer kurbağanın üzerinden boş nilüfere atlat.</li>
+            <li>Üzerinden atlanan yeşil kurbağa suya dalar.</li>
+            <li>Gölette yalnızca <strong>taçlı altın kurbağa</strong> kalınca kazanırsın!</li>
+          </ul>
+        </div>
+      </div>
+
+      {/* Sağ Oyun Tahtası (Mavi Kutu) */}
+      <div className="board-stage frog-board-stage" aria-label="Kurbağa bulmacası">
         <div className="frog-pond" role="group" aria-label="Gölet">
           {PATHS.map(({ from, to }) => {
             const [x, y] = PADS[from]
@@ -115,47 +247,86 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
               transform: `rotate(${Math.atan2(ty - y, tx - x)}rad)`,
             }} />
           })}
+
           {PADS.map(([x, y], index) => {
             const frog = pond[index]
             const target = moves.some(move => move.from === selected && move.to === index)
+            const isSelected = frog ? selected === index : false
+            const isLanding = landedPad === index
+            const isHiddenDuringJump = jumpAnim?.to === index
+            const isSplash = jumpAnim?.over === index
+
             return (
               <button key={index} type="button"
-                className="frog-pad" data-target={target} data-hint={hint?.to === index}
+                className={`frog-pad${isLanding ? ' is-landing' : ''}`}
+                data-target={target}
+                data-hint={hint?.to === index}
                 style={{ left: `${position(x)}%`, top: `${position(y)}%` }}
                 aria-label={`${padLabel(index)} · ${frog === 'gold' ? 'Altın kurbağa' : frog ? 'Yeşil kurbağa' : 'Boş nilüfer'}${target ? ' · Sıçrama hedefi' : ''}`}
-                aria-pressed={frog ? selected === index : undefined}
-                onClick={() => selectPad(index)} disabled={won || blocked}
+                aria-pressed={frog ? isSelected : undefined}
+                onClick={() => selectPad(index)}
+                disabled={won || blocked}
               >
-                <span className="frog-flower" aria-hidden="true" />
-                {frog && <span className="frog-piece" data-gold={frog === 'gold'} aria-hidden="true">
-                  <i /><i />{frog === 'gold' && <b>★</b>}
-                </span>}
+                <img
+                  src={niluferImg}
+                  alt=""
+                  className="frog-pad-img"
+                  aria-hidden="true"
+                  draggable={false}
+                />
+
+                {isSplash && (
+                  <span className="frog-splash-ripple" aria-hidden="true" />
+                )}
+
+                {frog && !isHiddenDuringJump && (
+                  <span
+                    className={`frog-sprite${isSelected ? ' is-selected' : ''}${frog === 'gold' ? ' is-gold' : ''}`}
+                    aria-hidden="true"
+                  >
+                    <img
+                      src={frog === 'gold' ? frogGoldImg : frogGreenIdleImg}
+                      alt=""
+                      className="frog-sprite-img"
+                      draggable={false}
+                    />
+                  </span>
+                )}
+
                 <span className="frog-label" aria-hidden="true">{padLabel(index)}</span>
               </button>
             )
           })}
+
+          {/* Havada Sıçrayan Kurbağa Katmanı */}
+          {jumpAnim && (() => {
+            const [fx, fy] = PADS[jumpAnim.from]
+            const [tx, ty] = PADS[jumpAnim.to]
+            const style = {
+              '--jump-from-x': `${position(fx)}%`,
+              '--jump-from-y': `${position(fy)}%`,
+              '--jump-to-x': `${position(tx)}%`,
+              '--jump-to-y': `${position(ty)}%`,
+            } as CSSProperties
+            const spriteSrc = jumpAnim.frog === 'gold' ? frogGoldImg : frogGreenJumpImg
+            const flipX = jumpAnim.dxPct > 1 ? -1 : 1
+            return (
+              <div key={jumpAnim.id} className="frog-jumper" style={style} aria-hidden="true">
+                <div className="frog-jumper-shadow" />
+                <div className="frog-jumper-arc">
+                  <img
+                    src={spriteSrc}
+                    alt=""
+                    className="frog-jumper-img"
+                    style={{ transform: `scaleX(${flipX})` }}
+                    draggable={false}
+                  />
+                </div>
+              </div>
+            )
+          })()}
         </div>
-        <aside className="frog-sidebar">
-          <div className="frog-toolbar">
-            {!isDaily && (
-              <label className="frog-level">
-                Bölüm
-                <select value={levelIndex} onChange={event => loadLevel(Number(event.target.value))}>
-                  {LEVELS.map((item, index) => <option key={item.name} value={index}>{index + 1}. {item.name}</option>)}
-                </select>
-              </label>
-            )}
-            <span>{history.length} hamle · {pond.filter(Boolean).length} kurbağa</span>
-            <button type="button" className="btn btn-sm" onClick={showHint} disabled={won || blocked}>
-              <Lightbulb size={16} aria-hidden="true" /> İpucu
-            </button>
-          </div>
-          <p className="frog-status" role="status">{status}</p>
-          {won && !isDaily && levelIndex + 1 < LEVELS.length && (
-            <button type="button" className="btn btn-primary" onClick={() => loadLevel(levelIndex + 1)}>Sonraki bölüm</button>
-          )}
-        </aside>
-      </section>
+      </div>
     </GameFrame>
   )
 }

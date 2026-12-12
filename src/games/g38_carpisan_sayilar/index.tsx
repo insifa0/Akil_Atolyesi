@@ -1,9 +1,15 @@
 import { useMemo, useRef, useState } from 'react'
 import { GameFrame } from '../../components/GameFrame'
-import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { ConfettiOverlay, SparkleBurst } from '../../core/fx'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
+import arkaplanImg from '../../assets/games/carpisan-sayilar/arkaplan.webp'
+import basketbolTopuImg from '../../assets/games/carpisan-sayilar/basketbol-topu.webp'
+import futbolTopuImg from '../../assets/games/carpisan-sayilar/futbol-topu.webp'
+import erkekBasketbolImg from '../../assets/games/carpisan-sayilar/erkek-basketbol.webp'
+import kizBasketbolImg from '../../assets/games/carpisan-sayilar/kiz-basketbol.webp'
+import erkekFutbolImg from '../../assets/games/carpisan-sayilar/erkek-futbol.webp'
+import kizFutbolImg from '../../assets/games/carpisan-sayilar/kiz-futbol.webp'
 import {
   BOARD_SIZE,
   createInitialState,
@@ -20,79 +26,36 @@ const PAD = 12
 const CELL = (SVG_SIZE - PAD * 2) / BOARD_SIZE
 
 function BasketballPiece({ cx, cy, r }: { cx: number; cy: number; r: number }) {
+  const size = r * 2.15
   return (
     <g>
-      <circle cx={cx} cy={cy + 1.5} r={r} fill="rgba(40,18,6,0.32)" />
-      <circle cx={cx} cy={cy} r={r} fill="#FF7A1A" stroke="#7A2E05" strokeWidth={1.8} />
-      <path
-        d={`M ${cx - r} ${cy} H ${cx + r} M ${cx} ${cy - r} V ${cy + r}`}
-        stroke="#7A2E05"
-        strokeWidth={1.3}
-        fill="none"
+      <ellipse cx={cx} cy={cy + r * 0.72} rx={r * 0.85} ry={r * 0.34} fill="rgba(40,18,6,0.28)" />
+      <image
+        href={basketbolTopuImg}
+        x={cx - size / 2}
+        y={cy - size / 2}
+        width={size}
+        height={size}
+        preserveAspectRatio="xMidYMid meet"
+        style={{ pointerEvents: 'none' }}
       />
-      <path
-        d={`M ${cx - r * 0.62} ${cy - r * 0.78} Q ${cx - r * 0.15} ${cy} ${cx - r * 0.62} ${cy + r * 0.78}`}
-        stroke="#7A2E05"
-        strokeWidth={1.2}
-        fill="none"
-      />
-      <path
-        d={`M ${cx + r * 0.62} ${cy - r * 0.78} Q ${cx + r * 0.15} ${cy} ${cx + r * 0.62} ${cy + r * 0.78}`}
-        stroke="#7A2E05"
-        strokeWidth={1.2}
-        fill="none"
-      />
-      <circle cx={cx - r * 0.32} cy={cy - r * 0.32} r={r * 0.22} fill="rgba(255,245,220,0.45)" />
     </g>
   )
 }
 
 function SoccerPiece({ cx, cy, r }: { cx: number; cy: number; r: number }) {
-  const p = r * 0.36
-  const pts = [
-    `${cx},${cy - p}`,
-    `${cx + p * 0.95},${cy - p * 0.31}`,
-    `${cx + p * 0.59},${cy + p * 0.81}`,
-    `${cx - p * 0.59},${cy + p * 0.81}`,
-    `${cx - p * 0.95},${cy - p * 0.31}`,
-  ].join(' ')
+  const size = r * 2.15
   return (
     <g>
-      <circle cx={cx} cy={cy + 1.5} r={r} fill="rgba(14,32,54,0.32)" />
-      <circle cx={cx} cy={cy} r={r} fill="#F8FBFF" stroke="#1E3A5F" strokeWidth={1.8} />
-      <polygon points={pts} fill="#1E3A5F" />
-      <line x1={cx} y1={cy - p} x2={cx} y2={cy - r} stroke="#1E3A5F" strokeWidth={1.2} />
-      <line
-        x1={cx + p * 0.95}
-        y1={cy - p * 0.31}
-        x2={cx + r * 0.92}
-        y2={cy - r * 0.38}
-        stroke="#1E3A5F"
-        strokeWidth={1.2}
-      />
-      <line
-        x1={cx - p * 0.95}
-        y1={cy - p * 0.31}
-        x2={cx - r * 0.92}
-        y2={cy - r * 0.38}
-        stroke="#1E3A5F"
-        strokeWidth={1.2}
-      />
-      <line
-        x1={cx + p * 0.59}
-        y1={cy + p * 0.81}
-        x2={cx + r * 0.64}
-        y2={cy + r * 0.76}
-        stroke="#1E3A5F"
-        strokeWidth={1.2}
-      />
-      <line
-        x1={cx - p * 0.59}
-        y1={cy + p * 0.81}
-        x2={cx - r * 0.64}
-        y2={cy + r * 0.76}
-        stroke="#1E3A5F"
-        strokeWidth={1.2}
+      <ellipse cx={cx} cy={cy + r * 0.72} rx={r * 0.85} ry={r * 0.34} fill="rgba(14,32,54,0.28)" />
+      <image
+        href={futbolTopuImg}
+        x={cx - size / 2}
+        y={cy - size / 2}
+        width={size}
+        height={size}
+        preserveAspectRatio="xMidYMid meet"
+        style={{ pointerEvents: 'none' }}
       />
     </g>
   )
@@ -111,6 +74,8 @@ export default function Game_g38_carpisan_sayilar({
   )
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const [sparkle, setSparkle] = useState<{ x: number; y: number; color: string } | null>(null)
+  const [p1Girl, setP1Girl] = useState(false)
+  const [p2Girl, setP2Girl] = useState(false)
   const recordedRef = useRef(false)
 
   const p1Label = settings.teacherMode
@@ -265,7 +230,7 @@ export default function Game_g38_carpisan_sayilar({
     }
     if (state.phase === 'pick_factor') {
       const name = state.turn === 'basket' ? `🏀 ${p1Label}` : `⚽ ${p2Label}`
-      return `${name}: Kendi satırından yeni bir çarpan seç.`
+      return `${name}: Kendi satırından çarpan seç (aynısını da tutabilirsin).`
     }
     const name = state.turn === 'basket' ? `🏀 ${p1Label}` : `⚽ ${p2Label}`
     return `${name}: Tablodaki parlayan ${targetProduct} karesine topunu koy!`
@@ -294,60 +259,116 @@ export default function Game_g38_carpisan_sayilar({
       onUndo={handleUndo}
       onRestart={handleRestart}
       onBack={onBack}
+      backdropUrl={arkaplanImg}
       toast={toast}
       result={result}
       onDismissResult={() => setResult(null)}
     >
       <ConfettiOverlay active={Boolean(result && result.winner !== 'draw' && !settings.reducedMotion)} />
 
-      {/* Score Cards */}
-      <div className="score-row">
-        <div className={`score-box ${state.turn === 'basket' && !state.winner ? 'active' : ''}`}>
-          <div className="score-label">
-            <span className="turn-dot" style={{ background: '#FF7A1A' }} />
-            <span>🏀 {p1Label}</span>
+      {/* Score Cards with Character Portraits */}
+      <div className="score-row" style={{ gap: 8 }}>
+        <button
+          type="button"
+          className={`score-box ${state.turn === 'basket' && !state.winner ? 'active' : ''}`}
+          title="Karakteri değiştirmek için tıkla"
+          onClick={() => {
+            sfx.tap()
+            setP1Girl((v) => !v)
+          }}
+          style={{
+            background: 'linear-gradient(180deg, #FFA24C 0%, #E76B14 100%)',
+            borderColor: state.turn === 'basket' && !state.winner ? '#FFE57F' : '#B85009',
+            color: '#FFFFFF',
+            cursor: 'pointer',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 4,
+            padding: '7px 8px',
+          }}
+        >
+          <span style={{ fontSize: '0.72rem', fontWeight: 800, background: 'rgba(92,34,4,0.35)', padding: '1px 8px', borderRadius: 999 }}>
+            {p1Label}
+          </span>
+          <img
+            src={p1Girl ? kizBasketbolImg : erkekBasketbolImg}
+            alt={p1Label}
+            style={{ width: 52, height: 52, objectFit: 'contain', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.28))' }}
+          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 800, fontSize: '0.88rem' }}>
+            <span>{basketCount} top</span>
+            <img src={basketbolTopuImg} alt="" style={{ width: 17, height: 17, objectFit: 'contain' }} />
           </div>
-          <div className="score-val">{basketCount} top</div>
-        </div>
-        <div className={`score-box ${state.turn === 'futbol' && !state.winner ? 'active' : ''}`}>
-          <div className="score-label">
-            <span className="turn-dot" style={{ background: '#29B6F6' }} />
-            <span>⚽ {p2Label}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`score-box ${state.turn === 'futbol' && !state.winner ? 'active' : ''}`}
+          title="Karakteri değiştirmek için tıkla"
+          onClick={() => {
+            sfx.tap()
+            setP2Girl((v) => !v)
+          }}
+          style={{
+            background: 'linear-gradient(180deg, #4AB8FF 0%, #1678C9 100%)',
+            borderColor: state.turn === 'futbol' && !state.winner ? '#FFE57F' : '#0F528C',
+            color: '#FFFFFF',
+            cursor: 'pointer',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 4,
+            padding: '7px 8px',
+          }}
+        >
+          <span style={{ fontSize: '0.72rem', fontWeight: 800, background: 'rgba(8,42,84,0.35)', padding: '1px 8px', borderRadius: 999 }}>
+            {p2Label}
+          </span>
+          <img
+            src={p2Girl ? kizFutbolImg : erkekFutbolImg}
+            alt={p2Label}
+            style={{ width: 52, height: 52, objectFit: 'contain', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.28))' }}
+          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 800, fontSize: '0.88rem' }}>
+            <span>{futbolCount} top</span>
+            <img src={futbolTopuImg} alt="" style={{ width: 17, height: 17, objectFit: 'contain' }} />
           </div>
-          <div className="score-val">{futbolCount} top</div>
-        </div>
+        </button>
       </div>
 
-      {/* Active Multiplication Equation */}
+      {/* Active Multiplication Equation (Dark Wood Board) */}
       <div
         className="control-bar"
         style={{
           justifyContent: 'center',
           textAlign: 'center',
-          background: 'linear-gradient(180deg, #FFFDF6 0%, #FFEFC8 100%)',
+          background: 'linear-gradient(180deg, #543218 0%, #341D0C 100%)',
+          border: '2px solid #C98B4B',
+          boxShadow: 'inset 0 1px 0 rgba(255,222,168,0.25), 0 4px 10px rgba(36,18,6,0.28)',
+          padding: '8px 12px',
         }}
       >
         <div
           className="font-display"
           style={{
-            fontSize: '1.35rem',
-            fontWeight: 700,
-            color: '#173E35',
-            letterSpacing: '0.02em',
+            fontSize: '1.42rem',
+            fontWeight: 800,
+            color: '#FFFDF7',
+            letterSpacing: '0.03em',
           }}
         >
-          <span style={{ color: '#D95B00' }}>{state.f1 ?? '?'}</span>
+          <span style={{ color: '#FFB86B' }}>{state.f1 ?? '?'}</span>
           {' × '}
-          <span style={{ color: '#0277BD' }}>{state.f2 ?? '?'}</span>
+          <span style={{ color: '#7DD3FC' }}>{state.f2 ?? '?'}</span>
           {' = '}
           <span
             style={{
               display: 'inline-block',
-              minWidth: 42,
-              padding: '2px 10px',
+              minWidth: 44,
+              padding: '1px 10px',
               borderRadius: 10,
-              background: targetProduct !== null ? '#FFD44D' : '#EFE2CC',
-              border: '2px solid #B87B1B',
+              background: targetProduct !== null ? '#FFD44D' : 'rgba(255,255,255,0.12)',
+              color: targetProduct !== null ? '#3A2006' : '#FFFDF7',
+              border: '2px solid #E5A93B',
             }}
           >
             {targetProduct ?? '?'}
@@ -428,9 +449,20 @@ export default function Game_g38_carpisan_sayilar({
                         fontSize: '0.9rem',
                         fontWeight: 700,
                         cursor: isOwnerTurn && isAllowed ? 'pointer' : 'default',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 3,
                         opacity: isOwnerTurn && !isAllowed ? 0.35 : 1,
                       }}
                     >
+                      {isSelected && (
+                        <img
+                          src={row.owner === 'basket' ? basketbolTopuImg : futbolTopuImg}
+                          alt=""
+                          style={{ width: 15, height: 15, objectFit: 'contain' }}
+                        />
+                      )}
                       {n}
                     </button>
                   )
@@ -446,7 +478,15 @@ export default function Game_g38_carpisan_sayilar({
 
       {/* 10x10 Multiplication Board */}
       <div className="oak-frame">
-        <div className="felt-surface board-stage" style={{ padding: 5, position: 'relative' }}>
+        <div
+          className="board-stage"
+          style={{
+            padding: 6,
+            position: 'relative',
+            borderRadius: 16,
+            background: 'linear-gradient(180deg, #E8C996 0%, #C79658 100%)',
+          }}
+        >
           {sparkle && (
             <SparkleBurst x={sparkle.x} y={sparkle.y} color={sparkle.color} />
           )}
@@ -456,15 +496,13 @@ export default function Game_g38_carpisan_sayilar({
             role="img"
             aria-label="Çarpışan Sayılar 10×10 çarpım tablosu"
           >
-            <SvgTabletopDefs />
             <rect
               x={0}
               y={0}
               width={SVG_SIZE}
               height={SVG_SIZE}
-              rx={16}
-              fill="url(#felt-base)"
-              opacity={0.2}
+              rx={14}
+              fill="#B37D42"
             />
 
             {Array.from({ length: BOARD_SIZE }).map((_, r) =>
@@ -473,6 +511,9 @@ export default function Game_g38_carpisan_sayilar({
                 const y = PAD + r * CELL
                 const prod = getCellProduct(r, c)
                 const owner = state.board[r][c]
+                const isFactorAxis =
+                  (state.f1 !== null && r + 1 === state.f1) ||
+                  (state.f2 !== null && c + 1 === state.f2)
                 const isTarget =
                   state.phase === 'place_ball' &&
                   !state.winner &&
@@ -498,19 +539,21 @@ export default function Game_g38_carpisan_sayilar({
                         isWinCell
                           ? '#FFE47A'
                           : isTarget
-                            ? '#FFF5BF'
-                            : owner
-                              ? '#E8F3EE'
-                              : '#FFF7E4'
+                            ? '#FFF0A8'
+                            : isFactorAxis
+                              ? '#FFF5DC'
+                              : '#FFFDF8'
                       }
                       stroke={
                         isWinCell
                           ? '#D97706'
                           : isTarget
-                            ? '#FF9800'
+                            ? '#FF8C00'
                             : isLast
                               ? '#2E7D32'
-                              : '#B98C56'
+                              : isFactorAxis
+                                ? '#E0A952'
+                                : '#CFA878'
                       }
                       strokeWidth={isWinCell || isTarget ? 2.4 : 1.1}
                     />

@@ -78,6 +78,22 @@ describe('g38_carpisan_sayilar rules', () => {
     ])
   })
 
+  it('oyuncu sonraki turda isterse kendi önceki çarpanını yeniden seçebilir', () => {
+    let s = createInitialState()
+    s = selectFactor(s, 2)!
+    s = selectFactor(s, 5)!
+    // 2 * 5 = 10 -> (1, 4)
+    s = placeBall(s, 1, 4)!
+    expect(s.turn).toBe('futbol')
+    // Futbol kendi çarpanı olan 5'i değiştirmeden tekrar seçebilir (2 * 5 = 10 için hala boş kare var)
+    s = selectFactor(s, 5)!
+    expect(s.f1).toBe(2)
+    expect(s.f2).toBe(5)
+    expect(s.phase).toBe('place_ball')
+    s = placeBall(s, 4, 1)!
+    expect(s.board[4][1]).toBe('futbol')
+  })
+
   it('çapraz 4-in-a-row tespit edilir', () => {
     const s = createInitialState()
     s.f1 = 4

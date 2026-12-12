@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Calendar, GraduationCap, Music, Search, SlidersHorizontal, Sparkles, Trophy, X } from 'lucide-react'
+import { ArrowRight, GraduationCap, Music, Search, SlidersHorizontal, Trophy, X, Zap } from 'lucide-react'
 import { GAME_CATALOG } from '../core/catalog'
 import { getDailySeed, getTodayKey } from '../core/daily'
 import { hasSavedGame } from '../core/storage'
@@ -46,6 +46,8 @@ const MUSIC_TRACK_OPTIONS: { id: MusicTrackPref; label: string }[] = [
   { id: 'yaris', label: 'Yarış' },
 ]
 
+const FEATURED_GAME_IDS = ['g39_resimli_sozler', 'g01_kopru_yarisi', 'g03_arena_itisi'] as const
+
 type PlayerFilter = 'all' | 'multi' | 'solo'
 
 const PLAYER_FILTERS: { id: PlayerFilter; label: string }[] = [
@@ -89,6 +91,21 @@ export function CatalogView({
 
   const totalWins = Object.values(stats).reduce((sum, s) => sum + s.wins, 0)
   const dailyDone = stats[dailyFeatured.id]?.dailyCompletedDate === today
+  const resimliSozlerGame = useMemo(
+    () => GAME_CATALOG.find((g) => g.id === 'g39_resimli_sozler') ?? GAME_CATALOG[0],
+    [],
+  )
+  const featuredGames = useMemo(
+    () =>
+      FEATURED_GAME_IDS.map((id) => GAME_CATALOG.find((g) => g.id === id)).filter(
+        (g): g is GameMeta => Boolean(g),
+      ),
+    [],
+  )
+
+  const scrollToCatalog = () => {
+    document.getElementById('catalog-all-games')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   const handleUnlock = () => {
     unlockAudio()
@@ -96,23 +113,63 @@ export function CatalogView({
   }
 
   return (
-    <div onPointerDown={handleUnlock}>
-      <header className="catalog-header">
-        <div className="catalog-brand">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div className="explorer-mascots" aria-hidden="true">
-              <img src={kasifErkekImg} alt="" />
-              <img src={kasifKizImg} alt="" />
-            </div>
-            <div className="catalog-title-wrap">
-              <h1>Akıl Atölyesi <span>Merak Adası</span></h1>
-              <p>{categoryCounts.all} Oyun • 🏆 {totalWins} Galibiyet</p>
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+    <div className="home-page" onPointerDown={handleUnlock}>
+      {/* Üst Ahşap Gezinme Çubuğu */}
+      <header className="home-wood-nav">
+        <div className="home-wood-nav-inner">
+          <button
+            type="button"
+            className="home-wood-sign"
+            onClick={() => {
+              sfx.tap()
+              setCategory('all')
+              setPlayerFilter('all')
+              setQuery('')
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          >
+            <span className="home-wood-sign-title">AKIL ATÖLYESİ</span>
+            <span className="home-wood-sign-sub">— Merak Adası —</span>
+          </button>
+
+          <nav className="home-nav-links" aria-label="Ana gezinme">
             <button
               type="button"
-              className={`btn teacher-toggle-btn ${settings.teacherMode ? 'active' : ''}`}
+              className="home-nav-link"
+              onClick={() => {
+                sfx.tap()
+                setCategory('all')
+                scrollToCatalog()
+              }}
+            >
+              Akıl Oyunları
+            </button>
+            <button
+              type="button"
+              className="home-nav-link"
+              onClick={() => {
+                sfx.tap()
+                onSelectGame(resimliSozlerGame, false)
+              }}
+            >
+              Atasözü &amp; Deyim
+            </button>
+            <button
+              type="button"
+              className="home-nav-link"
+              onClick={() => {
+                sfx.tap()
+                onSelectGame(dailyFeatured, true)
+              }}
+            >
+              Günün Görevi
+            </button>
+          </nav>
+
+          <div className="home-nav-actions">
+            <button
+              type="button"
+              className={`home-nav-pill ${settings.teacherMode ? 'active' : ''}`}
               aria-pressed={settings.teacherMode}
               title="Öğretmen ve Sınıf Modunu Aç/Kapat"
               onClick={() => {
@@ -121,12 +178,13 @@ export function CatalogView({
                 onUpdateSettings({ ...settings, teacherMode: !settings.teacherMode })
               }}
             >
-              <GraduationCap size={18} />
-              <span>Öğretmen</span>
+              <GraduationCap size={16} />
+              <span>Öğretmen Modu</span>
             </button>
+
             <button
               type="button"
-              className="btn btn-icon"
+              className="home-nav-icon-btn"
               aria-label={settings.musicEnabled ? 'Müziği Kapat' : 'Müziği Aç'}
               title={settings.musicEnabled ? 'Müziği Kapat' : 'Müziği Aç'}
               onClick={() => {
@@ -134,123 +192,174 @@ export function CatalogView({
                 sfx.tap()
                 onUpdateSettings({ ...settings, musicEnabled: !settings.musicEnabled })
               }}
-              style={{
-                opacity: settings.musicEnabled ? 1 : 0.55,
-                position: 'relative',
-              }}
+              style={{ opacity: settings.musicEnabled ? 1 : 0.6 }}
             >
-              <Music size={19} />
-              {!settings.musicEnabled && (
-                <span
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    width: 24,
-                    height: 2.5,
-                    background: '#EF4444',
-                    borderRadius: 2,
-                    transform: 'rotate(-45deg)',
-                  }}
-                />
-              )}
+              <Music size={17} />
+              {!settings.musicEnabled && <span className="home-nav-mute-slash" aria-hidden="true" />}
             </button>
+
             <button
               type="button"
-              className="btn btn-icon"
+              className="home-nav-pill"
               aria-label="Ayarlar"
               onClick={() => {
                 sfx.tap()
                 setShowSettings(true)
               }}
             >
-              <SlidersHorizontal size={19} />
+              <SlidersHorizontal size={15} />
+              <span>Ayarlar</span>
             </button>
           </div>
         </div>
-
-        <div className="search-box">
-          <Search size={18} />
-          <input
-            id="catalog-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Hangi oyunu oynayalım? (Satranç, Mangala...)"
-            aria-label="Oyun ara"
-          />
-        </div>
-
-        <nav className="filter-row" aria-label="Oyun kategorileri">
-          {CATEGORY_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={`filter-chip ${category === tab.id ? 'active' : ''}`}
-              onClick={() => {
-                sfx.tap()
-                setCategory(tab.id)
-              }}
-            >
-              {tab.label} ({categoryCounts[tab.id]})
-            </button>
-          ))}
-        </nav>
-
-        <nav className="filter-row filter-row-sub" aria-label="Oyuncu sayısı filtresi">
-          {PLAYER_FILTERS.map((pf) => (
-            <button
-              key={pf.id}
-              type="button"
-              className={`filter-chip filter-chip-sm ${playerFilter === pf.id ? 'active' : ''}`}
-              onClick={() => {
-                sfx.tap()
-                setPlayerFilter(pf.id)
-              }}
-            >
-              {pf.label}
-            </button>
-          ))}
-        </nav>
       </header>
 
-      {/* Vibrant Daily Challenge Hero Card */}
-      <section className="daily-strip" aria-label="Günün Meydan Okuması">
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: '0.74rem',
-              fontWeight: 800,
-              color: '#245e4c',
-              marginBottom: 4,
-            }}
-          >
-            <Calendar size={13} />
-            <span>GÜNÜN GÖREVİ • {today}</span>
-          </div>
-          <div
-            className="font-display"
-            style={{ fontWeight: 700, fontSize: '1.1rem', color: '#154e43' }}
-          >
-            {dailyFeatured.icon} {dailyFeatured.name}
-          </div>
-          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#245e4c' }}>
-            {dailyDone ? '🎉 Bugünkü görevi tamamladın!' : 'Bugüne özel bulmaca seni bekliyor!'}
+      {/* Kahraman (Hero) Alanı */}
+      <section className="home-hero" aria-label="Tanıtım">
+        <div className="home-hero-content">
+          <h1>
+            Dersleri Akıllı Tahtada
+            <br />
+            Maceraya Dönüştürün!
+          </h1>
+          <p className="home-hero-desc">
+            1-8. sınıf müfredatına uygun, sınıfta tek tıklamayla oynanan akıl oyunları, atasözleri ve deyim bilmeceleri.
+          </p>
+
+          <div className="home-hero-actions">
+            <button
+              type="button"
+              className="btn btn-wood-cta"
+              onClick={() => {
+                sfx.tap()
+                scrollToCatalog()
+              }}
+            >
+              <span>Oyunları Keşfet</span>
+              <ArrowRight size={17} />
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-oak"
+              onClick={() => {
+                sfx.tap()
+                onSelectGame(dailyFeatured, true)
+              }}
+            >
+              <span>{dailyDone ? 'Günün Görevini Tekrarla' : 'Günün Görevini Başlat'}</span>
+              <Zap size={16} />
+            </button>
+
+            <div className="home-stat-pill" title="Toplam oyun ve galibiyet sayısı">
+              {settings.teacherMode ? (
+                <>
+                  <GraduationCap size={15} />
+                  <span>Öğretmen Modu Açık</span>
+                </>
+              ) : (
+                <>
+                  <Trophy size={15} />
+                  <span>{categoryCounts.all} Oyun • {totalWins} Galibiyet</span>
+                </>
+              )}
+            </div>
           </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-oak btn-sm"
-          onClick={() => {
-            sfx.tap()
-            onSelectGame(dailyFeatured, true)
-          }}
-        >
-          <Sparkles size={15} />
-          {dailyDone ? 'Tekrar' : 'Başla!'}
-        </button>
+      </section>
+
+      {/* Hemen Keşfet — Öne Çıkan 3 Oyun */}
+      <section className="home-featured-section" aria-label="Hemen Keşfet">
+        <div className="home-section-head">
+          <h2>Hemen Keşfet</h2>
+          <span className="home-daily-chip">
+            📅 Günün Görevi: <strong>{dailyFeatured.name}</strong>
+          </span>
+        </div>
+
+        <div className="home-featured-grid">
+          {featuredGames.map((game) => (
+            <button
+              key={game.id}
+              type="button"
+              className="home-featured-card"
+              onClick={() => {
+                sfx.tap()
+                onSelectGame(game, false)
+              }}
+            >
+              <div className="home-featured-cover">
+                <GameCoverArt gameId={game.id} name={game.name} />
+              </div>
+              <div className="home-featured-body">
+                <h3>{game.name}</h3>
+                <span>{game.playersLabel}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Arama ve Filtre Çubuğu */}
+      <section id="catalog-all-games" className="home-catalog-toolbar" aria-label="Tüm oyunları filtrele">
+        <div className="home-toolbar-top">
+          <div className="home-toolbar-title">
+            <div className="explorer-mascots" aria-hidden="true">
+              <img src={kasifErkekImg} alt="" />
+              <img src={kasifKizImg} alt="" />
+            </div>
+            <div>
+              <h2>Tüm Oyunlar ({filtered.length})</h2>
+              <p>Oynamak istediğin oyunu seç veya ara</p>
+            </div>
+          </div>
+
+          <div className="search-box home-search-box">
+            <Search size={18} />
+            <input
+              id="catalog-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Hangi oyunu oynayalım? (Satranç, Mangala...)"
+              aria-label="Oyun ara"
+            />
+          </div>
+        </div>
+
+        <div className="home-filter-rows">
+          <nav className="filter-row" aria-label="Oyun kategorileri">
+            {CATEGORY_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`filter-chip ${category === tab.id ? 'active' : ''}`}
+                onClick={() => {
+                  sfx.tap()
+                  setCategory(tab.id)
+                }}
+              >
+                {tab.label} ({categoryCounts[tab.id]})
+              </button>
+            ))}
+          </nav>
+
+          <nav className="filter-row filter-row-sub" aria-label="Oyuncu sayısı filtresi">
+            {PLAYER_FILTERS.map((pf) => (
+              <button
+                key={pf.id}
+                type="button"
+                className={`filter-chip filter-chip-sm ${playerFilter === pf.id ? 'active' : ''}`}
+                onClick={() => {
+                  sfx.tap()
+                  setPlayerFilter(pf.id)
+                }}
+              >
+                {pf.label}
+              </button>
+            ))}
+          </nav>
+        </div>
       </section>
 
       {/* 36 Illustrated Toybox Game Cards */}

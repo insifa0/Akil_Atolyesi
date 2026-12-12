@@ -3,12 +3,13 @@ import { RESIMLI_SOZLER_DATA } from './data'
 import {
   MAX_BULBS,
   MAX_QUESTION_SCORE,
-  ROUND_SIZE,
   advanceQuestion,
   createInitialState,
+  finishSession,
   getCurrentItem,
   normalizePhrase,
   pickLetter,
+  revealAnswer,
   skipQuestion,
   submitPhraseGuess,
   useLetterHint,
@@ -61,14 +62,25 @@ describe('g39_resimli_sozler', () => {
     expect(normalizePhrase('ipe un sermek')).toBe('İPE UN SERMEK')
   })
 
-  it('completes a 5-question round when advancing through all questions', () => {
-    let state = createInitialState('gorsel', 'karisik', 99)
-    expect(state.deck).toHaveLength(ROUND_SIZE)
-    for (let i = 0; i < ROUND_SIZE; i++) {
-      state = skipQuestion(state)
-      state = advanceQuestion(state)
+  it('includes all matching items in deck without 5-question limit and finishes on finishSession or deck end', () => {
+    const mixed = createInitialState('gorsel', 'karisik', 99)
+    expect(mixed.deck).toHaveLength(50)
+
+    let idioms = createInitialState('gorsel', 'deyim', 99)
+    expect(idioms.deck).toHaveLength(25)
+
+    for (let i = 0; i < 25; i++) {
+      idioms = skipQuestion(idioms)
+      idioms = advanceQuestion(idioms)
     }
-    expect(state.finished).toBe(true)
+    expect(idioms.finished).toBe(true)
+
+    const revealed = revealAnswer(mixed)
+    expect(revealed.questionStatus).toBe('won')
+    expect(revealed.solvedCount).toBe(1)
+
+    const endedEarly = finishSession(revealed)
+    expect(endedEarly.finished).toBe(true)
   })
 
   it('loses question when all 6 bulbs are exhausted by wrong letters', () => {

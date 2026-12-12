@@ -749,7 +749,7 @@ export const GAME_CATALOG: readonly GameMeta[] = [
     id: 'g39_resimli_sozler',
     num: 39,
     slug: 'resimli-sozler',
-    name: 'Resimli Sözler',
+    name: 'Atasözleri ve Deyimler',
     category: 'mantik',
     shortDesc: 'Görsel sahne ve anlam ipuçlarından atasözü ve deyimleri bul; az ipucuyla yüksek puan kap.',
     playersLabel: 'Tek Kişi',

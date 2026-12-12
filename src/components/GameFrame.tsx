@@ -94,6 +94,7 @@ export interface GameFrameProps {
   result?: GameResultPayload | null
   onDismissResult?: () => void
   extraHeaderActions?: ReactNode
+  backdropUrl?: string
   children: ReactNode
 }
 
@@ -113,6 +114,7 @@ export function GameFrame({
   result,
   onDismissResult,
   extraHeaderActions,
+  backdropUrl,
   children,
 }: GameFrameProps) {
   const updateSettings = useSettingsUpdater()
@@ -263,7 +265,20 @@ export function GameFrame({
   }
 
   return (
-    <div className="game-shell" onPointerDown={handleUnlockMedia}>
+    <div
+      className="game-shell"
+      onPointerDown={handleUnlockMedia}
+      style={
+        backdropUrl
+          ? {
+              backgroundImage: `linear-gradient(180deg, rgba(255, 251, 240, 0.08) 0%, rgba(16, 41, 48, 0.16) 100%), url(${backdropUrl})`,
+              backgroundSize: 'cover, cover',
+              backgroundPosition: 'center center, center center',
+              backgroundAttachment: 'fixed, fixed',
+            }
+          : undefined
+      }
+    >
       <ConfettiOverlay active={isVictory && !settings.reducedMotion} />
 
       <header className="game-topbar">

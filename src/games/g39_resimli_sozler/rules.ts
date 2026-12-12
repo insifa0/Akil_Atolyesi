@@ -3,7 +3,6 @@ import { RESIMLI_SOZLER_DATA, type ResimliSozItem, type SozTuru } from './data'
 export type SozMode = 'gorsel' | 'anlam'
 export type SozFilter = 'karisik' | SozTuru
 
-export const ROUND_SIZE = 5
 export const MAX_BULBS = 6
 export const MAX_QUESTION_SCORE = 120
 export const MIN_QUESTION_SCORE = 20
@@ -77,7 +76,7 @@ export function buildDeck(filter: SozFilter, seed?: number): ResimliSozItem[] {
     filter === 'karisik'
       ? RESIMLI_SOZLER_DATA
       : RESIMLI_SOZLER_DATA.filter((item) => item.type === filter)
-  return seededShuffle(pool, seed).slice(0, ROUND_SIZE)
+  return seededShuffle(pool, seed)
 }
 
 export function createInitialState(
@@ -240,6 +239,29 @@ export function skipQuestion(state: ResimliSozlerState): ResimliSozlerState {
     questionStatus: 'skipped',
     lastEarned: 0,
     feedback: `Geçildi. Doğru söz: "${item.text}"`,
+  }
+}
+
+export function revealAnswer(state: ResimliSozlerState): ResimliSozlerState {
+  if (state.questionStatus !== 'playing' || state.finished) return state
+  const item = getCurrentItem(state)
+  const earned = state.potentialScore
+  return {
+    ...state,
+    revealedLetters: extractUniqueLetters(item.text),
+    questionStatus: 'won',
+    lastEarned: earned,
+    totalScore: state.totalScore + earned,
+    solvedCount: state.solvedCount + 1,
+    feedback: `Buldun! +${earned} puan kazandın.`,
+  }
+}
+
+export function finishSession(state: ResimliSozlerState): ResimliSozlerState {
+  if (state.finished) return state
+  return {
+    ...state,
+    finished: true,
   }
 }
 
