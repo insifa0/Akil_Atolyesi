@@ -96,4 +96,16 @@ describe('g39_resimli_sozler', () => {
     expect(state.bulbsLeft).toBe(0)
     expect(state.questionStatus).toBe('lost')
   })
+
+  it('puts cards with an image first in Görselden mode', () => {
+    const withImage = RESIMLI_SOZLER_DATA.filter((item) => item.imagePath).length
+    for (const seed of [1, 7, 42, 2026]) {
+      const { deck } = createInitialState('gorsel', 'karisik', seed)
+      expect(deck).toHaveLength(RESIMLI_SOZLER_DATA.length)
+      expect(deck.slice(0, withImage).every((item) => Boolean(item.imagePath))).toBe(true)
+      expect(deck.slice(withImage).every((item) => !item.imagePath)).toBe(true)
+    }
+    const anlam = createInitialState('anlam', 'karisik', 5).deck
+    expect(anlam).toHaveLength(RESIMLI_SOZLER_DATA.length)
+  })
 })

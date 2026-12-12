@@ -511,7 +511,9 @@ export function GameFrame({
         </section>
       )}
 
-      <main className={`game-main ${isShaking ? 'anim-shake' : ''}`}>
+      <main
+        className={`game-main ${boards.length > 0 ? 'game-main--split' : ''} ${isShaking ? 'anim-shake' : ''}`}
+      >
         {boards.length > 0 ? (
           <>
             <div className="game-controls-pane">
