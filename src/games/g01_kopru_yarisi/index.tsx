@@ -17,6 +17,8 @@ import {
   validateWallPlacement,
 } from './rules'
 import type { Pos, QuoridorMove, QuoridorState, Wall, WallOrientation } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { findUndoIndex } from '../../core/undo'
 
 type ActionMode = 'pawn' | 'wall-h' | 'wall-v'
 
@@ -60,6 +62,7 @@ export default function KopruYarisiGame({
   const [callout, setCallout] = useState<{ text: string; tone: 'bonus' | 'win' | 'error'; key: number } | null>(null)
   const [resultDismissed, setResultDismissed] = useState(false)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
 
   const showToast = useCallback((text: string, kind: 'info' | 'error' | 'success' = 'info') => {
@@ -127,19 +130,17 @@ export default function KopruYarisiGame({
       } else {
         sfx.win()
       }
-      onRecordResult(resultPayload)
+      recordResult(resultPayload)
     }
-  }, [resultPayload, mode, onRecordResult])
+  }, [resultPayload, mode, recordResult])
 
   const isBotTurn = mode === 'bot' && state.turn === 2 && state.winner === null
 
   const commitMove = useCallback((move: QuoridorMove) => {
-    setState((prev) => {
-      const next = applyMove(prev, move)
-      if (next === prev) return prev
-      setHistory((h) => [...h.slice(-60), prev])
-      return next
-    })
+    const next = applyMove(state, move)
+    if (next === state) return
+    setHistory((h) => [...h.slice(-60), state])
+    setState(next)
     setPreviewWall(null)
     if (move.type === 'wall') {
       sfx.place()
@@ -152,7 +153,7 @@ export default function KopruYarisiGame({
     } else {
       sfx.slide()
     }
-  }, [triggerSparkle])
+  }, [state, triggerSparkle])
 
   // Bot turn execution
   useEffect(() => {
@@ -234,9 +235,8 @@ export default function KopruYarisiGame({
   }
 
   const handleUndo = () => {
-    if (history.length === 0) return
-    const stepsBack = mode === 'bot' && state.turn === 1 && history.length >= 2 ? 2 : 1
-    const targetIdx = Math.max(0, history.length - stepsBack)
+    const targetIdx = findUndoIndex(history, mode === 'bot', (s) => s.turn === 1)
+    if (targetIdx < 0) return
     const prevState = history[targetIdx]
     setState(prevState)
     setHistory((h) => h.slice(0, targetIdx))
@@ -253,6 +253,7 @@ export default function KopruYarisiGame({
     setPreviewWall(null)
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
     setToast(null)
   }
 
@@ -267,6 +268,7 @@ export default function KopruYarisiGame({
     setPreviewWall(null)
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
   }
 
   const wallOrientation: WallOrientation | null =

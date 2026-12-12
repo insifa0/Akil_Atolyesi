@@ -14,6 +14,7 @@ import {
   rcToSq,
 } from './rules'
 import type { ChessMove, ChessPiece, ChessState, PieceType, PromoType } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 interface SavedData {
   state: ChessState
@@ -119,6 +120,7 @@ export default function SatrancGame({
   const [callout, setCallout] = useState<{ text: string; tone: 'bonus' | 'win' | 'error'; key: number } | null>(null)
   const [resultDismissed, setResultDismissed] = useState(false)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
   const prevStateRef = useRef(state)
 
@@ -210,9 +212,9 @@ export default function SatrancGame({
       } else {
         sfx.win()
       }
-      onRecordResult(resultPayload)
+      recordResult(resultPayload)
     }
-  }, [resultPayload, mode, onRecordResult])
+  }, [resultPayload, mode, recordResult])
 
   const isBotTurn = mode === 'bot' && state.turn === 'b' && state.winner === null
 
@@ -237,17 +239,15 @@ export default function SatrancGame({
   }, [movesFromSelected])
 
   const commitMove = useCallback((move: ChessMove) => {
-    setState((prev) => {
-      const next = applyMove(prev, move)
-      if (next === prev) return prev
-      setHistory((h) => [...h.slice(-80), prev])
-      if (move.captured || move.isEnPassant) sfx.capture()
-      else sfx.slide()
-      return next
-    })
+    const next = applyMove(state, move)
+    if (next === state) return
+    setHistory((h) => [...h.slice(-80), state])
+    setState(next)
+    if (move.captured || move.isEnPassant) sfx.capture()
+    else sfx.slide()
     setSelectedSq(null)
     setPendingPromo(null)
-  }, [])
+  }, [state])
 
   useEffect(() => {
     if (!isBotTurn) return
@@ -309,6 +309,7 @@ export default function SatrancGame({
     setPendingPromo(null)
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
   }
 
   const handleModeChange = (nextMode: PlayMode) => {
@@ -322,6 +323,7 @@ export default function SatrancGame({
     setPendingPromo(null)
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
   }
 
   const checkedKingSq =

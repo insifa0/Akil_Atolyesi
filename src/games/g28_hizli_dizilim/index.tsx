@@ -14,6 +14,8 @@ import {
   type CupId,
   type CupTaskCard,
 } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { useSafeTimeout } from '../../core/useSafeTimeout'
 
 const SPRINT_DURATION = 60
 const MEMORY_HIDE_DELAY_MS = 3000
@@ -191,6 +193,8 @@ export default function HizliDizilimGame({
   const [shakeBoard, setShakeBoard] = useState(false)
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
+  const { schedule, clearAll: clearPendingTimers } = useSafeTimeout()
   const calloutSeqRef = useRef(0)
 
   const card = useMemo(() => generateCupTaskCard(seed, roundIndex), [seed, roundIndex])
@@ -216,6 +220,8 @@ export default function HizliDizilimGame({
       setShakeBoard(false)
       setResult(null)
       recordedRef.current = false
+      resetRecord()
+      clearPendingTimers()
     },
     [isDaily, dailySeed],
   )
@@ -230,12 +236,16 @@ export default function HizliDizilimGame({
           window.clearInterval(id)
           return 0
         }
-        if (prev <= 6) sfx.tick()
         return prev - 1
       })
     }, 1000)
     return () => window.clearInterval(id)
   }, [paused, result, relaxedTimer])
+
+  // Last-seconds tick sound lives outside the state updater (StrictMode-safe).
+  useEffect(() => {
+    if (!result && timeLeft > 0 && timeLeft <= 5) sfx.tick()
+  }, [timeLeft, result])
 
   // Memory mode hide curtain after 3s on each card
   useEffect(() => {
@@ -259,8 +269,8 @@ export default function HizliDizilimGame({
     }
     sfx.win()
     setResult(payload)
-    onRecordResult(payload)
-  }, [timeLeft, result, completedCards, memoryMode, score, onRecordResult])
+    recordResult(payload)
+  }, [timeLeft, result, completedCards, memoryMode, score, recordResult])
 
   const placedSet = new Set(slots.filter((s): s is CupId => s !== null))
   const allFilled = slots.every((s) => s !== null)
@@ -311,7 +321,7 @@ export default function HizliDizilimGame({
       setScore((s) => Math.max(0, s - 5))
       setCardHidden(false)
       setShakeBoard(true)
-      window.setTimeout(() => setShakeBoard(false), 380)
+      schedule(() => setShakeBoard(false), 380)
       setToast({
         text: `Sıralama hatalı (${check.matchedCount}/5 doğru) — tekrar kontrol et!`,
         kind: 'error',

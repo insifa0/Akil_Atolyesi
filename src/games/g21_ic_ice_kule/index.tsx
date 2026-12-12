@@ -16,6 +16,7 @@ import {
   validateMove,
 } from './rules'
 import type { GobbletSource, GobbletState, PieceSize, Player } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const CELL_SIZE = 82
 const BOARD_PAD = 16
@@ -61,6 +62,7 @@ export default function IcIceKuleGame({
   } | null>(null)
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxSeqRef = useRef(0)
 
   const isBotTurn = mode === 'bot' && state.turn === 'p2' && state.winner === null
@@ -146,12 +148,13 @@ export default function IcIceKuleGame({
       else if (state.winner === 'p2' && mode === 'bot') sfx.lose()
       else sfx.win()
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     }
-  }, [state.winner, state.revealedWinByLift, mode, onRecordResult])
+  }, [state.winner, state.revealedWinByLift, mode, recordResult])
 
   const handleRestart = (nextMode: PlayMode = mode, nextDiff: Difficulty = difficulty) => {
     recordedRef.current = false
+    resetRecord()
     setMode(nextMode)
     setDifficulty(nextDiff)
     setState(createInitialState())

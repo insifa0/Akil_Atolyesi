@@ -11,6 +11,8 @@ import {
   type CreatureSpec,
   type LabCard,
 } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { useSafeTimeout } from '../../core/useSafeTimeout'
 
 type Mode = 'solo' | 'split'
 
@@ -219,6 +221,8 @@ export default function LaboratuvarIziGame({
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const roundStartRef = useRef<number>(0)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
+  const { schedule, clearAll: clearPendingTimers } = useSafeTimeout()
   const calloutSeqRef = useRef(0)
 
   useEffect(() => {
@@ -250,6 +254,8 @@ export default function LaboratuvarIziGame({
       setCallout(null)
       setResult(null)
       recordedRef.current = false
+      resetRecord()
+      clearPendingTimers()
       roundStartRef.current = Date.now()
     },
     [isDaily, dailySeed],
@@ -330,7 +336,7 @@ export default function LaboratuvarIziGame({
     }
 
     if (nextP1 >= SPLIT_TARGET || nextP2 >= SPLIT_TARGET) {
-      window.setTimeout(() => {
+      schedule(() => {
         if (recordedRef.current) return
         recordedRef.current = true
         const winner = nextP1 > nextP2 ? 'p1' : 'p2'
@@ -342,7 +348,7 @@ export default function LaboratuvarIziGame({
         }
         sfx.win()
         setResult(payload)
-        onRecordResult(payload)
+        recordResult(payload)
       }, Math.min(2600, steps.length * 380 + 400))
     }
   }
@@ -360,7 +366,7 @@ export default function LaboratuvarIziGame({
         }
         sfx.win()
         setResult(payload)
-        onRecordResult(payload)
+        recordResult(payload)
       }
       return
     }

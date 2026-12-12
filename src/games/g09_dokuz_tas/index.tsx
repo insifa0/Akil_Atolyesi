@@ -18,6 +18,7 @@ import {
   getPlayerPhase,
 } from './rules'
 import type { MorrisAction, MorrisState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 interface SavedData {
   state: MorrisState
@@ -61,6 +62,7 @@ export default function DokuzTasGame({
   const [glide, setGlide] = useState<{ to: number; dx: number; dy: number; active: boolean } | null>(null)
   const [resultDismissed, setResultDismissed] = useState(false)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
   const prevPendingCaptureRef = useRef(state.pendingCapture)
 
@@ -139,9 +141,9 @@ export default function DokuzTasGame({
       } else {
         sfx.win()
       }
-      onRecordResult(resultPayload)
+      recordResult(resultPayload)
     }
-  }, [resultPayload, mode, onRecordResult])
+  }, [resultPayload, mode, recordResult])
 
   const isBotTurn = mode === 'bot' && state.turn === 2 && state.winner === null
   const currentPhase = getPlayerPhase(state, state.turn)
@@ -165,12 +167,10 @@ export default function DokuzTasGame({
   )
 
   const commitAction = useCallback((action: MorrisAction) => {
-    setState((prev) => {
-      const next = applyAction(prev, action)
-      if (next === prev) return prev
-      setHistory((h) => [...h.slice(-60), prev])
-      return next
-    })
+    const next = applyAction(state, action)
+    if (next === state) return
+    setHistory((h) => [...h.slice(-60), state])
+    setState(next)
     setSelectedNode(null)
     setGlide(null)
     if (action.type === 'capture') {
@@ -194,7 +194,7 @@ export default function DokuzTasGame({
         active: false,
       })
     }
-  }, [settings.reducedMotion])
+  }, [state, settings.reducedMotion])
 
   useEffect(() => {
     if (!isBotTurn) return
@@ -267,6 +267,7 @@ export default function DokuzTasGame({
     setSelectedNode(null)
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
     setToast(null)
   }
 
@@ -280,6 +281,7 @@ export default function DokuzTasGame({
     setSelectedNode(null)
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
   }
 
   const p1OnBoard = countStones(state.board, 1)

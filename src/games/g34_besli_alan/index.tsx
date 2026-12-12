@@ -27,6 +27,7 @@ import {
   rotateShape,
 } from './rules'
 import type { KataminoHint, PentominoId, PlacedPiece } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const CELL = 48
 const PAD = 16
@@ -150,7 +151,9 @@ export default function BesliAlanGame({
   const placedIds = useMemo(() => new Set(placed.map((p) => p.id)), [placed])
   const grid = useMemo(() => buildBoardGrid(level.cols, placed), [level.cols, placed])
 
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const loadLevel = useCallback((idx: number) => {
+    resetRecord()
     const next = KATAMINO_LEVELS[idx]
     setLevelIdx(idx)
     setPlaced([])
@@ -290,7 +293,7 @@ export default function BesliAlanGame({
           levelCompleted: level.id,
         }
         setResult(payload)
-        onRecordResult(payload)
+        recordResult(payload)
       } else {
         triggerSparkles([{ x: burstX, y: burstY, color: pieceColor, radius: 20 }])
         setSelectedId(pickNextUnplaced(nextPlaced))
@@ -300,7 +303,7 @@ export default function BesliAlanGame({
       getActiveShape,
       grid,
       level,
-      onRecordResult,
+      recordResult,
       pickNextUnplaced,
       placed,
       placedIds,
@@ -324,6 +327,7 @@ export default function BesliAlanGame({
   }, [history, pickNextUnplaced])
 
   const handleRestart = useCallback(() => {
+    resetRecord()
     setPlaced([])
     setHistory([])
     setSelectedId(level.pieces[0])

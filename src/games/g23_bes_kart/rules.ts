@@ -309,6 +309,11 @@ export function applyMove(state: OnitamaState, move: OnitamaMove): OnitamaState 
   }
 
   if (move.type === 'pass') {
+    // Passing (card swap only) is legal only when no piece can move.
+    const canMove =
+      getLegalMovesForCard(state, hand[0], player).length > 0 ||
+      getLegalMovesForCard(state, hand[1], player).length > 0
+    if (canMove) return state
     return {
       ...state,
       hands: nextHands,

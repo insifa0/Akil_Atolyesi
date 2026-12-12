@@ -1,4 +1,4 @@
-import { Component, useEffect, useState } from 'react'
+import { Component, Suspense, useEffect, useState } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { CatalogView } from './components/CatalogView'
@@ -13,7 +13,7 @@ import {
 import type { MusicMood } from './core/music'
 import { getDailySeed } from './core/daily'
 import { SettingsUpdateContext } from './core/settingsContext'
-import { loadAllStats, loadSettings, recordGameResult, saveSettings } from './core/storage'
+import { clearGameState, loadAllStats, loadSettings, recordGameResult, saveSettings } from './core/storage'
 import type { AppSettings, GameCategory, GameMeta, GameResultPayload, GameStats } from './core/types'
 
 function resolveMusicMood(track: AppSettings['musicTrack'], category?: GameCategory): MusicMood {
@@ -71,7 +71,9 @@ export default function App() {
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
   const [stats, setStats] = useState<Record<string, GameStats>>(() => loadAllStats())
-  const [active, setActive] = useState<{ meta: GameMeta; isDaily: boolean } | null>(null)
+  // dailySeed is fixed when the game opens, so crossing midnight mid-game
+  // does not swap the daily puzzle under the player.
+  const [active, setActive] = useState<{ meta: GameMeta; isDaily: boolean; dailySeed?: number } | null>(null)
   const catalogScroll = useRef(0)
 
   useLayoutEffect(() => {
@@ -138,20 +140,34 @@ export default function App() {
           onUpdateSettings={setSettings}
           onSelectGame={(meta, isDaily = false) => {
             catalogScroll.current = window.scrollY
-            setActive({ meta, isDaily })
+            setActive({ meta, isDaily, dailySeed: isDaily ? getDailySeed(meta.id) : undefined })
           }}
         />
       ) : (
-        <GameErrorBoundary onReset={() => setActive(null)}>
+        <GameErrorBoundary
+          onReset={() => {
+            // A corrupt or outdated save would crash the game again on reopen.
+            clearGameState(active.meta.id)
+            setActive(null)
+          }}
+        >
           <SettingsUpdateContext.Provider value={setSettings}>
-            <ActiveGame
-              meta={active.meta}
-              settings={gameSettings}
-              isDaily={active.isDaily}
-              dailySeed={active.isDaily ? getDailySeed(active.meta.id) : undefined}
-              onBack={() => setActive(null)}
-              onRecordResult={handleRecordResult}
-            />
+            <Suspense
+              fallback={
+                <div className="loader-wrap" role="status" aria-live="polite">
+                  <h3 className="font-display">{active.meta.name} yükleniyor…</h3>
+                </div>
+              }
+            >
+              <ActiveGame
+                meta={active.meta}
+                settings={gameSettings}
+                isDaily={active.isDaily}
+                dailySeed={active.dailySeed}
+                onBack={() => setActive(null)}
+                onRecordResult={handleRecordResult}
+              />
+            </Suspense>
           </SettingsUpdateContext.Provider>
         </GameErrorBoundary>
       )}

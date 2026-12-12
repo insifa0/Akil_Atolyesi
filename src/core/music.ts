@@ -582,6 +582,10 @@ function pausePlayback(fadeSec = 0.3): void {
       window.clearInterval(schedulerTimer)
       schedulerTimer = null
     }
+    // Let the audio hardware idle (battery on mobile); startPlayback() resumes.
+    if (ctx && ctx.state === 'running') {
+      void ctx.suspend().catch(() => {})
+    }
   }, Math.round(fadeSec * 1000) + 40)
 }
 

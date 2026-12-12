@@ -46,7 +46,25 @@ export function saveSettings(settings: AppSettings): void {
 export function loadAllStats(): Record<string, GameStats> {
   try {
     const raw = localStorage.getItem(STATS_KEY)
-    return raw ? (JSON.parse(raw) as Record<string, GameStats>) : {}
+    if (!raw) return {}
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return {}
+    // Sanitize: a corrupt entry used to produce NaN counters (cur.played + 1).
+    const out: Record<string, GameStats> = {}
+    for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!value || typeof value !== 'object') continue
+      const v = value as Partial<GameStats>
+      const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : undefined)
+      out[id] = {
+        ...v,
+        played: Math.max(0, num(v.played) ?? 0),
+        wins: Math.max(0, num(v.wins) ?? 0),
+        bestScore: num(v.bestScore),
+        bestTimeSec: num(v.bestTimeSec),
+        highestLevel: num(v.highestLevel),
+      }
+    }
+    return out
   } catch {
     return {}
   }
@@ -93,7 +111,12 @@ export function saveGameState<T>(gameId: string, state: T): void {
       JSON.stringify({ v: 1, ts: Date.now(), state }),
     )
   } catch {
-    // Ignore quota errors
+    // Quota exceeded: drop the now-stale save instead of resuming an old position later.
+    try {
+      localStorage.removeItem(SAVE_PREFIX + gameId)
+    } catch {
+      // Ignore
+    }
   }
 }
 

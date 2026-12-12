@@ -11,6 +11,8 @@ import {
   type LookCell,
   type SymbolShape,
 } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { useSafeTimeout } from '../../core/useSafeTimeout'
 
 type Mode = 'solo' | 'split'
 
@@ -180,6 +182,8 @@ export default function HizliGozGame({
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const roundStartedAt = useRef<number>(0)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
+  const { schedule, clearAll: clearPendingTimers } = useSafeTimeout()
   const calloutSeqRef = useRef(0)
 
   const triggerCallout = useCallback((text: string, tone: 'win' | 'bonus' | 'error' = 'win') => {
@@ -219,6 +223,8 @@ export default function HizliGozGame({
       setResult(null)
       setPaused(false)
       recordedRef.current = false
+      resetRecord()
+      clearPendingTimers()
       roundStartedAt.current = Date.now()
     },
     [mode, difficulty, isDaily, dailySeed],
@@ -234,12 +240,16 @@ export default function HizliGozGame({
           window.clearInterval(id)
           return 0
         }
-        if (prev <= 6) sfx.tick()
         return prev - 1
       })
     }, 1000)
     return () => window.clearInterval(id)
   }, [mode, paused, result, relaxedTimer])
+
+  // Last-seconds tick sound lives outside the state updater (StrictMode-safe).
+  useEffect(() => {
+    if (mode === 'solo' && !result && timeLeft > 0 && timeLeft <= 5) sfx.tick()
+  }, [timeLeft, mode, result])
 
   // Split-screen lockout refresh timer
   useEffect(() => {
@@ -262,8 +272,8 @@ export default function HizliGozGame({
     }
     sfx.win()
     setResult(payload)
-    onRecordResult(payload)
-  }, [mode, timeLeft, result, score, correctCount, wrongCount, onRecordResult])
+    recordResult(payload)
+  }, [mode, timeLeft, result, score, correctCount, wrongCount, recordResult])
 
   const handleSoloTap = (cellIdx: number) => {
     if (paused || result || feedbackCell?.kind === 'correct') return
@@ -278,7 +288,7 @@ export default function HizliGozGame({
       setFeedbackCell({ idx: cellIdx, kind: 'correct' })
       triggerCallout(nextStreak >= 3 ? 'HARİKA SERİ! 🔥' : 'SÜPER! +1 ⚡', 'win')
       setToast({ text: `+${pts} puan! Seri: ${nextStreak}`, kind: 'success' })
-      window.setTimeout(() => {
+      schedule(() => {
         setFeedbackCell(null)
         setRoundIndex((r) => r + 1)
         roundStartedAt.current = Date.now()
@@ -290,7 +300,7 @@ export default function HizliGozGame({
       setScore((s) => Math.max(0, s - 4))
       setFeedbackCell({ idx: cellIdx, kind: 'wrong' })
       setToast({ text: 'Yanlış sembol (-4 puan)', kind: 'error' })
-      window.setTimeout(() => setFeedbackCell(null), 320)
+      schedule(() => setFeedbackCell(null), 320)
     }
   }
 
@@ -323,11 +333,11 @@ export default function HizliGozGame({
         sfx.win()
         recordedRef.current = true
         setResult(payload)
-        onRecordResult(payload)
+        recordResult(payload)
         return
       }
 
-      window.setTimeout(() => {
+      schedule(() => {
         setFeedbackCell(null)
         setRoundIndex((r) => r + 1)
       }, 360)
@@ -337,7 +347,7 @@ export default function HizliGozGame({
       const until = Date.now() + 1200
       if (player === 'p1') setP1LockUntil(until)
       else setP2LockUntil(until)
-      window.setTimeout(() => setFeedbackCell(null), 320)
+      schedule(() => setFeedbackCell(null), 320)
     }
   }
 

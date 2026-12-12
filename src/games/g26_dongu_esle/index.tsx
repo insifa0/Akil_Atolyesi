@@ -15,6 +15,7 @@ import {
   type TileAction,
   type TileState,
 } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 function LoopTileSvg({
   tile,
@@ -164,7 +165,9 @@ export default function DonguEsleGame({
   const getElapsedSec = () =>
     startTimeRef.current > 0 ? (Date.now() - startTimeRef.current) / 1000 : 1
 
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const loadLevel = useCallback((nextSeed: number, nextLevelNum: number, resetScore = false) => {
+    resetRecord()
     const lv = generateLoopLevel(nextSeed, nextLevelNum)
     setSeed(nextSeed)
     setLevelNum(nextLevelNum)
@@ -225,7 +228,7 @@ export default function DonguEsleGame({
         }
         sfx.win()
         setResult(payload)
-        onRecordResult(payload)
+        recordResult(payload)
       } else if (nextMoves === level.moveBudget) {
         setToast({
           text: 'Hamle bütçesine ulaştın — bitirmeye devam edebilir veya bölümü sıfırlayabilirsin.',
@@ -235,7 +238,7 @@ export default function DonguEsleGame({
         setToast(null)
       }
     },
-    [paused, result, board, movesUsed, level, totalScore, onRecordResult],
+    [paused, result, board, movesUsed, level, totalScore, recordResult],
   )
 
   const handleUndo = () => {
@@ -270,6 +273,7 @@ export default function DonguEsleGame({
   }
 
   const restartCurrent = () => {
+    resetRecord()
     loadLevel(isDaily && dailySeed !== undefined ? dailySeed : seed, levelNum, false)
   }
 

@@ -119,6 +119,31 @@ function inBounds(size: number, x: number, y: number): boolean {
   return x >= 0 && y >= 0 && x < size && y < size
 }
 
+function shapeKey(cells: readonly Cell2D[]): string {
+  let minX = Infinity
+  let minY = Infinity
+  for (const c of cells) {
+    if (c.x < minX) minX = c.x
+    if (c.y < minY) minY = c.y
+  }
+  return cells
+    .map((c) => `${c.x - minX},${c.y - minY}`)
+    .sort()
+    .join(';')
+}
+
+const ORIENTATION_KEYS: Readonly<Record<string, ReadonlySet<string>>> = Object.fromEntries(
+  Object.entries(PIECE_ORIENTATIONS).map(([id, list]) => [id, new Set(list.map(shapeKey))]),
+)
+
+/** True when `cells` is a rotation/reflection of the given piece (any offset). */
+export function isOrientationOf(pieceId: string, cells: readonly Cell2D[]): boolean {
+  const known = PIECE_ORIENTATIONS[pieceId]
+  if (!known) return false
+  if (known.includes(cells)) return true // fast path for engine-generated shapes
+  return ORIENTATION_KEYS[pieceId].has(shapeKey(cells))
+}
+
 export function validatePlacement(
   state: BlokusState,
   player: Player,
@@ -130,6 +155,9 @@ export function validatePlacement(
   if (state.winner !== null) return { ok: false, reason: 'Oyun sona erdi.' }
   if (!state.remaining[player].includes(pieceId)) {
     return { ok: false, reason: 'Bu parça zaten kullanıldı.' }
+  }
+  if (!isOrientationOf(pieceId, shapeCells)) {
+    return { ok: false, reason: 'Şekil bu parçaya ait değil.' }
   }
 
   const size = state.size

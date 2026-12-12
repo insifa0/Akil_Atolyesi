@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { ArrowRight, GraduationCap, Music, Search, SlidersHorizontal, Trophy, X, Zap } from 'lucide-react'
 import { GAME_CATALOG } from '../core/catalog'
@@ -9,8 +9,8 @@ import { unlockMusic } from '../core/music'
 import type { MusicTrackPref } from '../core/music'
 import type { AppSettings, GameCategory, GameMeta, GameStats } from '../core/types'
 import { GameCoverArt } from './GameCoverArt'
-import kasifErkekImg from '../assets/kasif-erkek.png'
-import kasifKizImg from '../assets/kasif-kiz.png'
+import kasifErkekImg from '../assets/kasif-erkek.webp'
+import kasifKizImg from '../assets/kasif-kiz.webp'
 
 interface CatalogViewProps {
   settings: AppSettings
@@ -66,6 +66,18 @@ export function CatalogView({
   const [playerFilter, setPlayerFilter] = useState<PlayerFilter>('all')
   const [query, setQuery] = useState('')
   const [showSettings, setShowSettings] = useState(false)
+  const settingsCloseRef = useRef<HTMLButtonElement | null>(null)
+
+  // Settings dialog: focus the close button on open, Escape closes it.
+  useEffect(() => {
+    if (!showSettings) return
+    settingsCloseRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowSettings(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [showSettings])
 
   const today = getTodayKey()
   const dailyGames = useMemo(() => GAME_CATALOG.filter((g) => g.supportsDaily), [])
@@ -420,10 +432,17 @@ export function CatalogView({
       {/* Settings & Accessibility Modal */}
       {showSettings && (
         <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="catalog-settings-title"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3>⚙️ Ayarlar</h3>
+              <h3 id="catalog-settings-title">⚙️ Ayarlar</h3>
               <button
+                ref={settingsCloseRef}
                 type="button"
                 className="btn btn-icon btn-sm"
                 aria-label="Kapat"

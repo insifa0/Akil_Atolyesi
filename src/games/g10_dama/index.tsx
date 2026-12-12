@@ -15,6 +15,7 @@ import {
   getLegalMoves,
 } from './rules'
 import type { DamaMove, DamaState, DamaVariant, Pos } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 interface SavedData {
   state: DamaState
@@ -50,6 +51,7 @@ export default function DamaGame({
   const [callout, setCallout] = useState<{ text: string; tone: 'bonus' | 'win' | 'error'; key: number } | null>(null)
   const [resultDismissed, setResultDismissed] = useState(false)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
   const prevStateRef = useRef(state)
 
@@ -133,9 +135,9 @@ export default function DamaGame({
       } else {
         sfx.win()
       }
-      onRecordResult(resultPayload)
+      recordResult(resultPayload)
     }
-  }, [resultPayload, mode, onRecordResult])
+  }, [resultPayload, mode, recordResult])
 
   const isBotTurn = mode === 'bot' && state.turn === 2 && state.winner === null
 
@@ -191,17 +193,15 @@ export default function DamaGame({
   }, [matchingMoves, chainSteps.length])
 
   const commitMove = useCallback((move: DamaMove) => {
-    setState((prev) => {
-      const next = applyMove(prev, move)
-      if (next === prev) return prev
-      setHistory((h) => [...h.slice(-60), prev])
-      return next
-    })
+    const next = applyMove(state, move)
+    if (next === state) return
+    setHistory((h) => [...h.slice(-60), state])
+    setState(next)
     setSelectedFrom(null)
     setChainSteps([])
     if (move.captured.length > 0) sfx.capture()
     else sfx.slide()
-  }, [])
+  }, [state])
 
   useEffect(() => {
     if (!isBotTurn) return
@@ -279,6 +279,7 @@ export default function DamaGame({
     setChainSteps([])
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
   }
 
   const handleModeChange = (nextMode: PlayMode) => {
@@ -292,6 +293,7 @@ export default function DamaGame({
     setChainSteps([])
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
   }
 
   const handleUndo = () => {
@@ -314,6 +316,7 @@ export default function DamaGame({
     setChainSteps([])
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
     setToast(null)
   }
 

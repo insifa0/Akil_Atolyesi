@@ -79,4 +79,13 @@ describe('Köşe Blokları (g14_kose_bloklari) rules', () => {
       expect(next.turn).toBe('p2')
     }
   })
+
+  it('rejects a shape that does not belong to the named piece', () => {
+    const state = createInitialState(14)
+    const anchor = getStartAnchor(14, 'p1')
+    // 5-cell line passed off as the monomino M1
+    const line5 = [0, 1, 2, 3, 4].map((x) => ({ x, y: 0 }))
+    expect(validatePlacement(state, 'p1', 'M1', line5, anchor.x, anchor.y).ok).toBe(false)
+    expect(validatePlacement(state, 'p1', 'M1', [{ x: 0, y: 0 }], anchor.x, anchor.y).ok).toBe(true)
+  })
 })

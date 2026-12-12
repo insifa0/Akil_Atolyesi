@@ -15,6 +15,7 @@ import {
   pickHexBotAction,
 } from './rules'
 import type { HexAction, HexState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const CELL_SIZE = 18.5
 
@@ -47,6 +48,7 @@ export default function AltigenKopruGame({
   const [fxTick, setFxTick] = useState(0)
   const [sparkle, setSparkle] = useState<{ id: number; x: number; y: number; color: string } | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
   const botThinking = mode === 'bot' && state.currentPlayer === 2 && state.winner === null
 
@@ -110,9 +112,9 @@ export default function AltigenKopruGame({
       if (p1Won || mode === 'pvp') sfx.win()
       else sfx.lose()
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     },
-    [mode, onRecordResult],
+    [mode, recordResult],
   )
 
   const commitAction = useCallback(
@@ -184,6 +186,7 @@ export default function AltigenKopruGame({
     setSparkle(null)
     setResult(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const handleModeChange = (nextMode: PlayMode) => {
@@ -196,6 +199,7 @@ export default function AltigenKopruGame({
     setSparkle(null)
     setResult(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const winningSet = useMemo(() => {

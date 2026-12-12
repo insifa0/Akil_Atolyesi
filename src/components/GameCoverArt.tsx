@@ -66,6 +66,7 @@ export const COVER_GAME_IDS: readonly string[] = [
   'g37_kurbaga',
   'g38_carpisan_sayilar',
   'g39_resimli_sozler',
+  'g40_uzayda_sayi_ziplama',
 ] as const
 
 function CoverDefs({ uid }: { uid: string }) {
@@ -1342,6 +1343,37 @@ function renderScene(gameId: string, uid: string): ReactNode {
               stroke="#C69553"
               strokeWidth="2"
             />
+          ))}
+        </g>
+      )
+    }
+    case 'g40_uzayda_sayi_ziplama': {
+      return (
+        <g>
+          <rect width="240" height="160" fill="#13173E" />
+          <circle cx="44" cy="34" r="16" fill="#4338CA" opacity="0.55" />
+          <circle cx="198" cy="126" r="18" fill="#0284C7" opacity="0.45" />
+          <ellipse cx="198" cy="126" rx="30" ry="7" fill="none" stroke="#93C5FD" strokeWidth="2" transform="rotate(-18 198 126)" />
+          <path d="M 48 126 L 96 102 L 138 78 L 184 44" fill="none" stroke="#93C5FD" strokeWidth="2.5" strokeDasharray="5 5" opacity="0.6" />
+          {[
+            { x: 48, y: 126, r: 14, label: '1' },
+            { x: 96, y: 102, r: 14, label: '2' },
+            { x: 138, y: 78, r: 16, label: '5' },
+            { x: 184, y: 44, r: 22, label: '10' },
+          ].map((s) => (
+            <g key={s.label}>
+              <circle cx={s.x} cy={s.y} r={s.r} fill="#FFD166" stroke="#F59E0B" strokeWidth="2" />
+              <text
+                x={s.x}
+                y={s.y + 5}
+                textAnchor="middle"
+                fontSize={s.r > 18 ? '14' : '11'}
+                fontWeight="800"
+                fill="#1E1B4B"
+              >
+                {s.label}
+              </text>
+            </g>
           ))}
         </g>
       )

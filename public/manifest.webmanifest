@@ -1,19 +1,20 @@
-﻿{
-  "name": "Akıl Atölyesi — 37 Akıl Oyunu",
+{
+  "name": "Akıl Atölyesi — Akıl Oyunları",
   "short_name": "Akıl Atölyesi",
-  "description": "37 çevrimdışı strateji, görsel dikkat ve mantık bulmaca oyunu.",
-  "start_url": "/",
+  "description": "Çevrimdışı strateji, görsel dikkat ve mantık bulmaca oyunları.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#92cab4",
   "theme_color": "#f5dfba",
   "lang": "tr",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

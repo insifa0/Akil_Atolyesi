@@ -29,6 +29,7 @@ import {
   pickHiveBotAction,
 } from './rules'
 import type { BugType, HiveAction, HiveState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const HEX_SIZE = 27
 const BASE_W = 400
@@ -113,6 +114,7 @@ export default function KoloniCemberiGame({
   const [lastMovedHex, setLastMovedHex] = useState<string | null>(null)
   const [sparkle, setSparkle] = useState<{ id: number; x: number; y: number; color: string } | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
   const botThinking = mode === 'bot' && state.currentPlayer === 2 && state.winner === null
 
@@ -209,9 +211,9 @@ export default function KoloniCemberiGame({
       if (p1Won || mode === 'pvp') sfx.win()
       else sfx.lose()
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     },
-    [mode, onRecordResult],
+    [mode, recordResult],
   )
 
   const mustPlaceQueen = isQueenMustBePlaced(state, state.currentPlayer)
@@ -384,6 +386,7 @@ export default function KoloniCemberiGame({
     setCam({ cx: 0, cy: 0, zoom: 1 })
     setResult(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const handleModeChange = (nextMode: PlayMode) => {
@@ -401,6 +404,7 @@ export default function KoloniCemberiGame({
     setCam({ cx: 0, cy: 0, zoom: 1 })
     setResult(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   // Visible hex keys: all occupied hexes + all legal destination hexes (or (0,0) if empty)

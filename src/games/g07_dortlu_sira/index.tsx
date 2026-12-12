@@ -21,6 +21,8 @@ import {
   toIndex,
 } from './rules'
 import type { Connect4State } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { findUndoIndex } from '../../core/undo'
 
 interface SavedConnect4 {
   state: Connect4State
@@ -572,6 +574,7 @@ export default function DortluSiraGame({
   const [resultModal, setResultModal] = useState<GameResultPayload | null>(null)
 
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const toastTimerRef = useRef<number | null>(null)
   const blockedTimerRef = useRef<number | null>(null)
 
@@ -635,18 +638,18 @@ export default function DortluSiraGame({
     }
 
     setResultModal(payload)
-    onRecordResult(payload)
-  }, [state.winner, mode, onRecordResult])
+    recordResult(payload)
+  }, [state.winner, mode, recordResult])
 
+  // Side effects (history push, sound) stay outside the state updater:
+  // StrictMode calls updaters twice, which used to duplicate history entries.
   const commitColumn = useCallback((col: number) => {
-    setState((prev) => {
-      if (!isValidColumn(prev, col)) return prev
-      setHistory((h) => [...h, prev])
-      const next = dropDisc(prev, col)
-      sfx.place()
-      return next
-    })
-  }, [])
+    if (!isValidColumn(state, col)) return
+    const next = dropDisc(state, col)
+    setHistory((h) => [...h, state])
+    setState(next)
+    sfx.place()
+  }, [state])
 
   const isBotTurn = mode === 'bot' && state.winner === null && state.currentPlayer === 2
   useEffect(() => {
@@ -675,9 +678,9 @@ export default function DortluSiraGame({
   }
 
   const handleUndo = () => {
-    if (history.length === 0 || isBotTurn) return
-    const stepsBack = mode === 'bot' && history.length >= 2 && state.currentPlayer === 1 ? 2 : 1
-    const targetIdx = Math.max(0, history.length - stepsBack)
+    if (isBotTurn) return
+    const targetIdx = findUndoIndex(history, mode === 'bot', (s) => s.currentPlayer === 1)
+    if (targetIdx < 0) return
     setState(history[targetIdx])
     setHistory(history.slice(0, targetIdx))
     setResultModal(null)
@@ -693,6 +696,7 @@ export default function DortluSiraGame({
     setBlockedCol(null)
     setResultModal(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const winSet = useMemo(() => new Set(state.winningCells), [state.winningCells])

@@ -20,6 +20,7 @@ import {
   type BallPlayer,
   type CarpisanState,
 } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const SVG_SIZE = 460
 const PAD = 12
@@ -77,6 +78,7 @@ export default function Game_g38_carpisan_sayilar({
   const [p1Girl, setP1Girl] = useState(false)
   const [p2Girl, setP2Girl] = useState(false)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
 
   const p1Label = settings.teacherMode
     ? settings.teacherP1Name.trim() || 'Basketbol'
@@ -119,7 +121,7 @@ export default function Game_g38_carpisan_sayilar({
       sfx.win()
     }
     setResult(payload)
-    onRecordResult(payload)
+    recordResult(payload)
   }
 
   const handleRestart = () => {
@@ -130,6 +132,7 @@ export default function Game_g38_carpisan_sayilar({
     setResult(null)
     setSparkle(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const handleUndo = () => {

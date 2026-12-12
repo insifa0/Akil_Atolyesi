@@ -36,6 +36,7 @@ import {
   isWon,
 } from './rules'
 import type { RushMove, RushState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const CELL = 54
 const PAD = 30
@@ -109,6 +110,7 @@ export default function CikisYoluGame({
   const svgRef = useRef<SVGSVGElement | null>(null)
   const fxSeqRef = useRef(0)
   const winTimerRef = useRef<number | null>(null)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
 
   const triggerSparkles = useCallback((items: Array<{ x: number; y: number; color: string; radius?: number }>) => {
     setSparkles(items.map((it) => ({ ...it, id: ++fxSeqRef.current })))
@@ -136,6 +138,7 @@ export default function CikisYoluGame({
       winTimerRef.current = null
     }
     const nextLv = RUSH_LEVELS[idx]
+    resetRecord()
     setLevelIdx(idx)
     setState(createInitialState(nextLv))
     setHistory([])
@@ -148,7 +151,7 @@ export default function CikisYoluGame({
     setCallout(null)
     setExitAnim(false)
     setBumpIdx(null)
-  }, [])
+  }, [resetRecord])
 
   useEffect(() => {
     return () => {
@@ -158,6 +161,9 @@ export default function CikisYoluGame({
 
   const commitMove = useCallback(
     (move: RushMove) => {
+      // Level already solved (exit animation / result pending): ignore further
+      // moves, otherwise a second win timer was scheduled and recorded twice.
+      if (exitAnim || result || isWon(level, state.positions)) return
       const next = applyMove(state, level, move)
       if (!next) {
         sfx.invalid()
@@ -203,12 +209,13 @@ export default function CikisYoluGame({
         setExitAnim(true)
         const showDelay = settings.reducedMotion ? 50 : 480
         winTimerRef.current = window.setTimeout(() => {
+          winTimerRef.current = null
           setResult(payload)
-          onRecordResult(payload)
+          recordResult(payload)
         }, showDelay)
       }
     },
-    [level, onRecordResult, settings.reducedMotion, state, triggerCallout, triggerSparkles],
+    [exitAnim, level, recordResult, result, settings.reducedMotion, state, triggerCallout, triggerSparkles],
   )
 
   const handleUndo = useCallback(() => {
@@ -231,6 +238,7 @@ export default function CikisYoluGame({
       window.clearTimeout(winTimerRef.current)
       winTimerRef.current = null
     }
+    resetRecord()
     setState(createInitialState(level))
     setHistory([])
     setSelectedIdx(0)
@@ -239,7 +247,7 @@ export default function CikisYoluGame({
     setExitAnim(false)
     setToast(null)
     setDrag(null)
-  }, [level])
+  }, [level, resetRecord])
 
   const handleHint = useCallback(() => {
     if (isWon(level, state.positions)) return

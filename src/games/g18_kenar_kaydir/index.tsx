@@ -17,6 +17,7 @@ import {
   pickQuixoBotMove,
 } from './rules'
 import type { GridCoord, PushSide, QuixoMove, QuixoState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const CELL = 64
 const GAP = 8
@@ -59,6 +60,7 @@ export default function KenarKaydirGame({
   const [shiftedKeys, setShiftedKeys] = useState<Set<string>>(() => new Set())
   const [sparkle, setSparkle] = useState<{ id: number; x: number; y: number; color: string } | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
   const botThinking = mode === 'bot' && state.currentPlayer === 2 && state.winner === null
 
@@ -134,9 +136,9 @@ export default function KenarKaydirGame({
       if (p1Won || mode === 'pvp') sfx.win()
       else sfx.lose()
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     },
-    [mode, onRecordResult],
+    [mode, recordResult],
   )
 
   const legalTargets = useMemo<QuixoMove[]>(() => {
@@ -238,6 +240,7 @@ export default function KenarKaydirGame({
     setSparkle(null)
     setResult(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const handleModeChange = (nextMode: PlayMode) => {
@@ -252,6 +255,7 @@ export default function KenarKaydirGame({
     setSparkle(null)
     setResult(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const winningSet = useMemo(() => {

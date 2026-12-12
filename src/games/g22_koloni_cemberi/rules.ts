@@ -472,14 +472,42 @@ function evaluateHive(state: HiveState, perspective: Player): number {
   return score
 }
 
+/** Picks `limit` actions, splitting the budget between placements and moves. */
+function sampleActions(actions: HiveAction[], limit: number): HiveAction[] {
+  const shuffle = <T,>(arr: T[]): T[] => {
+    const a = [...arr]
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[a[i], a[j]] = [a[j], a[i]]
+    }
+    return a
+  }
+  const places = shuffle(actions.filter((a) => a.type === 'place'))
+  const moves = shuffle(actions.filter((a) => a.type !== 'place'))
+  const half = Math.floor(limit / 2)
+  const takeMoves = Math.min(moves.length, Math.max(half, limit - places.length))
+  const takePlaces = Math.min(places.length, limit - takeMoves)
+  return [...moves.slice(0, takeMoves), ...places.slice(0, takePlaces)]
+}
+
 export function pickHiveBotAction(state: HiveState, difficulty: Difficulty): HiveAction | null {
   const actions = getAllLegalHiveActions(state)
   if (actions.length === 0) return null
   if (actions.length === 1) return actions[0]
 
   const bot = state.currentPlayer
-  // Deduplicate / cap excessive ant moves when evaluating for instant responsiveness
-  const sample = actions.length > 75 ? actions.slice(0, 75) : actions
+  const opp = bot === 1 ? 2 : 1
+
+  // Always take an immediate win. This scan covers every legal action: the
+  // evaluation sample below is capped, and the action list starts with
+  // placements, so winning piece moves used to be cut off mid-game.
+  for (const action of actions) {
+    if (applyHiveAction(state, action).winner === bot) return action
+  }
+
+  // Cap the expensive evaluation for responsiveness, but sample placements and
+  // piece moves fairly instead of taking the first N (which were all placements).
+  const sample = actions.length > 75 ? sampleActions(actions, 75) : actions
 
   const scored = sample.map((action) => {
     const next = applyHiveAction(state, action)
@@ -512,9 +540,9 @@ export function pickHiveBotAction(state: HiveState, difficulty: Difficulty): Hiv
   for (const cand of top) {
     const oppActions = getAllLegalHiveActions(cand.next)
     let oppCanWin = false
-    for (const oa of oppActions.slice(0, 50)) {
+    for (const oa of oppActions) {
       const afterOpp = applyHiveAction(cand.next, oa)
-      if (afterOpp.winner === (bot === 1 ? 2 : 1)) {
+      if (afterOpp.winner === opp) {
         oppCanWin = true
         break
       }

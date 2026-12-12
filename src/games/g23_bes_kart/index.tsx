@@ -18,6 +18,7 @@ import {
   getLegalMovesForCard,
 } from './rules'
 import type { OnitamaMove, OnitamaState, Player, Pos } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 interface SavedData {
   state: OnitamaState
@@ -162,6 +163,7 @@ export default function BesKartGame({
   const [callout, setCallout] = useState<{ text: string; tone: 'bonus' | 'win' | 'error'; key: number } | null>(null)
   const [resultDismissed, setResultDismissed] = useState(false)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
   const prevStateRef = useRef(state)
 
@@ -233,9 +235,9 @@ export default function BesKartGame({
       } else {
         sfx.win()
       }
-      onRecordResult(resultPayload)
+      recordResult(resultPayload)
     }
-  }, [resultPayload, mode, onRecordResult])
+  }, [resultPayload, mode, recordResult])
 
   const isBotTurn = mode === 'bot' && state.turn === 2 && state.winner === null
 
@@ -274,18 +276,16 @@ export default function BesKartGame({
   }, [cardMoves])
 
   const commitMove = useCallback((move: OnitamaMove) => {
-    setState((prev) => {
-      const isCap = move.type === 'move' && prev.board[move.to.r][move.to.c] !== null
-      const next = applyMove(prev, move)
-      if (next === prev) return prev
-      setHistory((h) => [...h.slice(-60), prev])
-      if (isCap) sfx.capture()
-      else sfx.slide()
-      return next
-    })
+    const isCap = move.type === 'move' && state.board[move.to.r][move.to.c] !== null
+    const next = applyMove(state, move)
+    if (next === state) return
+    setHistory((h) => [...h.slice(-60), state])
+    setState(next)
+    if (isCap) sfx.capture()
+    else sfx.slide()
     setSelectedPiece(null)
     setSelectedCardId(null)
-  }, [])
+  }, [state])
 
   useEffect(() => {
     if (!isBotTurn) return
@@ -334,6 +334,7 @@ export default function BesKartGame({
     setSelectedCardId(null)
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
   }
 
   const handleModeChange = (nextMode: PlayMode) => {
@@ -347,6 +348,7 @@ export default function BesKartGame({
     setSelectedCardId(null)
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
   }
 
   return (

@@ -24,6 +24,7 @@ import {
   validateMove,
 } from './rules'
 import type { AbaloneMove, AbaloneState, Player } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const HEX_SIZE = 22
 const DIR_ARROWS = ['→', '↗', '↖', '←', '↙', '↘'] as const
@@ -54,6 +55,7 @@ export default function AgirlikItisiGame({
   const [sparkles, setSparkles] = useState<Array<{ id: number; x: number; y: number; color: string; radius: number }>>([])
   const [callout, setCallout] = useState<{ id: number; text: string; tone: 'bonus' | 'win' | 'error' } | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
   const botThinking = mode === 'bot' && state.currentPlayer === 2 && state.winner === null
 
@@ -146,9 +148,9 @@ export default function AgirlikItisiGame({
       if (p1Won || mode === 'pvp') sfx.win()
       else sfx.lose()
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     },
-    [mode, onRecordResult],
+    [mode, recordResult],
   )
 
   // Valid moves for current selection indexed by direction 0..5
@@ -320,6 +322,7 @@ export default function AgirlikItisiGame({
     setCallout(null)
     setResult(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const handleModeChange = (nextMode: PlayMode) => {
@@ -335,6 +338,7 @@ export default function AgirlikItisiGame({
     setCallout(null)
     setResult(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   // Compute centroid of selected marbles for subtle direction guide

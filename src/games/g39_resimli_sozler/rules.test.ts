@@ -16,12 +16,12 @@ import {
 } from './rules'
 
 describe('g39_resimli_sozler', () => {
-  it('has 50 unique proverbs and idioms (25 atasozu + 25 deyim)', () => {
+  it('has 50 unique proverbs and idioms (26 atasozu + 24 deyim)', () => {
     expect(RESIMLI_SOZLER_DATA).toHaveLength(50)
     const atasozleri = RESIMLI_SOZLER_DATA.filter((i) => i.type === 'atasozu')
     const deyimler = RESIMLI_SOZLER_DATA.filter((i) => i.type === 'deyim')
-    expect(atasozleri).toHaveLength(25)
-    expect(deyimler).toHaveLength(25)
+    expect(atasozleri).toHaveLength(26)
+    expect(deyimler).toHaveLength(24)
     expect(new Set(RESIMLI_SOZLER_DATA.map((i) => i.id)).size).toBe(50)
   })
 
@@ -67,9 +67,9 @@ describe('g39_resimli_sozler', () => {
     expect(mixed.deck).toHaveLength(50)
 
     let idioms = createInitialState('gorsel', 'deyim', 99)
-    expect(idioms.deck).toHaveLength(25)
+    expect(idioms.deck).toHaveLength(24)
 
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < 24; i++) {
       idioms = skipQuestion(idioms)
       idioms = advanceQuestion(idioms)
     }

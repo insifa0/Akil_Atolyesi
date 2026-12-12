@@ -27,6 +27,7 @@ import {
   validateArenaMove,
 } from './rules'
 import type { ArenaMove, ArenaState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const HEX_SIZE = 22
 const DIR_ARROWS = ['→', '↗', '↖', '←', '↙', '↘'] as const
@@ -57,6 +58,7 @@ export default function ArenaItisiGame({
   const [sparkles, setSparkles] = useState<Array<{ id: number; x: number; y: number; color: string; radius: number }>>([])
   const [callout, setCallout] = useState<{ id: number; text: string; tone: 'bonus' | 'win' | 'error' } | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
   const botThinking = mode === 'bot' && state.currentPlayer === 2 && state.winner === null
 
@@ -155,9 +157,9 @@ export default function ArenaItisiGame({
       if (p1Won || mode === 'pvp') sfx.win()
       else sfx.lose()
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     },
-    [mode, onRecordResult],
+    [mode, recordResult],
   )
 
   const selectionForce = useMemo(
@@ -315,6 +317,7 @@ export default function ArenaItisiGame({
     setCallout(null)
     setResult(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const handleModeChange = (nextMode: PlayMode) => {
@@ -330,6 +333,7 @@ export default function ArenaItisiGame({
     setCallout(null)
     setResult(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const team1 = TEAM_COLORS[0]

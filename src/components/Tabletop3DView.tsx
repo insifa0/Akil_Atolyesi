@@ -296,7 +296,7 @@ export function Tabletop3DView({
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = THREE.PCFShadowMap // PCFSoftShadowMap was removed in three r18x
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.08
     renderer.domElement.style.display = 'block'
@@ -350,6 +350,9 @@ export function Tabletop3DView({
       disposeObject3D(scene, sharedMats)
       pbr.dispose()
       renderer.dispose()
+      // Release the GPU context right away; browsers cap live WebGL contexts
+      // (~16) and StrictMode / 2D↔3D toggles create new ones.
+      renderer.forceContextLoss()
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement)
       }
@@ -398,3 +401,6 @@ export function Tabletop3DView({
     </div>
   )
 }
+
+// GameFrame detects board children by displayName; minified builds rename functions.
+Tabletop3DView.displayName = 'Tabletop3DView'

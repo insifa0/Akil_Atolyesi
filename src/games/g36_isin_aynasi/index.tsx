@@ -27,6 +27,7 @@ import type {
   InventoryItem,
   LaserPlacement,
 } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const CELL = 64
 const PAD = 18
@@ -119,7 +120,9 @@ export default function IsinAynasiGame({
 
   const trace = useMemo(() => traceLasers(pieces), [pieces])
 
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const loadLevel = useCallback((idx: number) => {
+    resetRecord()
     const next = LASER_LEVELS[idx]
     setLevelIdx(idx)
     setPieces(createInitialPieces(next))
@@ -178,7 +181,7 @@ export default function IsinAynasiGame({
           levelCompleted: level.id,
         }
         setResult(payload)
-        onRecordResult(payload)
+        recordResult(payload)
       } else if (newlyHitTargets.length > 0) {
         sfx.correct()
         triggerCallout('HEDEF VURULDU! 🔦', 'win')
@@ -190,7 +193,7 @@ export default function IsinAynasiGame({
       level.id,
       level.inventory.length,
       level.name,
-      onRecordResult,
+      recordResult,
       trace.hitTargetIds,
       triggerCallout,
       triggerSparkles,
@@ -227,6 +230,13 @@ export default function IsinAynasiGame({
             setSelectedInvIdx(nextInv.length - 1)
             setHint(null)
             setToast({ text: 'Filtre envantere geri alındı.', kind: 'info' })
+            // Removing a filter can also complete the puzzle (beam colour changes).
+            checkWinAndRecord(nextPieces, {
+              x: cellCenter(cx),
+              y: cellCenter(cy),
+              color: BEAM_HEX[existing.color ?? 'red'].stroke,
+              radius: 18,
+            })
           } else {
             sfx.tap()
             setSelectedBoardId(existing.id)
@@ -351,7 +361,14 @@ export default function IsinAynasiGame({
     setPendingRot(target.rot)
     setHint(null)
     setToast(null)
-  }, [inventory, pieces, result, selectedBoardId])
+    // Removing a piece can also complete the puzzle.
+    checkWinAndRecord(nextPieces, {
+      x: cellCenter(target.x),
+      y: cellCenter(target.y),
+      color: '#56B4E9',
+      radius: 18,
+    })
+  }, [checkWinAndRecord, inventory, pieces, result, selectedBoardId])
 
   const handleUndo = useCallback(() => {
     if (history.length === 0) return
@@ -367,6 +384,7 @@ export default function IsinAynasiGame({
   }, [history])
 
   const handleRestart = useCallback(() => {
+    resetRecord()
     setPieces(createInitialPieces(level))
     setInventory([...level.inventory])
     setHistory([])

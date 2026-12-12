@@ -1,43 +1,48 @@
+import { lazy } from 'react'
 import type { GameMeta } from './types'
-import Game_g01_kopru_yarisi from '../games/g01_kopru_yarisi'
-import Game_g02_agirlik_itisi from '../games/g02_agirlik_itisi'
-import Game_g03_arena_itisi from '../games/g03_arena_itisi'
-import Game_g04_yorunge_yigini from '../games/g04_yorunge_yigini'
-import Game_g05_mangala from '../games/g05_mangala'
-import Game_g06_besli_kesisim from '../games/g06_besli_kesisim'
-import Game_g07_dortlu_sira from '../games/g07_dortlu_sira'
-import Game_g08_cift_yuz from '../games/g08_cift_yuz'
-import Game_g09_dokuz_tas from '../games/g09_dokuz_tas'
-import Game_g10_dama from '../games/g10_dama'
-import Game_g11_go from '../games/g11_go'
-import Game_g12_altigen_kopru from '../games/g12_altigen_kopru'
-import Game_g13_doner_bolme from '../games/g13_doner_bolme'
-import Game_g14_kose_bloklari from '../games/g14_kose_bloklari'
-import Game_g15_dort_ozellik from '../games/g15_dort_ozellik'
-import Game_g16_dort_sekil from '../games/g16_dort_sekil'
-import Game_g17_piramit_kule from '../games/g17_piramit_kule'
-import Game_g18_kenar_kaydir from '../games/g18_kenar_kaydir'
-import Game_g19_yigin_dagit from '../games/g19_yigin_dagit'
-import Game_g20_capraz_yaris from '../games/g20_capraz_yaris'
-import Game_g21_ic_ice_kule from '../games/g21_ic_ice_kule'
-import Game_g22_koloni_cemberi from '../games/g22_koloni_cemberi'
-import Game_g23_bes_kart from '../games/g23_bes_kart'
-import Game_g24_satranc from '../games/g24_satranc'
-import Game_g25_hizli_goz from '../games/g25_hizli_goz'
-import Game_g26_dongu_esle from '../games/g26_dongu_esle'
-import Game_g27_tek_ortak from '../games/g27_tek_ortak'
-import Game_g28_hizli_dizilim from '../games/g28_hizli_dizilim'
-import Game_g29_hafiza_boya from '../games/g29_hafiza_boya'
-import Game_g30_farki_bul from '../games/g30_farki_bul'
-import Game_g31_laboratuvar_izi from '../games/g31_laboratuvar_izi'
-import Game_g32_kavsak_ac from '../games/g32_kavsak_ac'
-import Game_g33_cikis_yolu from '../games/g33_cikis_yolu'
-import Game_g34_besli_alan from '../games/g34_besli_alan'
-import Game_g35_dusen_bilye from '../games/g35_dusen_bilye'
-import Game_g36_isin_aynasi from '../games/g36_isin_aynasi'
-import Game_g37_kurbaga from '../games/g37_kurbaga'
-import Game_g38_carpisan_sayilar from '../games/g38_carpisan_sayilar'
-import Game_g39_resimli_sozler from '../games/g39_resimli_sozler'
+
+// Each game is its own chunk: the catalog no longer downloads all 40 games
+// (and three.js) up front. App renders the active game inside <Suspense>.
+const Game_g01_kopru_yarisi = lazy(() => import('../games/g01_kopru_yarisi'))
+const Game_g02_agirlik_itisi = lazy(() => import('../games/g02_agirlik_itisi'))
+const Game_g03_arena_itisi = lazy(() => import('../games/g03_arena_itisi'))
+const Game_g04_yorunge_yigini = lazy(() => import('../games/g04_yorunge_yigini'))
+const Game_g05_mangala = lazy(() => import('../games/g05_mangala'))
+const Game_g06_besli_kesisim = lazy(() => import('../games/g06_besli_kesisim'))
+const Game_g07_dortlu_sira = lazy(() => import('../games/g07_dortlu_sira'))
+const Game_g08_cift_yuz = lazy(() => import('../games/g08_cift_yuz'))
+const Game_g09_dokuz_tas = lazy(() => import('../games/g09_dokuz_tas'))
+const Game_g10_dama = lazy(() => import('../games/g10_dama'))
+const Game_g11_go = lazy(() => import('../games/g11_go'))
+const Game_g12_altigen_kopru = lazy(() => import('../games/g12_altigen_kopru'))
+const Game_g13_doner_bolme = lazy(() => import('../games/g13_doner_bolme'))
+const Game_g14_kose_bloklari = lazy(() => import('../games/g14_kose_bloklari'))
+const Game_g15_dort_ozellik = lazy(() => import('../games/g15_dort_ozellik'))
+const Game_g16_dort_sekil = lazy(() => import('../games/g16_dort_sekil'))
+const Game_g17_piramit_kule = lazy(() => import('../games/g17_piramit_kule'))
+const Game_g18_kenar_kaydir = lazy(() => import('../games/g18_kenar_kaydir'))
+const Game_g19_yigin_dagit = lazy(() => import('../games/g19_yigin_dagit'))
+const Game_g20_capraz_yaris = lazy(() => import('../games/g20_capraz_yaris'))
+const Game_g21_ic_ice_kule = lazy(() => import('../games/g21_ic_ice_kule'))
+const Game_g22_koloni_cemberi = lazy(() => import('../games/g22_koloni_cemberi'))
+const Game_g23_bes_kart = lazy(() => import('../games/g23_bes_kart'))
+const Game_g24_satranc = lazy(() => import('../games/g24_satranc'))
+const Game_g25_hizli_goz = lazy(() => import('../games/g25_hizli_goz'))
+const Game_g26_dongu_esle = lazy(() => import('../games/g26_dongu_esle'))
+const Game_g27_tek_ortak = lazy(() => import('../games/g27_tek_ortak'))
+const Game_g28_hizli_dizilim = lazy(() => import('../games/g28_hizli_dizilim'))
+const Game_g29_hafiza_boya = lazy(() => import('../games/g29_hafiza_boya'))
+const Game_g30_farki_bul = lazy(() => import('../games/g30_farki_bul'))
+const Game_g31_laboratuvar_izi = lazy(() => import('../games/g31_laboratuvar_izi'))
+const Game_g32_kavsak_ac = lazy(() => import('../games/g32_kavsak_ac'))
+const Game_g33_cikis_yolu = lazy(() => import('../games/g33_cikis_yolu'))
+const Game_g34_besli_alan = lazy(() => import('../games/g34_besli_alan'))
+const Game_g35_dusen_bilye = lazy(() => import('../games/g35_dusen_bilye'))
+const Game_g36_isin_aynasi = lazy(() => import('../games/g36_isin_aynasi'))
+const Game_g37_kurbaga = lazy(() => import('../games/g37_kurbaga'))
+const Game_g38_carpisan_sayilar = lazy(() => import('../games/g38_carpisan_sayilar'))
+const Game_g39_resimli_sozler = lazy(() => import('../games/g39_resimli_sozler'))
+const Game_g40_uzayda_sayi_ziplama = lazy(() => import('../games/g40_uzayda_sayi_ziplama'))
 
 export const GAME_CATALOG: readonly GameMeta[] = [
   // === TAHTA VE STRATEJİ (24 OYUN) ===
@@ -763,6 +768,25 @@ export const GAME_CATALOG: readonly GameMeta[] = [
       'Ne kadar az harf ipucu ve yanlış tahmin yaparsan o kadar çok puan kazanırsın!',
     ],
     component: Game_g39_resimli_sozler,
+  },
+  {
+    id: 'g40_uzayda_sayi_ziplama',
+    num: 40,
+    slug: 'uzayda-sayi-ziplama',
+    name: 'Uzayda Sayı Zıplama',
+    category: 'dikkat',
+    shortDesc: '1’den 100’e ve onar onar yıldızlara zıpla; sesli telaffuzla sayıları keşfet!',
+    playersLabel: 'Tek Kişi',
+    complexity: 1,
+    icon: '🚀',
+    accent: '#4CC9F0',
+    supportsDaily: false,
+    tutorialSteps: [
+      'İstersen 1’den 100’e, istersen Onar Onar (10–100) modunu ve astronotunu seç.',
+      'Sıradaki yıldıza veya Zıpla! düğmesine basarak ilerle ya da Otomatik İlerlet’i aç.',
+      'Ses açıkken yıldızların üzerine gelerek veya zıplayarak sayıların Türkçe telaffuzunu dinle.',
+    ],
+    component: Game_g40_uzayda_sayi_ziplama,
   },
 ] as const
 

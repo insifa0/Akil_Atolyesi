@@ -18,6 +18,7 @@ import {
   previewMove,
 } from './rules'
 import type { MangalaState, MangalaVariant } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 interface PitGeom {
   cx: number
@@ -70,6 +71,13 @@ export default function MangalaGame({
   const [toast, setToast] = useState<{ text: string; kind?: 'info' | 'error' | 'success' } | null>(
     null,
   )
+
+  // Toasts fade out on their own (they used to stay until the next move).
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 2600)
+    return () => window.clearTimeout(timer)
+  }, [toast])
   const [callout, setCallout] = useState<{
     id: number
     text: string
@@ -85,6 +93,7 @@ export default function MangalaGame({
   } | null>(null)
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxSeqRef = useRef(0)
 
   const legalMoves = useMemo(() => getLegalMoves(state), [state])
@@ -146,7 +155,7 @@ export default function MangalaGame({
       const m = chooseBotMove(state, difficulty)
       if (m !== null) commitMove(m)
     }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
-  }, [isBotTurn, state, difficulty, commitMove])
+  }, [isBotTurn, state, difficulty, commitMove, settings.reducedMotion, settings.teacherMode])
 
   useEffect(() => {
     if (state.winner && !recordedRef.current) {
@@ -178,9 +187,9 @@ export default function MangalaGame({
       else if (state.winner === 'p2' && mode === 'bot') sfx.lose()
       else sfx.win()
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     }
-  }, [state.winner, state.pits, mode, onRecordResult])
+  }, [state.winner, state.pits, mode, recordResult])
 
   const handleRestart = (
     nextVariant: MangalaVariant = variant,
@@ -188,6 +197,7 @@ export default function MangalaGame({
     nextDiff: Difficulty = difficulty,
   ) => {
     recordedRef.current = false
+    resetRecord()
     setVariant(nextVariant)
     setMode(nextMode)
     setDifficulty(nextDiff)

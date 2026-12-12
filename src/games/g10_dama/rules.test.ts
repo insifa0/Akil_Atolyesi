@@ -105,4 +105,20 @@ describe('g10_dama (Dama — Türk Daması & Klasik Çapraz Dama)', () => {
       }
     }
   })
+
+  it('rejects illegal moves (teleport, fake capture) and leaves state unchanged', () => {
+    const s = createInitialState('turk')
+    const legal = getLegalMoves(s)
+    expect(legal.length).toBeGreaterThan(0)
+    const from = legal[0].from
+    // Teleport across the board
+    const teleport = applyMove(s, { from, path: [{ r: 0, c: 0 }], captured: [], promotes: false })
+    expect(teleport).toBe(s)
+    // Legal path but caller claims to capture an opponent piece and promote
+    const fake = applyMove(s, { ...legal[0], captured: [{ r: 1, c: 0 }], promotes: true })
+    expect(fake).not.toBe(s)
+    expect(countPieces(fake.board, 2)).toEqual(countPieces(s.board, 2))
+    const dest = legal[0].path[legal[0].path.length - 1]
+    expect(fake.board[dest.r][dest.c]?.king).toBe(false)
+  })
 })

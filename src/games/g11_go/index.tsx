@@ -22,6 +22,8 @@ import {
   validatePlaceStone,
 } from './rules'
 import type { GoState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { findUndoIndex } from '../../core/undo'
 
 interface SavedData {
   state: GoState
@@ -56,6 +58,7 @@ export default function Go9x9Game({
   const [callout, setCallout] = useState<{ text: string; tone: 'bonus' | 'win' | 'error'; key: number } | null>(null)
   const [resultDismissed, setResultDismissed] = useState(false)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
   const prevStateRef = useRef(state)
 
@@ -140,37 +143,33 @@ export default function Go9x9Game({
       } else {
         sfx.win()
       }
-      onRecordResult(resultPayload)
+      recordResult(resultPayload)
     }
-  }, [resultPayload, mode, onRecordResult])
+  }, [resultPayload, mode, recordResult])
 
   const isBotTurn = mode === 'bot' && state.turn === 2 && state.phase === 'playing'
   const deadSet = useMemo(() => new Set(state.deadIndices), [state.deadIndices])
 
   const commitPlace = useCallback((idx: number) => {
-    setState((prev) => {
-      const next = applyPlaceStone(prev, idx)
-      if (next === prev) return prev
-      setHistory((h) => [...h.slice(-80), prev])
-      const capDiff =
-        next.captures[prev.turn] - prev.captures[prev.turn]
-      if (capDiff > 0) sfx.capture()
-      else sfx.place()
-      return next
-    })
+    const prev = state
+    const next = applyPlaceStone(prev, idx)
+    if (next === prev) return
+    setHistory((h) => [...h.slice(-80), prev])
+    setState(next)
+    const capDiff = next.captures[prev.turn] - prev.captures[prev.turn]
+    if (capDiff > 0) sfx.capture()
+    else sfx.place()
     setPendingIdx(null)
-  }, [])
+  }, [state])
 
   const commitPass = useCallback(() => {
-    setState((prev) => {
-      const next = applyPass(prev)
-      if (next === prev) return prev
-      setHistory((h) => [...h.slice(-80), prev])
-      return next
-    })
+    const next = applyPass(state)
+    if (next === state) return
+    setHistory((h) => [...h.slice(-80), state])
+    setState(next)
     setPendingIdx(null)
     sfx.turn()
-  }, [])
+  }, [state])
 
   useEffect(() => {
     if (!isBotTurn) return
@@ -219,9 +218,10 @@ export default function Go9x9Game({
   }
 
   const handleUndo = () => {
-    if (history.length === 0) return
-    const stepsBack = mode === 'bot' && state.turn === 1 && state.phase === 'playing' && history.length >= 2 ? 2 : 1
-    const idx = Math.max(0, history.length - stepsBack)
+    // Bot mode: return to the last position where the human was to play.
+    // (After two passes the turn is not switched, so the old step heuristic looped.)
+    const idx = findUndoIndex(history, mode === 'bot', (s) => s.turn === 1 && s.phase === 'playing')
+    if (idx < 0) return
     setState(history[idx])
     setHistory((h) => h.slice(0, idx))
     setPendingIdx(null)
@@ -236,6 +236,7 @@ export default function Go9x9Game({
     setPendingIdx(null)
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
     setToast(null)
   }
 
@@ -249,6 +250,7 @@ export default function Go9x9Game({
     setPendingIdx(null)
     setResultDismissed(false)
     recordedRef.current = false
+    resetRecord()
   }
 
   const pendingCoords = pendingIdx !== null ? fromIdx(pendingIdx) : null

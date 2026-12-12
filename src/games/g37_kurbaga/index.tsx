@@ -10,6 +10,7 @@ import frogGreenJumpImg from '../../assets/games/kurbaga/kurbaga-yesil-jump.webp
 import frogGoldImg from '../../assets/games/kurbaga/kurbaga-altin.webp'
 import { createPond, isSolved, jump, legalJumps, LEVELS, padLabel, PADS, PATHS, solutionHint } from './rules'
 import type { Frog, Jump, Pond } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 import './pond.css'
 
 const position = (coordinate: number) => 12 + coordinate * 19
@@ -40,6 +41,8 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
   const animSeqRef = useRef(0)
   const jumpTimerRef = useRef<number | null>(null)
   const landTimerRef = useRef<number | null>(null)
+  const winTimerRef = useRef<number | null>(null)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
 
   const won = isSolved(pond)
   const moves = legalJumps(pond)
@@ -49,6 +52,7 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
     return () => {
       if (jumpTimerRef.current) window.clearTimeout(jumpTimerRef.current)
       if (landTimerRef.current) window.clearTimeout(landTimerRef.current)
+      if (winTimerRef.current) window.clearTimeout(winTimerRef.current)
     }
   }, [])
 
@@ -61,12 +65,18 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
       window.clearTimeout(landTimerRef.current)
       landTimerRef.current = null
     }
+    // A pending win timer must not open the result on the next level.
+    if (winTimerRef.current) {
+      window.clearTimeout(winTimerRef.current)
+      winTimerRef.current = null
+    }
     setJumpAnim(null)
     setLandedPad(null)
   }
 
   function loadLevel(index: number) {
     clearAnimTimers()
+    resetRecord()
     const next = LEVELS[index]
     setLevelIndex(index)
     setPond(createPond(next.gold, next.greens))
@@ -149,9 +159,11 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
     if (isSolved(next)) {
       sfx.win()
       const delay = settings.reducedMotion ? 80 : JUMP_MS + 140
-      window.setTimeout(() => {
+      const result = makeResult(history.length + 1)
+      winTimerRef.current = window.setTimeout(() => {
+        winTimerRef.current = null
         setShowResult(true)
-        onRecordResult(makeResult(history.length + 1))
+        recordResult(result)
       }, delay)
     } else {
       sfx.capture()

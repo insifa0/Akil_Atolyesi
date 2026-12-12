@@ -6,6 +6,7 @@ import {
   chooseBotMove,
   createInitialState,
   getCardOffsetsForPlayer,
+  getLegalMoves,
   getLegalMovesForCard,
 } from './rules'
 import type { OnitamaState } from './rules'
@@ -94,5 +95,12 @@ describe('g23_bes_kart (Beş Kart Düellosu / Onitama)', () => {
       const next = applyMove(state, move)
       expect(next.turn).toBe(2)
     }
+  })
+
+  it('rejects a pass while a real move is available', () => {
+    const s = createInitialState()
+    expect(getLegalMoves(s).some((m) => m.type !== 'pass')).toBe(true)
+    const passed = applyMove(s, { type: 'pass', cardId: s.hands[s.turn][0] })
+    expect(passed).toBe(s)
   })
 })

@@ -16,6 +16,7 @@ import {
   previewMove,
 } from './rules'
 import type { DiskColor, OrbitState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const DISK_META: Record<
   DiskColor,
@@ -84,6 +85,13 @@ export default function YorungeYiginiGame({
   const [toast, setToast] = useState<{ text: string; kind?: 'info' | 'error' | 'success' } | null>(
     null,
   )
+
+  // Toasts fade out on their own (they used to stay until the next move).
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 2600)
+    return () => window.clearTimeout(timer)
+  }, [toast])
   const [callout, setCallout] = useState<{
     id: number
     text: string
@@ -97,6 +105,7 @@ export default function YorungeYiginiGame({
   } | null>(null)
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxSeqRef = useRef(0)
 
   const legalMoves = useMemo(() => getLegalMoves(state), [state])
@@ -160,7 +169,7 @@ export default function YorungeYiginiGame({
       const m = chooseBotMove(state, difficulty)
       if (m !== null) commitMove(m)
     }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
-  }, [isBotTurn, state, difficulty, commitMove])
+  }, [isBotTurn, state, difficulty, commitMove, settings.reducedMotion, settings.teacherMode])
 
   useEffect(() => {
     if (state.winner && !recordedRef.current) {
@@ -192,12 +201,13 @@ export default function YorungeYiginiGame({
       else if (state.winner === 'p2' && mode === 'bot') sfx.lose()
       else sfx.win()
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     }
-  }, [state.winner, state.scores.p1, state.scores.p2, mode, onRecordResult])
+  }, [state.winner, state.scores.p1, state.scores.p2, mode, recordResult])
 
   const handleRestart = (nextMode: PlayMode = mode, nextDiff: Difficulty = difficulty) => {
     recordedRef.current = false
+    resetRecord()
     setMode(nextMode)
     setDifficulty(nextDiff)
     setState(createInitialState())

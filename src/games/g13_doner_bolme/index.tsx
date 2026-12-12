@@ -17,6 +17,7 @@ import {
   toIndex,
 } from './rules'
 import type { PentagoState, Quadrant, RotateDir } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 interface SavedPentago {
   state: PentagoState
@@ -65,6 +66,7 @@ export default function DonerBolmeGame({
   )
 
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const toastTimerRef = useRef<number | null>(null)
   const spinTimerRef = useRef<number | null>(null)
 
@@ -84,11 +86,9 @@ export default function DonerBolmeGame({
   const triggerRotate = useCallback(
     (quadrant: Quadrant, direction: RotateDir) => {
       if (settings.reducedMotion) {
-        setState((prev) => {
-          const next = rotateQuadrant(prev, quadrant, direction)
-          if (next !== prev) sfx.slide()
-          return next
-        })
+        const next = rotateQuadrant(state, quadrant, direction)
+        if (next !== state) sfx.slide()
+        setState(next)
         return
       }
       sfx.slide()
@@ -100,7 +100,7 @@ export default function DonerBolmeGame({
         setState((prev) => rotateQuadrant(prev, quadrant, direction))
       }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
     },
-    [settings.reducedMotion],
+    [state, settings.reducedMotion, settings.teacherMode],
   )
 
   // Persist active match
@@ -151,8 +151,8 @@ export default function DonerBolmeGame({
     }
 
     setResultModal(payload)
-    onRecordResult(payload)
-  }, [state.winner, state.winningCells.length, mode, onRecordResult])
+    recordResult(payload)
+  }, [state.winner, state.winningCells.length, mode, recordResult])
 
   const isBotTurn = mode === 'bot' && state.winner === null && state.currentPlayer === 2
 
@@ -172,12 +172,11 @@ export default function DonerBolmeGame({
         const turn = chooseBotTurn(state)
         if (!turn) return
         botPlanRef.current = { quadrant: turn.quadrant, direction: turn.direction }
+        const next = placeStone(state, turn.placeIndex)
+        if (next === state) return
         setHistory((h) => [...h, state])
-        setState((prev) => {
-          const next = placeStone(prev, turn.placeIndex)
-          if (next !== prev) sfx.place()
-          return next
-        })
+        setState(next)
+        sfx.place()
       }, delay)
       return () => window.clearTimeout(timer)
     }
@@ -245,6 +244,7 @@ export default function DonerBolmeGame({
     setHoverIdx(null)
     setResultModal(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const winSet = useMemo(() => new Set(state.winningCells), [state.winningCells])

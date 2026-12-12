@@ -10,6 +10,8 @@ import {
   orderForDifficulty,
   type DobbleCard,
 } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { useSafeTimeout } from '../../core/useSafeTimeout'
 
 type Mode = 'solo' | 'split'
 
@@ -564,6 +566,8 @@ export default function TekOrtakGame({
   const [callout, setCallout] = useState<{ id: number; text: string } | null>(null)
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
+  const { schedule, clearAll: clearPendingTimers } = useSafeTimeout()
   const calloutSeqRef = useRef(0)
 
   const triggerCallout = useCallback((text: string) => {
@@ -606,6 +610,8 @@ export default function TekOrtakGame({
       setCallout(null)
       setResult(null)
       recordedRef.current = false
+      resetRecord()
+      clearPendingTimers()
     },
     [isDaily, dailySeed],
   )
@@ -619,12 +625,16 @@ export default function TekOrtakGame({
           window.clearInterval(id)
           return 0
         }
-        if (prev <= 6) sfx.tick()
         return prev - 1
       })
     }, 1000)
     return () => window.clearInterval(id)
   }, [mode, paused, result, relaxedTimer])
+
+  // Last-seconds tick sound lives outside the state updater (StrictMode-safe).
+  useEffect(() => {
+    if (mode === 'solo' && !result && timeLeft > 0 && timeLeft <= 5) sfx.tick()
+  }, [timeLeft, mode, result])
 
   useEffect(() => {
     if (mode !== 'split' || result) return
@@ -643,8 +653,8 @@ export default function TekOrtakGame({
     }
     sfx.win()
     setResult(payload)
-    onRecordResult(payload)
-  }, [mode, timeLeft, result, hits, order, score, onRecordResult])
+    recordResult(payload)
+  }, [mode, timeLeft, result, hits, order, score, recordResult])
 
   const handleSoloPick = (symId: number) => {
     if (paused || result || hitSymbol !== null) return
@@ -657,7 +667,7 @@ export default function TekOrtakGame({
       setHits((h) => h + 1)
       triggerCallout('BULDUN! ⚡')
       setToast({ text: `Doğru: ${DOBBLE_SYMBOLS[symId].name}! (+${gained})`, kind: 'success' })
-      window.setTimeout(() => {
+      schedule(() => {
         setHitSymbol(null)
         setPairIdx((p) => p + 1)
       }, 280)
@@ -667,7 +677,7 @@ export default function TekOrtakGame({
       setScore((s) => Math.max(0, s - 3))
       setWrongSymbol(symId)
       setToast({ text: `${DOBBLE_SYMBOLS[symId].name} ortak değil! (-3)`, kind: 'error' })
-      window.setTimeout(() => setWrongSymbol(null), 320)
+      schedule(() => setWrongSymbol(null), 320)
     }
   }
 
@@ -699,11 +709,11 @@ export default function TekOrtakGame({
         sfx.win()
         recordedRef.current = true
         setResult(payload)
-        onRecordResult(payload)
+        recordResult(payload)
         return
       }
 
-      window.setTimeout(() => {
+      schedule(() => {
         setHitSymbol(null)
         setPairIdx((p) => p + 1)
       }, 340)
@@ -713,7 +723,7 @@ export default function TekOrtakGame({
       const until = Date.now() + 1000
       if (player === 'p1') setP1LockUntil(until)
       else setP2LockUntil(until)
-      window.setTimeout(() => setWrongSymbol(null), 320)
+      schedule(() => setWrongSymbol(null), 320)
     }
   }
 

@@ -33,6 +33,7 @@ import {
   isWon,
 } from './rules'
 import type { KavsakMove, KavsakState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const CELL = 54
 const PAD = 18
@@ -138,7 +139,9 @@ export default function KavsakAcGame({
     setToast({ text, kind })
   }, [])
 
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const loadLevel = useCallback((idx: number) => {
+    resetRecord()
     const nextLevel = KAVSAK_LEVELS[idx]
     setLevelIdx(idx)
     setState(createInitialState(nextLevel))
@@ -224,10 +227,10 @@ export default function KavsakAcGame({
           levelCompleted: level.id,
         }
         setResult(payload)
-        onRecordResult(payload)
+        recordResult(payload)
       }
     },
-    [level, onRecordResult, showToast, state, triggerCallout, triggerSparkles],
+    [level, recordResult, showToast, state, triggerCallout, triggerSparkles],
   )
 
   const handleUndo = useCallback(() => {
@@ -241,6 +244,7 @@ export default function KavsakAcGame({
   }, [history])
 
   const handleRestart = useCallback(() => {
+    resetRecord()
     setState(createInitialState(level))
     setHistory([])
     setSelectedIdx(0)

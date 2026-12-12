@@ -28,6 +28,7 @@ import {
   validatePlacement,
 } from './rules'
 import type { BlokusState, BoardSize } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 function getBounds(cells: readonly Cell2D[]): { w: number; h: number } {
   const maxX = Math.max(...cells.map((c) => c.x))
@@ -61,6 +62,13 @@ export default function KoseBloklariGame({
   const [toast, setToast] = useState<{ text: string; kind?: 'info' | 'error' | 'success' } | null>(
     null,
   )
+
+  // Toasts fade out on their own (they used to stay until the next move).
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 2600)
+    return () => window.clearTimeout(timer)
+  }, [toast])
   const [placedFx, setPlacedFx] = useState<{
     seq: number
     cells: Cell2D[]
@@ -72,6 +80,7 @@ export default function KoseBloklariGame({
   } | null>(null)
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxSeqRef = useRef(0)
 
   const isBotTurn = mode === 'bot' && state.turn === 'p2' && state.winner === null
@@ -152,7 +161,7 @@ export default function KoseBloklariGame({
         commitMove(m.pieceId, m.cells, m.ox, m.oy)
       }
     }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
-  }, [isBotTurn, state, difficulty, commitMove])
+  }, [isBotTurn, state, difficulty, commitMove, settings.reducedMotion, settings.teacherMode])
 
   useEffect(() => {
     if (state.winner && !recordedRef.current) {
@@ -184,9 +193,9 @@ export default function KoseBloklariGame({
       else if (state.winner === 'p2' && mode === 'bot') sfx.lose()
       else sfx.win()
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     }
-  }, [state, mode, onRecordResult])
+  }, [state, mode, recordResult])
 
   const handleRestart = (
     nextSize: BoardSize = boardSize,
@@ -194,6 +203,7 @@ export default function KoseBloklariGame({
     nextDiff: Difficulty = difficulty,
   ) => {
     recordedRef.current = false
+    resetRecord()
     setBoardSize(nextSize)
     setMode(nextMode)
     setDifficulty(nextDiff)

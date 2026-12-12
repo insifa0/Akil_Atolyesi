@@ -426,15 +426,21 @@ export function checkSpotTap(
   differences: readonly ActiveDifference[],
   foundIds: ReadonlySet<string>,
 ): SpotTapOutcome {
+  // Overlapping hit areas: prefer the nearest *unfound* difference, so a found
+  // difference never shadows a neighbouring one (e.g. pine1 / extra_flag).
+  let nearestUnfound: { diff: ActiveDifference; dist: number } | null = null
+  let nearestFound: { diff: ActiveDifference; dist: number } | null = null
   for (const diff of differences) {
     const dist = Math.hypot(x - diff.x, y - diff.y)
-    if (dist <= diff.radius) {
-      if (foundIds.has(diff.id)) {
-        return { status: 'already_found', diff }
-      }
-      return { status: 'found', diff }
+    if (dist > diff.radius) continue
+    if (foundIds.has(diff.id)) {
+      if (!nearestFound || dist < nearestFound.dist) nearestFound = { diff, dist }
+    } else if (!nearestUnfound || dist < nearestUnfound.dist) {
+      nearestUnfound = { diff, dist }
     }
   }
+  if (nearestUnfound) return { status: 'found', diff: nearestUnfound.diff }
+  if (nearestFound) return { status: 'already_found', diff: nearestFound.diff }
   return { status: 'miss' }
 }
 

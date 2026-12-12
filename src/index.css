@@ -76,6 +76,8 @@ body,
   font-family: var(--font-sans);
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+  /* Pinch-zoom stays available (accessibility); only double-tap zoom is disabled. */
+  touch-action: manipulation;
 }
 
 body {
@@ -2021,7 +2023,8 @@ body {
 .seg-btn:focus-visible,
 .filter-chip:focus-visible,
 .game-card:focus-visible,
-.switch-btn:focus-visible {
+.switch-btn:focus-visible,
+input:focus-visible {
   outline: 3px solid #FFB300;
   outline-offset: 2px;
 }

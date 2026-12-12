@@ -23,8 +23,8 @@ import { setMusicEnabled, unlockMusic } from '../core/music'
 import { ConfettiOverlay } from '../core/fx'
 import { hasSeenTutorial, markTutorialSeen } from '../core/storage'
 import { GameCoverArt } from './GameCoverArt'
-import kasifErkekImg from '../assets/kasif-erkek.png'
-import kasifKizImg from '../assets/kasif-kiz.png'
+import kasifErkekImg from '../assets/kasif-erkek.webp'
+import kasifKizImg from '../assets/kasif-kiz.webp'
 
 const TUTORIAL_STEP_ICONS = ['👆', '🎯', '🏆'] as const
 const TUTORIAL_STEP_TITLES = ['Başlangıç Hamlesi', 'Akıllı Strateji', 'Kazanma Hedefi'] as const

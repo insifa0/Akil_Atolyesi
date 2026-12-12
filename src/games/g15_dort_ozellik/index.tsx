@@ -23,6 +23,7 @@ import {
   placePiece,
 } from './rules'
 import type { PieceId, QuartoState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 interface SavedQuarto {
   state: QuartoState
@@ -151,6 +152,7 @@ export default function DortOzellikGame({
   const [resultModal, setResultModal] = useState<GameResultPayload | null>(null)
 
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const toastTimerRef = useRef<number | null>(null)
 
   const showToast = useCallback((text: string, kind: 'info' | 'error' | 'success' = 'info') => {
@@ -212,8 +214,8 @@ export default function DortOzellikGame({
     }
 
     setResultModal(payload)
-    onRecordResult(payload)
-  }, [state.winner, state.board, state.winningLine, state.winningAttrMask, mode, onRecordResult])
+    recordResult(payload)
+  }, [state.winner, state.board, state.winningLine, state.winningAttrMask, mode, recordResult])
 
   const isBotTurn = mode === 'bot' && state.winner === null && state.currentPlayer === 2
 
@@ -225,11 +227,10 @@ export default function DortOzellikGame({
       const timer = window.setTimeout(() => {
         const cell = chooseBotPlacement(state)
         if (cell === null) return
-        setState((prev) => {
-          const next = placePiece(prev, cell)
-          if (next !== prev) sfx.place()
-          return next
-        })
+        const next = placePiece(state, cell)
+        if (next === state) return
+        setState(next)
+        sfx.place()
       }, delay)
       return () => window.clearTimeout(timer)
     }
@@ -238,11 +239,10 @@ export default function DortOzellikGame({
       const timer = window.setTimeout(() => {
         const piece = chooseBotGivePiece(state)
         if (piece === null) return
-        setState((prev) => {
-          const next = givePiece(prev, piece)
-          if (next !== prev) sfx.tap()
-          return next
-        })
+        const next = givePiece(state, piece)
+        if (next === state) return
+        setState(next)
+        sfx.tap()
       }, delay)
       return () => window.clearTimeout(timer)
     }
@@ -302,6 +302,7 @@ export default function DortOzellikGame({
     setHoverCell(null)
     setResultModal(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const winSet = useMemo(() => new Set(state.winningLine), [state.winningLine])

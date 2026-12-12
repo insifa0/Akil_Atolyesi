@@ -17,6 +17,7 @@ import {
   toIndex,
 } from './rules'
 import type { ReversiState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 interface SavedReversi {
   state: ReversiState
@@ -49,6 +50,7 @@ export default function CiftYuzGame({
   const [callout, setCallout] = useState<{ key: number; text: string } | null>(null)
 
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const toastTimerRef = useRef<number | null>(null)
   const calloutTimerRef = useRef<number | null>(null)
 
@@ -142,8 +144,8 @@ export default function CiftYuzGame({
     }
 
     setResultModal(payload)
-    onRecordResult(payload)
-  }, [state.winner, counts.p1, counts.p2, mode, onRecordResult])
+    recordResult(payload)
+  }, [state.winner, counts.p1, counts.p2, mode, recordResult])
 
   const commitMove = useCallback(
     (index: number) => {
@@ -212,6 +214,7 @@ export default function CiftYuzGame({
     setHoverIdx(null)
     setResultModal(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const hoverFlips = useMemo(() => {

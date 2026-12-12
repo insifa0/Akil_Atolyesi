@@ -42,4 +42,19 @@ describe('g30_farki_bul — Farkı Bul rules', () => {
 
     expect(generateSpotPuzzle(20261124, 3)).toEqual(generateSpotPuzzle(20261124, 3))
   })
+
+  it('prefers an unfound difference when hit areas overlap', () => {
+    type Diff = Parameters<typeof checkSpotTap>[2][number]
+    const a = { id: 'a', x: 50, y: 50, radius: 30 } as unknown as Diff
+    const b = { id: 'b', x: 70, y: 50, radius: 30 } as unknown as Diff
+    // Tap nearer to a, but a is already found -> b must be reported
+    const out = checkSpotTap(55, 50, [a, b], new Set(['a']))
+    expect(out.status).toBe('found')
+    if (out.status === 'found') expect(out.diff.id).toBe('b')
+    // Both found -> already_found
+    expect(checkSpotTap(55, 50, [a, b], new Set(['a', 'b'])).status).toBe('already_found')
+    // Neither found -> nearest wins
+    const near = checkSpotTap(68, 50, [a, b], new Set())
+    if (near.status === 'found') expect(near.diff.id).toBe('b')
+  })
 })

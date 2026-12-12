@@ -140,4 +140,31 @@ describe('g22_koloni_cemberi (Hive) rules', () => {
     const next = applyHiveAction(state, botAct!)
     expect(next.moveCount).toBe(2)
   })
+  it('bot always takes a winning piece move even when many placements exist', () => {
+    const state: HiveState = {
+      ...createInitialHiveState(),
+      currentPlayer: 1,
+      turnsTaken: { 1: 6, 2: 6 },
+      reserves: {
+        1: { queen: 0, beetle: 1, grasshopper: 3, spider: 2, ant: 0 },
+        2: { queen: 0, beetle: 2, grasshopper: 3, spider: 2, ant: 3 },
+      },
+      board: {
+        [hexKey(1, 0)]: [{ id: 'p2_q', owner: 2, bug: 'queen' }],
+        [hexKey(0, 0)]: [{ id: 'p1_q', owner: 1, bug: 'queen' }],
+        [hexKey(1, -1)]: [{ id: 'p1_a1', owner: 1, bug: 'ant' }],
+        [hexKey(2, -1)]: [{ id: 'p1_a2', owner: 1, bug: 'ant' }],
+        [hexKey(2, 0)]: [{ id: 'p1_a3', owner: 1, bug: 'ant' }],
+        [hexKey(1, 1)]: [{ id: 'p1_b1', owner: 1, bug: 'beetle' }],
+        [hexKey(-1, 0)]: [{ id: 'p1_ant_finisher', owner: 1, bug: 'ant' }],
+      },
+    }
+    for (const diff of ['kolay', 'orta', 'zor'] as const) {
+      for (let i = 0; i < 5; i++) {
+        const act = pickHiveBotAction(state, diff)
+        expect(act).not.toBeNull()
+        expect(applyHiveAction(state, act!).winner).toBe(1)
+      }
+    }
+  })
 })

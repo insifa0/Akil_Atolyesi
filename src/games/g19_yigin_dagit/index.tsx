@@ -16,6 +16,7 @@ import {
   samePos,
 } from './rules'
 import type { Pebble, Pos, QawaleState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 interface DraftSowing {
   origin: Pos
@@ -47,6 +48,13 @@ export default function YiginDagitGame({
   const [toast, setToast] = useState<{ text: string; kind?: 'info' | 'error' | 'success' } | null>(
     null,
   )
+
+  // Toasts fade out on their own (they used to stay until the next move).
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 2600)
+    return () => window.clearTimeout(timer)
+  }, [toast])
   const [dropFx, setDropFx] = useState<{
     seq: number
     cells: Pos[]
@@ -54,6 +62,7 @@ export default function YiginDagitGame({
   } | null>(null)
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxSeqRef = useRef(0)
 
   const isBotTurn = mode === 'bot' && state.turn === 'p2' && state.winner === null
@@ -101,7 +110,7 @@ export default function YiginDagitGame({
       const m = chooseBotMove(state, difficulty)
       if (m) commitMove(m.origin, m.path, true)
     }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
-  }, [isBotTurn, state, difficulty, commitMove])
+  }, [isBotTurn, state, difficulty, commitMove, settings.reducedMotion, settings.teacherMode])
 
   useEffect(() => {
     if (state.winner && !recordedRef.current) {
@@ -131,12 +140,13 @@ export default function YiginDagitGame({
       else if (state.winner === 'p2' && mode === 'bot') sfx.lose()
       else sfx.win()
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     }
-  }, [state.winner, state.reserves.p1, mode, onRecordResult])
+  }, [state.winner, state.reserves.p1, mode, recordResult])
 
   const handleRestart = (nextMode: PlayMode = mode, nextDiff: Difficulty = difficulty) => {
     recordedRef.current = false
+    resetRecord()
     setMode(nextMode)
     setDifficulty(nextDiff)
     setState(createInitialState())

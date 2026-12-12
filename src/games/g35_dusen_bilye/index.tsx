@@ -30,6 +30,7 @@ import type {
   SimResult,
   TowerKind,
 } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 const SVG_W = 400
 const SVG_H = 315
@@ -137,8 +138,10 @@ export default function DusenBilyeGame({
     setAnimStep(0)
   }, [])
 
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const loadLevel = useCallback(
     (idx: number) => {
+      resetRecord()
       const next = GRAVITY_LEVELS[idx]
       setLevelIdx(idx)
       setTowers(createInitialTowers(next))
@@ -192,7 +195,7 @@ export default function DusenBilyeGame({
             levelCompleted: level.id,
           }
           setResult(payload)
-          onRecordResult(payload)
+          recordResult(payload)
         } else {
           sfx.invalid()
           setToast({ text: simResult.reason, kind: 'error' })
@@ -210,7 +213,7 @@ export default function DusenBilyeGame({
     level.id,
     level.inventory.length,
     level.name,
-    onRecordResult,
+    recordResult,
     settings.reducedMotion,
     simResult,
     triggerCallout,
@@ -360,6 +363,7 @@ export default function DusenBilyeGame({
   }, [clearSim, history])
 
   const handleRestart = useCallback(() => {
+    resetRecord()
     clearSim()
     setTowers(createInitialTowers(level))
     setInventory([...level.inventory])

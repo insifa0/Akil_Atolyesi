@@ -12,6 +12,7 @@ import {
   type PaintColorId,
   type VectorIllustration,
 } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 type Phase = 'memorize' | 'paint' | 'review'
 
@@ -179,6 +180,7 @@ export default function HafizaBoyaGame({
   } | null>(null)
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxSeqRef = useRef(0)
 
   const round = useMemo(() => generateColoringRound(seed, roundIdx), [seed, roundIdx])
@@ -206,6 +208,7 @@ export default function HafizaBoyaGame({
     setPaintSparkle(null)
     setResult(null)
     recordedRef.current = false
+    resetRecord()
   }, [isDaily, dailySeed])
 
   // 6-second Memorize countdown (pauses automatically when GameFrame pause curtain is active)
@@ -213,19 +216,21 @@ export default function HafizaBoyaGame({
   useEffect(() => {
     if (phase !== 'memorize' || paused || result || relaxedTimer) return
     const id = window.setInterval(() => {
-      setMemorizeLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(id)
-          sfx.turn()
-          setPhase('paint')
-          return 0
-        }
-        sfx.tick()
-        return prev - 1
-      })
+      setMemorizeLeft((prev) => Math.max(0, prev - 1))
     }, 1000)
     return () => window.clearInterval(id)
   }, [phase, paused, result, relaxedTimer])
+
+  // Sounds and the phase switch run outside the updater (StrictMode-safe).
+  useEffect(() => {
+    if (phase !== 'memorize' || memorizeLeft >= MEMORIZE_SECONDS) return
+    if (memorizeLeft <= 0) {
+      sfx.turn()
+      setPhase('paint')
+    } else {
+      sfx.tick()
+    }
+  }, [memorizeLeft, phase])
 
   const handleRegionClick = (regionId: string) => {
     if (phase !== 'paint' || paused || result) return
@@ -281,7 +286,7 @@ export default function HafizaBoyaGame({
         }
         sfx.win()
         setResult(payload)
-        onRecordResult(payload)
+        recordResult(payload)
       }
       return
     }

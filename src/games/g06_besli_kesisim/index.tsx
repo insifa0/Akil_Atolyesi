@@ -16,6 +16,8 @@ import {
   toIndex,
 } from './rules'
 import type { GomokuRuleMode, GomokuState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { findUndoIndex } from '../../core/undo'
 
 interface SavedGomoku {
   state: GomokuState
@@ -55,6 +57,7 @@ export default function BesliKesisimGame({
   const [resultModal, setResultModal] = useState<GameResultPayload | null>(null)
 
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const toastTimerRef = useRef<number | null>(null)
 
   const showToast = useCallback((text: string, kind: 'info' | 'error' | 'success' = 'info') => {
@@ -119,18 +122,16 @@ export default function BesliKesisimGame({
     }
 
     setResultModal(payload)
-    onRecordResult(payload)
-  }, [state.winner, state.ruleMode, mode, onRecordResult])
+    recordResult(payload)
+  }, [state.winner, state.ruleMode, mode, recordResult])
 
   const commitMove = useCallback((index: number) => {
-    setState((prev) => {
-      if (!isValidMove(prev, index)) return prev
-      setHistory((h) => [...h, prev])
-      const next = applyMove(prev, index)
-      sfx.place()
-      return next
-    })
-  }, [])
+    if (!isValidMove(state, index)) return
+    const next = applyMove(state, index)
+    setHistory((h) => [...h, state])
+    setState(next)
+    sfx.place()
+  }, [state])
 
   // Bot turn
   const isBotTurn = mode === 'bot' && state.winner === null && state.currentPlayer === 2
@@ -157,9 +158,9 @@ export default function BesliKesisimGame({
   }
 
   const handleUndo = () => {
-    if (history.length === 0 || isBotTurn) return
-    const stepsBack = mode === 'bot' && history.length >= 2 && state.currentPlayer === 1 ? 2 : 1
-    const targetIdx = Math.max(0, history.length - stepsBack)
+    if (isBotTurn) return
+    const targetIdx = findUndoIndex(history, mode === 'bot', (s) => s.currentPlayer === 1)
+    if (targetIdx < 0) return
     const restored = history[targetIdx]
     setState(restored)
     setHistory(history.slice(0, targetIdx))
@@ -175,6 +176,7 @@ export default function BesliKesisimGame({
     setResultModal(null)
     setHoverIdx(null)
     recordedRef.current = false
+    resetRecord()
   }
 
   const handleRuleChange = (nextRule: GomokuRuleMode) => {

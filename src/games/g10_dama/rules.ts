@@ -413,7 +413,28 @@ export function getLegalMoves(state: DamaState, player: Player = state.turn): Da
   return quietMoves
 }
 
+const samePos = (a: Pos, b: Pos) => a.r === b.r && a.c === b.c
+
+/**
+ * Applies a move only if it is one of the current legal moves (same origin and
+ * path). Illegal input — teleports, fake captures, ignoring the mandatory
+ * maximum capture — returns the state unchanged. The canonical legal move is
+ * applied, so `captured`/`promotes` from the caller are never trusted.
+ */
 export function applyMove(state: DamaState, move: DamaMove): DamaState {
+  if (state.winner !== null) return state
+  const legal = getLegalMoves(state).find(
+    (m) =>
+      samePos(m.from, move.from) &&
+      m.path.length === move.path.length &&
+      m.path.every((p, i) => samePos(p, move.path[i])),
+  )
+  if (!legal) return state
+  return applyMoveUnchecked(state, legal)
+}
+
+/** Internal fast path for search: `move` must come from getLegalMoves(state). */
+function applyMoveUnchecked(state: DamaState, move: DamaMove): DamaState {
   if (state.winner !== null) return state
   const piece = state.board[move.from.r][move.from.c]
   if (!piece || piece.owner !== state.turn) return state
@@ -515,7 +536,7 @@ function alphaBeta(
   if (maximizing) {
     let best = -Infinity
     for (const m of ordered) {
-      const val = alphaBeta(applyMove(state, m), depth - 1, alpha, beta, bot)
+      const val = alphaBeta(applyMoveUnchecked(state, m), depth - 1, alpha, beta, bot)
       if (val > best) best = val
       if (val > alpha) alpha = val
       if (beta <= alpha) break
@@ -524,7 +545,7 @@ function alphaBeta(
   } else {
     let best = Infinity
     for (const m of ordered) {
-      const val = alphaBeta(applyMove(state, m), depth - 1, alpha, beta, bot)
+      const val = alphaBeta(applyMoveUnchecked(state, m), depth - 1, alpha, beta, bot)
       if (val < best) best = val
       if (val < beta) beta = val
       if (beta <= alpha) break
@@ -543,7 +564,7 @@ export function chooseBotMove(state: DamaState, difficulty: Difficulty = 'orta')
 
   const scored = moves.map((move) => ({
     move,
-    score: alphaBeta(applyMove(state, move), depth - 1, -Infinity, Infinity, bot),
+    score: alphaBeta(applyMoveUnchecked(state, move), depth - 1, -Infinity, Infinity, bot),
   }))
   scored.sort((a, b) => b.score - a.score)
 

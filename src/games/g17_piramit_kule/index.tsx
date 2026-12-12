@@ -23,6 +23,7 @@ import {
   isFreeSphere,
 } from './rules'
 import type { PyramidNode, PylosAction, PylosState } from './rules'
+import { useResultRecorder } from '../../core/useResultRecorder'
 
 type LayerViewMode = 'all' | 'xray' | 0 | 1 | 2 | 3
 
@@ -622,6 +623,13 @@ export default function PiramitKuleGame({
   const [toast, setToast] = useState<{ text: string; kind?: 'info' | 'error' | 'success' } | null>(
     null,
   )
+
+  // Toasts fade out on their own (they used to stay until the next move).
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 2600)
+    return () => window.clearTimeout(timer)
+  }, [toast])
   const [callout, setCallout] = useState<{
     id: number
     text: string
@@ -634,6 +642,7 @@ export default function PiramitKuleGame({
   } | null>(null)
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxSeqRef = useRef(0)
 
   const isBotTurn = mode === 'bot' && state.turn === 'p2' && state.winner === null
@@ -709,7 +718,7 @@ export default function PiramitKuleGame({
       const act = chooseBotAction(state, difficulty)
       if (act) commitAction(act)
     }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
-  }, [isBotTurn, state, difficulty, commitAction])
+  }, [isBotTurn, state, difficulty, commitAction, settings.reducedMotion, settings.teacherMode])
 
   useEffect(() => {
     if (state.winner && !recordedRef.current) {
@@ -732,12 +741,13 @@ export default function PiramitKuleGame({
       else if (state.winner === 'p2' && mode === 'bot') sfx.lose()
       else sfx.win()
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     }
-  }, [state.winner, state.reserves.p1, state.reserves.p2, mode, onRecordResult])
+  }, [state.winner, state.reserves.p1, state.reserves.p2, mode, recordResult])
 
   const handleRestart = (nextMode: PlayMode = mode, nextDiff: Difficulty = difficulty) => {
     recordedRef.current = false
+    resetRecord()
     setMode(nextMode)
     setDifficulty(nextDiff)
     setState(createInitialState())
