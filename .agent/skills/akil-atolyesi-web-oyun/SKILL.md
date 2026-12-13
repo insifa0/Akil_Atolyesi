@@ -28,12 +28,12 @@ Bu skill, `akil_atolyesi_kaynak` içinde yeni bir oyun eklerken veya mevcut oyun
 
 ## 3. Kayıt ve Doğrulama Kontrol Listesi
 Yeni bir oyun (`gXX_oyun_adi`) eklendiğinde sırasıyla:
-1. `src/games/gXX_oyun_adi/` altında `data.ts` (varsa), `rules.ts`, `rules.test.ts` ve `index.tsx` oluştur.
+1. `src/games/gXX_oyun_adi/` altında `data.ts` (varsa), `rules.ts`, `rules.test.ts`, `index.tsx`, gerekiyorsa `styles.css` ve `assets/` (yalnızca bu oyunun optimize WebP görselleri) oluştur. Ham görseller depo dışındaki `../gorseller/gXX_oyun_adi/` klasörüne, kapak `src/assets/covers/gXX_oyun_adi.webp` olarak girer. Ayrıntılı klasör düzeni: `AGENTS.md` → **Klasör düzeni**.
 2. `src/core/catalog.ts` içine ekle.
 3. `src/components/GameCoverArt.tsx` içine `COVER_GAME_IDS` ve SVG kapak çizimi ekle.
 4. `src/components/GameCoverArt.test.ts` içindeki toplam oyun sayısını güncelle.
 5. `npm test`, `npm run lint` ve `npm run build` çalıştır.
-6. `PROJE_GUNLUGU.md` dosyasının **Güncel durum** ve **Geçmiş** bölümlerini güncelle.
+6. `docs/PROJE_GUNLUGU.md` dosyasının **Güncel durum** ve **Geçmiş** bölümlerini güncelle.
 
 ## 4. Görsel Estetik ve Prompt Standardı (Merak Adası)
 - **Estetik:** Yuvarlak açık ahşap kaide üzerinde mat polimer kil + boyalı ahşap minyatür diorama (*handcrafted miniature diorama on a round light wood base, sculpted from matte polymer clay and painted light wood*).

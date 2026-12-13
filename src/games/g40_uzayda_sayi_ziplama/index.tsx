@@ -19,7 +19,7 @@ import {
   type CountingMode,
   type SpaceJumpState,
 } from './rules'
-import './space.css'
+import './styles.css'
 
 const SVG_W = 640
 const SVG_H = 540

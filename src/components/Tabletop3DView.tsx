@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import woodTextureUrl from '../assets/wood_texture.jpg'
-import marbleIvoryUrl from '../assets/marble_ivory.jpg'
-import marbleCoralUrl from '../assets/marble_coral.jpg'
-import ceramicSpeckleUrl from '../assets/ceramic_speckle.jpg'
+import woodTextureUrl from '../assets/textures/wood_texture.jpg'
+import marbleIvoryUrl from '../assets/textures/marble_ivory.jpg'
+import marbleCoralUrl from '../assets/textures/marble_coral.jpg'
+import ceramicSpeckleUrl from '../assets/textures/ceramic_speckle.jpg'
 
 let cachedWebGLSupport: boolean | null = null
 

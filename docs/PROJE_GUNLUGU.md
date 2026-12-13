@@ -4,7 +4,7 @@
 
 - [Merak Adası görev listesi](GOREV_LISTESI.md) kullanıcı tarafından onaylandı. Mobil başlangıç incelemesi ve ortak palet güncellemesi yapıldı. Yerleşim, oyunlara özgü varlıklar, animasyon ve son testlerin durumu görev listesinde.
 
-- Geliştirme ve teslim kuralları [AGENTS.md](AGENTS.md) dosyasında. Test kapsamı yeni yazılan, kodu değiştirilen ve ortak kod değişikliğinden etkilenen oyunları içeriyor. Mobil hedefler Android Chrome ve iPhone Safari.
+- Geliştirme ve teslim kuralları [AGENTS.md](../AGENTS.md) dosyasında. Test kapsamı yeni yazılan, kodu değiştirilen ve ortak kod değişikliğinden etkilenen oyunları içeriyor. Mobil hedefler Android Chrome ve iPhone Safari.
 - Görsel öncelikler animasyon kalitesi ve sahne içinde birbiriyle uyumlu görsel varlıklar. Renk paleti çocuklara uygun olacak şekilde oyun bazında seçiliyor.
 - **Gerçek 2 kutulu laptop düzeni, 38. oyun ve varsayılan 2 kişilik mod:** `GameFrame` içinde `splitGameChildren` ile tüm oyunlarda kontroller sol kutuya (`.game-controls-pane`), tahta sağ kutuya (`.game-board-pane`) ayrıldı. **#38 Çarpışan Sayılar** (`g38_carpisan_sayilar`) eklendi (`10×10` çarpım tablosu, sırayla çarpan seçme, Basketbol vs Futbol 4'lü sıra). `g01`–`g24` oyunları varsayılan olarak `2 Kişi` (`pvp`) modunda başlatıldı.
 - **#39 Resimli Sözler ve Web Skill'i:** `g39_resimli_sozler` eklendi (25 atasözü + 25 deyim = 50 kart, `Görselden`/`Anlamdan` modu, `Karışık`/`Atasözü`/`Deyim` filtresi, az harf ipucuyla daha yüksek puan veren sistem, sol panelde `Tahmin Et` kutucuğu ve `Anlam İpucunu Göster` düğmesi, Türkçe/fiziksel klavye, `Arşiv 0/50` ve `createPortal` ile tam ekran bulanık arka planlı görsel önizleme). **21 atasözü görseli** (`01–04, 06–07, 09–14, 16–17, 19–25`) ve **25 deyim görseli** (`26–50`, toplam 46/50 görsel) `public/sozler/` altına 640×640 JPEG olarak bağlandı; yalnızca `#5, #8, #15, #18` atasözlerinin görselleri bekleniyor. Oyunun yeni kapak görseli (`merak-resimli-sozler.webp`) `GameCoverArt.tsx` içine, oyun arka planı (`src/assets/games/resimli-sozler/arkaplan.webp`) `GameFrame` `backdropUrl` ile yalnızca bu oyuna bağlandı; ana sayfa masaüstü arka planı ise kullanıcının paylaştığı gökyüzü/uçan ada görseli (`src/assets/site-arkaplan.webp`) olarak güncellendi. Web-öncelikli oyun geliştirme notları `.agent/skills/akil-atolyesi-web-oyun/SKILL.md` dosyasına kaydedildi.
@@ -13,6 +13,7 @@
 - **Hata düzeltme turu (2026-12-12):** Tam proje incelemesinde bulunan hatalar düzeltildi (ayrıntı aşağıda, en yeni kayıtta). Yeni ortak yardımcılar: `src/core/undo.ts` (`findUndoIndex`), `src/core/useResultRecorder.ts` (sonucu oyun oturumu başına bir kez kaydet), `src/core/useSafeTimeout.ts`. Oyunlar artık `React.lazy` ile ayrı parçalarda yükleniyor. Karar bekleyen öneriler [ONERILER.md](ONERILER.md) dosyasında.
 - **Telefonda tek ekran düzeni (2026-12-12):** `iyilestirme/masaustu-mobil-duzen` dalından seçilen parçalar `main`'e alındı (dal olduğu gibi birleştirilmedi). Telefonda (`< 768px`) oyun ekranı `100dvh` içine sığıyor: kontroller üstte (en fazla %44, kendi içinde kayar), tahta kalan alanı dolduruyor. 390×844 ekran görüntüleriyle doğrulandı.
 - **Son doğrulama ve depo:** `npm test` (**43 dosya, 219 test** geçti), `npm run lint` (0 uyarı, 0 hata), `npm run build` başarılı (ana paket 333 KB / gzip 101 KB, PWA precache 157 girdi). Üretim derlemesi headless Chrome (CDP, 1366×768) ile açıldı: katalog (40 kart) ve 10 oyun hatasız yüklendi. Elle baştan sona oynanış testi ve Android Chrome / iPhone Safari kontrolü **beklemede**.
+- **Dosya düzeni (2026-12-13):** Dokümanlar `docs/` altına, oyun görselleri oyun klasörlerine (`src/games/gXX/assets/`) taşındı; ortak görseller `src/assets/{covers,site,textures}`. Kurallar `AGENTS.md` → **Klasör düzeni** bölümünde. Eski kayıtlardaki dosya yolları o tarihteki konumlardır.
 - **Sıradaki adım:** [ONERILER.md](ONERILER.md) içindeki maddeleri kullanıcıyla değerlendirmek; tarayıcıda gerçek oynanış testi (özellikle bot modunda "kaybet → sonucu kapat → Geri Al") ve [GOREV_LISTESI.md](GOREV_LISTESI.md) 5.–6. adımlar; kalan 4 atasözü görseli (`#5, #8, #15, #18`).
 
 ## Görsel referans · Merak Adası
@@ -21,6 +22,20 @@
 - Dörtlü Sıra için turkuaz çerçeve, derin yuvalar ve sarı/mercan taşlar. Işın Aynası için krem karolar, renkli aynalar ve belirgin ışın. Oyun parçalarını küçük ekranda şekil ve kontrastla okunabilir tut.
 
 ## Geçmiş
+
+### 2026-12-13 · Dosya ve klasör düzeni
+
+- **Neden.** Kullanıcı yapıyı dağınık buldu: kökte 6 Markdown dosyası, ortak ve oyuna özel görseller `src/assets/` altında karışık, kapaklarda `merak-…-v2` gibi tutarsız adlar, depo dışında adsız Gemini görselleri.
+- **Depo içi taşımalar (`git mv`).**
+  - `GOREV_LISTESI.md`, `ONERILER.md`, `PROJE_GUNLUGU.md` → `docs/`; `CARPISAN_SAYILAR_ASET_PROMPTLARI.md` → `docs/varlik-promptlari/g38_carpisan_sayilar.md`. Kökte `AGENTS.md`, `README.md` ve yeni `CLAUDE.md` (`@AGENTS.md`) kaldı.
+  - `src/assets/*.jpg` dokuları → `src/assets/textures/`; `kasif-*.webp`, `merak-adasi.webp`, `site-arkaplan.webp` → `src/assets/site/`.
+  - Kapaklar oyun kimliğiyle adlandırıldı: `merak-kopru-yarisi-v2` → `g01_kopru_yarisi.webp`, `merak-agirlikli-arena` → `g03_arena_itisi`, `merak-mangala` → `g05_mangala`, `merak-besli-kesisim` → `g06_besli_kesisim`, `merak-dortlu-sira` → `g07_dortlu_sira`, `merak-isin-aynasi` → `g36_isin_aynasi`, `merak-carpisan-sayilar` → `g38_carpisan_sayilar`, `merak-resimli-sozler` → `g39_resimli_sozler`.
+  - `src/assets/games/{cikis-yolu,kurbaga,carpisan-sayilar,resimli-sozler}` → `src/games/{g33_cikis_yolu,g37_kurbaga,g38_carpisan_sayilar,g39_resimli_sozler}/assets/`.
+  - `g37_kurbaga/pond.css` ve `g40_uzayda_sayi_ziplama/space.css` → `styles.css`.
+- **Silinenler.** ONERILER #21'deki kullanılmayan görseller (~1,5 MB; git geçmişinde duruyor).
+- **Depo dışı (`../gorseller/`).** Oyun başına klasörler (`g33_cikis_yolu`, `g37_kurbaga`, `g38_carpisan_sayilar`, `g39_resimli_sozler/{atasozleri,deyimler}`), Çıkış Yolu / Kurbağa / Çarpışan Sayılar ham görselleri oyundaki asset adlarıyla yeniden adlandırıldı; kökteki `image.png` → `_referans/merak-adasi-referans.png`. Açıklama `../gorseller/README.md`.
+- **Temizlik.** `dist-merak-test/` (9 Aralık'tan kalan eski derleme, 20 MB) ve dış klasördeki boş `package-lock.json` kullanıcı onayıyla silindi.
+- **Doğrulama.** `npm test` (43 dosya, 219 test geçti), `npm run lint` (temiz), `npm run build` başarılı (precache 157 girdi). Kod davranışı değişmedi, yalnızca içe aktarma yolları güncellendi; tarayıcıda görsel kontrol yapılmadı.
 
 ### 2026-12-12 · `iyilestirme/masaustu-mobil-duzen` dalından seçilen düzen düzeltmeleri
 

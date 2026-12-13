@@ -44,6 +44,6 @@ Terminalde görünen yerel adresi (genellikle `http://localhost:5173`) tarayıc�
 ## İlgili Dokümanlar
 
 - [AGENTS.md](AGENTS.md) — Geliştirme ve test yönergesi
-- [GOREV_LISTESI.md](GOREV_LISTESI.md) — Görsel ve teslim görev listesi
-- [PROJE_GUNLUGU.md](PROJE_GUNLUGU.md) — Yapılan değişiklikler ve doğrulama geçmişi
-- [ONERILER.md](ONERILER.md) — İncelemeden çıkan, karar bekleyen öneriler
+- [docs/GOREV_LISTESI.md](docs/GOREV_LISTESI.md) — Görsel ve teslim görev listesi
+- [docs/PROJE_GUNLUGU.md](docs/PROJE_GUNLUGU.md) — Yapılan değişiklikler ve doğrulama geçmişi
+- [docs/ONERILER.md](docs/ONERILER.md) — İncelemeden çıkan, karar bekleyen öneriler

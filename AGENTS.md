@@ -1,8 +1,51 @@
 # Akıl Atölyesi oyun geliştirme ve teslim yönergesi
 
+## Klasör düzeni
+
+Çalışma klasörü iki parçadan oluşur: kod deposu (`akil_atolyesi_kaynak/`, git) ve depo dışındaki ham görseller (`../gorseller/`).
+
+```
+akil_atolyesi_kaynak/
+├── AGENTS.md, CLAUDE.md, README.md   ← kökte yalnızca bunlar ve yapılandırma dosyaları
+├── docs/
+│   ├── PROJE_GUNLUGU.md              ← çalışma günlüğü (güncel durum + geçmiş)
+│   ├── GOREV_LISTESI.md              ← onaylı görev listesi
+│   ├── ONERILER.md                   ← karar bekleyen öneriler
+│   └── varlik-promptlari/gXX_ad.md   ← oyun başına görsel üretim promptları
+├── public/                           ← URL ile yüklenen dosyalar (manifest, ikonlar, sozler/NN.jpg)
+├── src/
+│   ├── App.tsx, main.tsx, index.css
+│   ├── core/                         ← oyunlardan bağımsız ortak mantık, hook'lar, testleri
+│   ├── components/                   ← ortak React bileşenleri (GameFrame, katalog, kapaklar)
+│   ├── assets/                       ← yalnızca birden çok yerde kullanılan görseller
+│   │   ├── covers/gXX_ad.{webp,jpg}  ← katalog kapakları, oyun klasörüyle aynı ad
+│   │   ├── site/                     ← ana sayfa / genel arayüz (kaşifler, arka planlar)
+│   │   └── textures/                 ← ortak malzeme dokuları (ahşap, keçe, mermer…)
+│   └── games/gXX_ad/                 ← her oyun kendi klasöründe, kendi kendine yeter
+│       ├── index.tsx                 ← arayüz
+│       ├── rules.ts + rules.test.ts  ← saf oyun kuralları ve testleri
+│       ├── data.ts                   ← (varsa) içerik verisi
+│       ├── styles.css                ← (varsa) oyuna özel stiller
+│       └── assets/                   ← (varsa) yalnızca bu oyunun görselleri, optimize WebP
+└── test-artifacts/screenshots/<tarih-veya-gorev>/   ← git dışı ekran görüntüleri
+
+../gorseller/                          ← git dışı, ham (yüksek çözünürlüklü) kaynak görseller
+├── _referans/                         ← sanat yönü referansları
+└── gXX_ad/                            ← oyun başına ham görseller, oyundaki asset adlarıyla
+```
+
+**Kurallar**
+
+- Yeni oyun: `src/games/gXX_ad/` (iki haneli numara + küçük harf, Türkçe karaktersiz, alt çizgili ad). Oyuna ait her şey bu klasöre girer; başka oyun veya bileşen bu klasörden içe aktarma yapmaz. Ortaklaşan kod `src/core/` ya da `src/components/` altına taşınır.
+- Oyun görseli: ham dosya `../gorseller/gXX_ad/<asset-adi>.jpeg`, optimize hali `src/games/gXX_ad/assets/<asset-adi>.webp`. Dosya adları küçük harf, tireli, Türkçe karaktersiz (`kiz-futbol`, `arac-kirmizi`). Kapak `src/assets/covers/gXX_ad.webp`.
+- Oyuna özel CSS her zaman `styles.css` adıyla oyun klasöründe; global kurallar `src/index.css` içinde kalır.
+- Kökte yeni Markdown dosyası açma; dokümanlar `docs/` altına. Görev bazlı prompt dosyaları `docs/varlik-promptlari/gXX_ad.md`.
+- Kullanılmayan görseli bırakma; bir görselin yerine yenisi geçince eskisini sil (git geçmişinde kalır). `-v2`, `-yeni` gibi sürüm ekleri yerine dosyayı değiştir.
+- Derleme çıktıları (`dist/`, `dist-*/`) ve ekran görüntüleri git dışıdır; elle düzenlenmez.
+
 ## Çalışma günlüğü ve sohbet devri
 
-- Yeni bir sohbette işe başlamadan önce `PROJE_GUNLUGU.md` dosyasındaki **Güncel durum** bölümünü ve son kaydı oku. Daha eski kayıtları yalnızca mevcut görev için gerektiğinde ara. Güncel kodu ve dosyaları gerektiğinde doğrudan kontrol et.
+- Yeni bir sohbette işe başlamadan önce `docs/PROJE_GUNLUGU.md` dosyasındaki **Güncel durum** bölümünü ve son kaydı oku. Daha eski kayıtları yalnızca mevcut görev için gerektiğinde ara. Güncel kodu ve dosyaları gerektiğinde doğrudan kontrol et.
 - Her çalışma sonunda proje dosyalarındaki değişiklikleri, alınan kararları, karşılaşılan hataları ve doğrulama sonuçlarını kısa bir kayıtla günlüğe ekle. Hatalar için belirtiyi, biliniyorsa nedeni, uygulanan çözümü veya açık durumu belirt. Başarısız denemeyi tekrarlamamak için gereken ayrıntıyı kaydet.
 - **Güncel durum** bölümünü yeni sohbetin devam edebileceği şekilde güncelle. Tamamlanan işleri, açık kalan konuları ve varsa sıradaki somut adımı yaz. Testleri geçti, başarısız oldu veya çalıştırılmadı olarak belirt.
 - En yeni kaydı geçmişin üstüne ekle. Ham terminal çıktısı yerine ilgili komutu, kısa hata mesajını ve sonucu kaydet. Gizli bilgileri günlüğe ekleme.

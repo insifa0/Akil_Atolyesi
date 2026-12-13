@@ -9,8 +9,8 @@ import { unlockMusic } from '../core/music'
 import type { MusicTrackPref } from '../core/music'
 import type { AppSettings, GameCategory, GameMeta, GameStats } from '../core/types'
 import { GameCoverArt } from './GameCoverArt'
-import kasifErkekImg from '../assets/kasif-erkek.webp'
-import kasifKizImg from '../assets/kasif-kiz.webp'
+import kasifErkekImg from '../assets/site/kasif-erkek.webp'
+import kasifKizImg from '../assets/site/kasif-kiz.webp'
 
 interface CatalogViewProps {
   settings: AppSettings
