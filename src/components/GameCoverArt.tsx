@@ -67,6 +67,8 @@ export const COVER_GAME_IDS: readonly string[] = [
   'g38_carpisan_sayilar',
   'g39_resimli_sozler',
   'g40_uzayda_sayi_ziplama',
+  'g41_kankalar',
+  'g42_yirmi_icinde_islemler',
 ] as const
 
 function CoverDefs({ uid }: { uid: string }) {
@@ -1374,6 +1376,51 @@ function renderScene(gameId: string, uid: string): ReactNode {
                 {s.label}
               </text>
             </g>
+          ))}
+        </g>
+      )
+    }
+    case 'g41_kankalar': {
+      return (
+        <g>
+          <rect width="240" height="160" fill="#FFF4E0" />
+          <rect x="26" y="34" width="56" height="68" rx="14" fill="#FFFFFF" stroke="#FF7A59" strokeWidth="3" />
+          <text x="54" y="78" textAnchor="middle" fontSize="28" fontWeight="800" fill="#2A2038">3</text>
+          <text x="96" y="76" textAnchor="middle" fontSize="24" fontWeight="800" fill="#D97706">+</text>
+          <rect x="110" y="34" width="56" height="68" rx="14" fill="#DCFCE7" stroke="#22C55E" strokeWidth="3" />
+          <text x="138" y="78" textAnchor="middle" fontSize="28" fontWeight="800" fill="#15803D">7</text>
+          <text x="178" y="76" textAnchor="middle" fontSize="24" fontWeight="800" fill="#D97706">=</text>
+          <circle cx="206" cy="68" r="22" fill="#FDE68A" stroke="#F59E0B" strokeWidth="3" />
+          <text x="206" y="76" textAnchor="middle" fontSize="20" fontWeight="800" fill="#78350F">10</text>
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+            <circle
+              key={i}
+              cx={38 + i * 18}
+              cy="128"
+              r="6"
+              fill={i < 3 ? '#FF7A59' : '#22C55E'}
+            />
+          ))}
+        </g>
+      )
+    }
+    case 'g42_yirmi_icinde_islemler': {
+      return (
+        <g>
+          <rect width="240" height="160" fill="#EEF7FF" />
+          <rect x="24" y="36" width="50" height="58" rx="12" fill="#FFFFFF" stroke="#38BDF8" strokeWidth="3" />
+          <text x="49" y="74" textAnchor="middle" fontSize="24" fontWeight="800" fill="#0F172A">8</text>
+          <text x="88" y="72" textAnchor="middle" fontSize="22" fontWeight="800" fill="#0284C7">+</text>
+          <rect x="102" y="36" width="50" height="58" rx="12" fill="#FFFFFF" stroke="#FB923C" strokeWidth="3" />
+          <text x="127" y="74" textAnchor="middle" fontSize="24" fontWeight="800" fill="#0F172A">5</text>
+          <text x="166" y="72" textAnchor="middle" fontSize="22" fontWeight="800" fill="#0284C7">=</text>
+          <rect x="180" y="36" width="42" height="58" rx="12" fill="#DCFCE7" stroke="#22C55E" strokeWidth="3" />
+          <text x="201" y="74" textAnchor="middle" fontSize="22" fontWeight="800" fill="#15803D">13</text>
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+            <circle key={`t-${i}`} cx={38 + i * 18} cy="116" r="5.5" fill={i < 8 ? '#38BDF8' : '#FB923C'} />
+          ))}
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+            <circle key={`b-${i}`} cx={38 + i * 18} cy="134" r="5.5" fill={i < 3 ? '#FB923C' : '#CBD5E1'} />
           ))}
         </g>
       )

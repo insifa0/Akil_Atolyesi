@@ -1,0 +1,246 @@
+/* Kankalar (10'a Tamamlama) Styles */
+
+.kanka-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kanka-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  margin: 0 0 5px;
+}
+
+.kanka-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.kanka-tab-btn {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 2px solid var(--wood-border);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.kanka-tab-btn[data-active='true'] {
+  background: linear-gradient(135deg, #ff7a59, #ffb347);
+  color: #fff;
+  border-color: #d94e28;
+  box-shadow: 0 4px 10px rgba(217, 78, 40, 0.25);
+}
+
+.kanka-stat-card {
+  background: #fff9ee;
+  border: 2px solid #ecd6b3;
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kanka-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #4a2b00;
+}
+
+.kanka-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #f2e2c4;
+  overflow: hidden;
+}
+
+.kanka-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff7a59, #22c55e);
+  transition: width 0.25s ease;
+}
+
+.kanka-toggle-btn {
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--wood-border);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.kanka-toggle-btn[data-active='true'] {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+.kanka-board {
+  width: 100%;
+  max-width: 640px;
+  background: linear-gradient(180deg, #fffdf7 0%, #fff4e0 100%);
+  border: 3px solid #e6c697;
+  border-radius: 24px;
+  padding: 16px 18px;
+  box-shadow: 0 16px 36px rgba(114, 68, 16, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kanka-equation-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kanka-box {
+  min-width: 82px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  border: 3px solid #e6c697;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-shadow: 0 4px 0 #e6c697;
+}
+
+.kanka-box-num {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #2a2038;
+}
+
+.kanka-box-sub {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #7c5c36;
+}
+
+.kanka-box[data-target='true'] {
+  background: linear-gradient(135deg, #fff3c4, #ffe082);
+  border-color: #f59e0b;
+  box-shadow: 0 4px 0 #d97706;
+}
+
+.kanka-box[data-solved='true'] {
+  background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+  border-color: #22c55e;
+  box-shadow: 0 4px 0 #16a34a;
+}
+
+.kanka-op {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: #8b5e34;
+}
+
+.kanka-visual-card {
+  background: #ffffff;
+  border: 2px solid #f0dec0;
+  border-radius: 18px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.kanka-tenframe {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+  width: 100%;
+  max-width: 380px;
+}
+
+.kanka-dot {
+  aspect-ratio: 1;
+  border-radius: 999px;
+  border: 2px solid #d6b98c;
+  background: #fdf6e9;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.kanka-dot[data-state='given'] {
+  background: #ff7a59;
+  border-color: #d94e28;
+}
+
+.kanka-dot[data-state='buddy'] {
+  background: #22c55e;
+  border-color: #15803d;
+  transform: scale(1.08);
+}
+
+.kanka-answers-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .kanka-answers-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.kanka-num-btn {
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 2.5px solid #e2c599;
+  border-bottom: 5px solid #c9a36b;
+  background: #ffffff;
+  color: #2a2038;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.kanka-num-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #fff8eb;
+}
+
+.kanka-num-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.kanka-num-btn[data-state='correct'] {
+  background: #22c55e;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.kanka-num-btn[data-state='wrong'] {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #991b1b;
+}

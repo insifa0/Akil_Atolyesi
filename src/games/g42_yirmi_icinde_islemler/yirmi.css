@@ -1,0 +1,217 @@
+/* 20 İçinde Toplama ve Çıkarma Styles */
+
+.yirmi-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.yirmi-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  margin: 0 0 5px;
+}
+
+.yirmi-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.yirmi-mode-btn {
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 2px solid var(--wood-border);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.yirmi-mode-btn[data-active='true'] {
+  background: linear-gradient(135deg, #0284c7, #38bdf8);
+  color: #fff;
+  border-color: #0369a1;
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
+}
+
+.yirmi-stat-card {
+  background: #f0f9ff;
+  border: 2px solid #bae6fd;
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.yirmi-stat-row {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: #0c4a6e;
+}
+
+.yirmi-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #dbeafe;
+  overflow: hidden;
+}
+
+.yirmi-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0284c7, #22c55e);
+  transition: width 0.25s ease;
+}
+
+.yirmi-hint-box {
+  background: #fffbeb;
+  border: 2px solid #fde68a;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #78350f;
+  line-height: 1.4;
+}
+
+.yirmi-board {
+  width: 100%;
+  max-width: 640px;
+  background: linear-gradient(180deg, #f8fcff 0%, #eef7ff 100%);
+  border: 3px solid #93c5fd;
+  border-radius: 24px;
+  padding: 16px 18px;
+  box-shadow: 0 16px 36px rgba(14, 64, 118, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.yirmi-equation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.yirmi-card {
+  min-width: 78px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  border: 3px solid #93c5fd;
+  background: #ffffff;
+  font-family: var(--font-display);
+  font-size: 2.15rem;
+  font-weight: 800;
+  color: #0f172a;
+  text-align: center;
+  box-shadow: 0 4px 0 #93c5fd;
+}
+
+.yirmi-card[data-solved='true'] {
+  background: #dcfce7;
+  border-color: #22c55e;
+  box-shadow: 0 4px 0 #16a34a;
+  color: #14532d;
+}
+
+.yirmi-op {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  color: #0369a1;
+}
+
+.yirmi-double-tenframe {
+  background: #ffffff;
+  border: 2px solid #dbeafe;
+  border-radius: 18px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.yirmi-frame-row {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+  width: 100%;
+  max-width: 400px;
+}
+
+.yirmi-dot {
+  aspect-ratio: 1;
+  border-radius: 999px;
+  border: 2px solid #cbd5e1;
+  background: #f8fafc;
+}
+
+.yirmi-dot[data-kind='a'] {
+  background: #38bdf8;
+  border-color: #0284c7;
+}
+
+.yirmi-dot[data-kind='b'] {
+  background: #fb923c;
+  border-color: #ea580c;
+}
+
+.yirmi-dot[data-kind='removed'] {
+  background: #fee2e2;
+  border-color: #ef4444;
+  opacity: 0.55;
+}
+
+.yirmi-pad {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+}
+
+@media (max-width: 520px) {
+  .yirmi-pad {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.yirmi-num-btn {
+  padding: 9px 4px;
+  border-radius: 12px;
+  border: 2px solid #93c5fd;
+  border-bottom: 4px solid #60a5fa;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.yirmi-num-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #f0f9ff;
+}
+
+.yirmi-num-btn[data-state='correct'] {
+  background: #22c55e;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.yirmi-num-btn[data-state='wrong'] {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #991b1b;
+}

@@ -22,30 +22,35 @@ const SESSION_ROUNDS = 4
 function PaintPatternDefs() {
   return (
     <defs>
-      <pattern id="hb-pat-coral" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width="8" height="8" fill="#DB6858" />
-        <line x1="0" y1="0" x2="0" y2="8" stroke="#7A271B" strokeWidth="2.4" opacity="0.4" />
+      <pattern id="hb-pat-red" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="8" height="8" fill="#E53935" />
+        <line x1="0" y1="0" x2="0" y2="8" stroke="#8E1B18" strokeWidth="2.4" opacity="0.4" />
       </pattern>
-      <pattern id="hb-pat-amber" width="8" height="8" patternUnits="userSpaceOnUse">
-        <rect width="8" height="8" fill="#E69F00" />
-        <path d="M0 8 L4 0 L8 8 Z" fill="#754F00" opacity="0.3" />
+      <pattern id="hb-pat-orange" width="8" height="8" patternUnits="userSpaceOnUse">
+        <rect width="8" height="8" fill="#FB8C00" />
+        <path d="M0 8 L4 0 L8 8 Z" fill="#9C4F00" opacity="0.32" />
       </pattern>
-      <pattern id="hb-pat-sky" width="8" height="8" patternUnits="userSpaceOnUse">
-        <rect width="8" height="8" fill="#56B4E9" />
-        <rect x="2" y="2" width="4" height="4" fill="#19547A" opacity="0.32" />
+      <pattern id="hb-pat-yellow" width="8" height="8" patternUnits="userSpaceOnUse">
+        <rect width="8" height="8" fill="#FDD835" />
+        <circle cx="4" cy="4" r="1.8" fill="#9A7D00" opacity="0.42" />
       </pattern>
-      <pattern id="hb-pat-jade" width="8" height="8" patternUnits="userSpaceOnUse">
-        <rect width="8" height="8" fill="#009E73" />
-        <line x1="0" y1="4" x2="8" y2="4" stroke="#004D38" strokeWidth="1.8" opacity="0.38" />
-        <line x1="4" y1="0" x2="4" y2="8" stroke="#004D38" strokeWidth="1.8" opacity="0.38" />
+      <pattern id="hb-pat-green" width="8" height="8" patternUnits="userSpaceOnUse">
+        <rect width="8" height="8" fill="#43A047" />
+        <line x1="0" y1="4" x2="8" y2="4" stroke="#1B5E20" strokeWidth="1.8" opacity="0.38" />
+        <line x1="4" y1="0" x2="4" y2="8" stroke="#1B5E20" strokeWidth="1.8" opacity="0.38" />
       </pattern>
-      <pattern id="hb-pat-rose" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-        <rect width="8" height="8" fill="#CC79A7" />
-        <line x1="0" y1="0" x2="0" y2="8" stroke="#6B2C50" strokeWidth="2" opacity="0.36" />
+      <pattern id="hb-pat-blue" width="8" height="8" patternUnits="userSpaceOnUse">
+        <rect width="8" height="8" fill="#1E88E5" />
+        <rect x="2" y="2" width="4" height="4" fill="#0D47A1" opacity="0.34" />
       </pattern>
-      <pattern id="hb-pat-indigo" width="8" height="8" patternUnits="userSpaceOnUse">
-        <rect width="8" height="8" fill="#48639C" />
-        <circle cx="4" cy="4" r="1.8" fill="#1F2F52" opacity="0.55" />
+      <pattern id="hb-pat-purple" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+        <rect width="8" height="8" fill="#8E24AA" />
+        <line x1="0" y1="0" x2="0" y2="8" stroke="#4A148C" strokeWidth="2.2" opacity="0.4" />
+      </pattern>
+      <pattern id="hb-pat-pink" width="8" height="8" patternUnits="userSpaceOnUse">
+        <rect width="8" height="8" fill="#EC407A" />
+        <circle cx="2.5" cy="2.5" r="1.4" fill="#880E4F" opacity="0.45" />
+        <circle cx="6.5" cy="6.5" r="1.4" fill="#880E4F" opacity="0.45" />
       </pattern>
     </defs>
   )
@@ -164,7 +169,8 @@ export default function HafizaBoyaGame({
   const [roundIdx, setRoundIdx] = useState(0)
   const [phase, setPhase] = useState<Phase>('memorize')
   const [memorizeLeft, setMemorizeLeft] = useState(MEMORIZE_SECONDS)
-  const [selectedColor, setSelectedColor] = useState<PaintColorId>('coral')
+  const [selectedColor, setSelectedColor] = useState<PaintColorId>('red')
+  const [colorblindMode, setColorblindMode] = useState(false)
   const [attempt, setAttempt] = useState<Record<string, PaintColorId | undefined>>({})
   const [totalScore, setTotalScore] = useState(0)
   const [totalCorrect, setTotalCorrect] = useState(0)
@@ -375,7 +381,7 @@ export default function HafizaBoyaGame({
             <IllustrationCanvas
               illustration={round.illustration}
               colors={round.targetColors}
-              colorblind={settings.colorblindPatterns}
+              colorblind={colorblindMode}
               interactive={false}
             />
           </div>
@@ -386,7 +392,7 @@ export default function HafizaBoyaGame({
             <IllustrationCanvas
               illustration={round.illustration}
               colors={attempt}
-              colorblind={settings.colorblindPatterns}
+              colorblind={colorblindMode}
               interactive={false}
               regionResults={evaluation?.regionResults}
             />
@@ -405,13 +411,36 @@ export default function HafizaBoyaGame({
           <IllustrationCanvas
             illustration={round.illustration}
             colors={phase === 'memorize' ? round.targetColors : attempt}
-            colorblind={settings.colorblindPatterns}
+            colorblind={colorblindMode}
             interactive={phase === 'paint'}
             sparkle={phase === 'paint' ? paintSparkle : null}
             onClickRegion={handleRegionClick}
           />
         </div>
       )}
+
+      {/* Colorblind Pattern Toggle (starts OFF by default) */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <button
+          type="button"
+          onClick={() => {
+            sfx.tap()
+            setColorblindMode((prev) => !prev)
+          }}
+          style={{
+            padding: '5px 11px',
+            fontSize: '0.76rem',
+            borderRadius: 10,
+            border: colorblindMode ? '2px solid #2A2038' : '1.5px solid #D3B892',
+            background: colorblindMode ? '#FFF3D1' : '#FFFFFF',
+            color: '#2A2038',
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          Renk Körü Modu (Desen): {colorblindMode ? 'Açık' : 'Kapalı'}
+        </button>
+      </div>
 
       {/* Phase Controls */}
       {phase === 'memorize' && (
@@ -481,7 +510,7 @@ export default function HafizaBoyaGame({
                       flexShrink: 0,
                     }}
                   >
-                    {swatch.symbol}
+                    {colorblindMode ? swatch.symbol : ''}
                   </span>
                   <span>{swatch.name}</span>
                 </button>

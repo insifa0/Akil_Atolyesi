@@ -43,6 +43,8 @@ const Game_g37_kurbaga = lazy(() => import('../games/g37_kurbaga'))
 const Game_g38_carpisan_sayilar = lazy(() => import('../games/g38_carpisan_sayilar'))
 const Game_g39_resimli_sozler = lazy(() => import('../games/g39_resimli_sozler'))
 const Game_g40_uzayda_sayi_ziplama = lazy(() => import('../games/g40_uzayda_sayi_ziplama'))
+const Game_g41_kankalar = lazy(() => import('../games/g41_kankalar'))
+const Game_g42_yirmi_icinde_islemler = lazy(() => import('../games/g42_yirmi_icinde_islemler'))
 
 export const GAME_CATALOG: readonly GameMeta[] = [
   // === TAHTA VE STRATEJİ (24 OYUN) ===
@@ -787,6 +789,44 @@ export const GAME_CATALOG: readonly GameMeta[] = [
       'Ses açıkken yıldızların üzerine gelerek veya zıplayarak sayıların Türkçe telaffuzunu dinle.',
     ],
     component: Game_g40_uzayda_sayi_ziplama,
+  },
+  {
+    id: 'g41_kankalar',
+    num: 41,
+    slug: 'kankalar',
+    name: 'Kankalar',
+    category: 'dikkat',
+    shortDesc: 'Hangi sayıyı hangi sayıyla toplarsan 10 olur? Hayvan dostlar ve parmaklarla kankaları bul!',
+    playersLabel: 'Tek Kişi',
+    complexity: 1,
+    icon: '🐾',
+    accent: '#FF7A59',
+    supportsDaily: false,
+    tutorialSteps: [
+      'Sahnede gördüğün sayının 10’a tamamlayan kankasını bul.',
+      'Parmak desteği ve 10’luk çerçeveden yararlanarak alttaki sayı kartına dokun.',
+      'Sırayla (0–10) veya Karışık modda tüm kanka çiftlerini tamamla!',
+    ],
+    component: Game_g41_kankalar,
+  },
+  {
+    id: 'g42_yirmi_icinde_islemler',
+    num: 42,
+    slug: 'yirmi-icinde-islemler',
+    name: '20 İçinde İşlemler',
+    category: 'dikkat',
+    shortDesc: '20 içinde toplama ve çıkarma işlemlerini 20’lik nokta çerçevesi ve Kanka İpucu ile çöz!',
+    playersLabel: 'Tek Kişi',
+    complexity: 2,
+    icon: '🧮',
+    accent: '#0284C7',
+    supportsDaily: false,
+    tutorialSteps: [
+      'Toplama, Çıkarma veya Karışık modunu seç.',
+      '20’lik nokta çerçevesine bakarak ya da Kanka İpucu’nu açarak doğru sonucu hesapla.',
+      '0–20 arası sayı tahtasından doğru cevabı seçip serini büyüt!',
+    ],
+    component: Game_g42_yirmi_icinde_islemler,
   },
 ] as const
 
