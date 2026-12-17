@@ -1738,6 +1738,45 @@ body {
   pointer-events: none;
 }
 
+.stage-25d-toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-25d-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 232, 184, 0.48);
+  background: rgba(28, 20, 40, 0.8);
+  color: #FFF9EC;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(18, 10, 28, 0.28);
+  transition: transform 140ms ease, background 140ms ease;
+}
+
+.stage-25d-reset-btn:hover {
+  background: rgba(44, 32, 62, 0.92);
+  transform: translateY(-1px);
+}
+
+.stage-25d-reset-btn:active {
+  transform: translateY(0);
+}
+
 @media (max-width: 390px) {
   .canvas-3d-wrap {
     min-height: 256px;
@@ -2782,6 +2821,13 @@ input:focus-visible {
 
   .game-main--split > .game-board-pane > .board-stage {
     width: 100%;
+  }
+
+  .game-main--split > .game-board-pane > .canvas-3d-wrap {
+    width: 100%;
+    height: auto;
+    max-height: min(100cqh, 420px);
+    min-height: 240px;
   }
 }
 

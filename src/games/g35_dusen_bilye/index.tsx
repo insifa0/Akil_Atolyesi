@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Box,
   ChevronLeft,
   ChevronRight,
+  Grid2x2,
   Lightbulb,
   Play,
   RotateCw,
@@ -12,6 +14,8 @@ import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
+import { isWebGLAvailable } from '../../components/Tabletop3DView'
+import { DusenBilyeStage3D } from './Stage3D'
 import {
   BOARD_SIZE,
   DIR_LABELS,
@@ -88,6 +92,7 @@ export default function DusenBilyeGame({
 
   const [levelIdx, setLevelIdx] = useState(startIdx)
   const level = GRAVITY_LEVELS[levelIdx]
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>(() => (isWebGLAvailable() ? '3d' : '2d'))
 
   const [towers, setTowers] = useState<PlacedTower[]>(() => createInitialTowers(level))
   const [inventory, setInventory] = useState<TowerKind[]>(() => [...level.inventory])
@@ -481,13 +486,36 @@ export default function DusenBilyeGame({
       {/* Floating Comic Callout */}
       {callout && <FloatingCallout key={callout.id} text={callout.text} tone={callout.tone} />}
 
-      {/* Top Status & Drop Marble Button */}
+      {/* Top Status, View Toggle & Drop Marble Button */}
       <div className="status-bar">
         <div className="status-pill">
           <span>Kalan Kule:</span>
           <span className="font-mono" style={{ color: '#C86414', fontWeight: 800 }}>
             {inventory.length}
           </span>
+        </div>
+
+        <div className="seg-group" role="group" aria-label="Görünüm Modu">
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '3d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('3d')
+            }}
+          >
+            <Box size={14} /> 3D
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('2d')
+            }}
+          >
+            <Grid2x2 size={14} /> 2D
+          </button>
         </div>
 
         <button
@@ -500,15 +528,17 @@ export default function DusenBilyeGame({
         </button>
       </div>
 
-      {/* Isometric 2.5D 4x4 SVG Stage */}
-      <div className="oak-frame">
-        <div className="felt-surface board-stage" style={{ padding: 4 }}>
-          <svg
-            viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-            style={{ width: '100%', height: 'auto', display: 'block' }}
-            role="img"
-            aria-label={`Düşen Bilye Seviye ${level.id} izometrik kule ağı`}
-          >
+      {/* 3D Interactive Stage or Isometric 2D SVG Fallback */}
+      {(() => {
+        const svgBoard = (
+          <div className="oak-frame">
+            <div className="felt-surface board-stage" style={{ padding: 4 }}>
+              <svg
+                viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+                style={{ width: '100%', height: 'auto', display: 'block' }}
+                role="img"
+                aria-label={`Düşen Bilye Seviye ${level.id} izometrik kule ağı`}
+              >
             <SvgTabletopDefs />
 
             {/* Compass Labels around Isometric Diamond */}
@@ -825,6 +855,30 @@ export default function DusenBilyeGame({
           </svg>
         </div>
       </div>
+        )
+
+        if (viewMode === '3d') {
+          return (
+            <DusenBilyeStage3D
+              levelId={level.id}
+              towers={towers}
+              selectedBoardId={selectedBoardId}
+              selectedInvKind={selectedInvIdx !== null ? (inventory[selectedInvIdx] ?? null) : null}
+              pendingRot={pendingRot}
+              hint={hint}
+              simResult={simResult}
+              animStep={animStep}
+              isAnimating={isAnimating}
+              popTower={popTower}
+              reducedMotion={settings.reducedMotion}
+              onCellClick={handleCellClick}
+              fallback={svgBoard}
+            />
+          )
+        }
+
+        return svgBoard
+      })()}
 
       {/* Kule Kesit Göstergesi (Tower Cross-Section Inspector) */}
       <div

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Lightbulb } from 'lucide-react'
+import { Box, Grid2x2, Lightbulb } from 'lucide-react'
 import { GameFrame } from '../../components/GameFrame'
+import { isWebGLAvailable } from '../../components/Tabletop3DView'
+import { KurbagaStage25D } from './Stage25D'
 import { sfx } from '../../core/audio'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
 import niluferImg from './assets/nilufer.webp'
@@ -30,6 +32,7 @@ interface JumpAnim {
 export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, onBack, onRecordResult }: GameComponentProps) {
   const [levelIndex, setLevelIndex] = useState(() => isDaily ? (dailySeed >>> 0) % LEVELS.length : 0)
   const level = LEVELS[levelIndex]
+  const [viewMode, setViewMode] = useState<'3d' | '2d'>(() => (isWebGLAvailable() ? '3d' : '2d'))
   const [pond, setPond] = useState(() => createPond(level.gold, level.greens))
   const [history, setHistory] = useState<Pond[]>([])
   const [selected, setSelected] = useState<number | null>(null)
@@ -213,6 +216,29 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
           </label>
         )}
 
+        <div className="seg-group" role="group" aria-label="Görünüm Modu" style={{ alignSelf: 'center' }}>
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '3d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('3d')
+            }}
+          >
+            <Box size={14} /> 3D
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('2d')
+            }}
+          >
+            <Grid2x2 size={14} /> 2D
+          </button>
+        </div>
+
         <div className="frog-stats">
           <div className="frog-stat-chip">
             <span>Hamle</span>
@@ -246,8 +272,10 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
         </div>
       </div>
 
-      {/* Sağ Oyun Tahtası (Mavi Kutu) */}
-      <div className="board-stage frog-board-stage" aria-label="Kurbağa bulmacası">
+      {/* Sağ Oyun Tahtası (3D Gölet veya 2D Yedek) */}
+      {(() => {
+        const pond2D = (
+          <div className="board-stage frog-board-stage" aria-label="Kurbağa bulmacası">
         <div className="frog-pond" role="group" aria-label="Gölet">
           {PATHS.map(({ from, to }) => {
             const [x, y] = PADS[from]
@@ -339,6 +367,30 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
           })()}
         </div>
       </div>
+        )
+
+        if (viewMode === '3d') {
+          const legalTargets = moves
+            .filter((move) => move.from === selected)
+            .map((move) => move.to)
+          return (
+            <KurbagaStage25D
+              pond={pond}
+              selected={selected}
+              legalTargets={legalTargets}
+              hint={hint}
+              landedPad={landedPad}
+              jumpAnim={jumpAnim}
+              disabled={won || blocked}
+              reducedMotion={settings.reducedMotion}
+              onSelectPad={selectPad}
+              fallback={pond2D}
+            />
+          )
+        }
+
+        return pond2D
+      })()}
     </GameFrame>
   )
 }

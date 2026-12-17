@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight, Box, Grid2x2, Sparkles } from 'lucide-react'
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
+import { isWebGLAvailable } from '../../components/Tabletop3DView'
+import { MangalaStage25D } from './Stage25D'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { scheduleBotMove } from '../../core/geometry'
@@ -65,6 +67,7 @@ export default function MangalaGame({
   const [variant, setVariant] = useState<MangalaVariant>('turkish')
   const [mode, setMode] = useState<PlayMode>('pvp')
   const [difficulty, setDifficulty] = useState<Difficulty>('orta')
+  const [viewMode, setViewMode] = useState<'25d' | '2d'>(() => (isWebGLAvailable() ? '25d' : '2d'))
   const [state, setState] = useState<MangalaState>(() => createInitialState('turkish'))
   const [history, setHistory] = useState<MangalaState[]>([])
   const [selectedPit, setSelectedPit] = useState<number | null>(null)
@@ -355,7 +358,7 @@ export default function MangalaGame({
         </div>
       </div>
 
-      {mode === 'bot' && (
+      {mode === 'bot' ? (
         <div className="control-bar" style={{ justifyContent: 'center' }}>
           <div className="seg-group">
             {(['kolay', 'orta', 'zor'] as const).map((d) => (
@@ -371,6 +374,54 @@ export default function MangalaGame({
                 {d === 'kolay' ? 'Kolay' : d === 'orta' ? 'Orta' : 'Zor'}
               </button>
             ))}
+          </div>
+
+          <div className="seg-group" role="group" aria-label="Görünüm Modu">
+            <button
+              type="button"
+              className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
+              onClick={() => {
+                sfx.tap()
+                setViewMode('25d')
+              }}
+            >
+              <Box size={14} /> 2.5D
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+              onClick={() => {
+                sfx.tap()
+                setViewMode('2d')
+              }}
+            >
+              <Grid2x2 size={14} /> 2D
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="control-bar" style={{ justifyContent: 'center' }}>
+          <div className="seg-group" role="group" aria-label="Görünüm Modu">
+            <button
+              type="button"
+              className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
+              onClick={() => {
+                sfx.tap()
+                setViewMode('25d')
+              }}
+            >
+              <Box size={14} /> 2.5D
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+              onClick={() => {
+                sfx.tap()
+                setViewMode('2d')
+              }}
+            >
+              <Grid2x2 size={14} /> 2D
+            </button>
           </div>
         </div>
       )}
@@ -393,10 +444,12 @@ export default function MangalaGame({
         </div>
       </div>
 
-      {/* Tactile Carved Oak Mangala Board */}
-      <div className="oak-frame">
-        <div className="wood-surface board-stage" style={{ padding: '6px 4px' }}>
-          <svg viewBox="0 0 460 220" width="100%" style={{ display: 'block' }}>
+      {/* Tactile Carved Oak Mangala Board (2.5D or 2D SVG fallback) */}
+      {(() => {
+        const svgBoard = (
+          <div className="oak-frame">
+            <div className="wood-surface board-stage" style={{ padding: '6px 4px' }}>
+              <svg viewBox="0 0 460 220" width="100%" style={{ display: 'block' }}>
             <SvgTabletopDefs />
             <defs>
               <radialGradient id="pit-well" cx="50%" cy="42%" r="58%">
@@ -748,9 +801,30 @@ export default function MangalaGame({
                 style={{ pointerEvents: 'none' }}
               />
             ))}
-          </svg>
-        </div>
-      </div>
+              </svg>
+            </div>
+          </div>
+        )
+
+        if (viewMode === '25d') {
+          return (
+            <MangalaStage25D
+              state={state}
+              legalMoves={legalMoves}
+              selectedPit={selectedPit}
+              preview={preview}
+              isBotTurn={isBotTurn}
+              mode={mode}
+              sownFx={sownFx}
+              reducedMotion={settings.reducedMotion}
+              onPitClick={handlePitClick}
+              fallback={svgBoard}
+            />
+          )
+        }
+
+        return svgBoard
+      })()}
 
       {/* Bottom Action & Rule Reminder Bar */}
       <div className="status-bar">

@@ -38,7 +38,14 @@ function hasBoardDescendant(node: ReactNode): boolean {
   if (BOARD_CLASS_HINTS.some((hint) => cls.includes(hint))) return true
   const typeObj = node.type as { name?: string; displayName?: string } | string
   const typeName = typeof typeObj === 'string' ? typeObj : (typeObj.displayName ?? typeObj.name ?? '')
-  if (typeName === 'Tabletop3DView') return true
+  if (
+    typeName === 'Tabletop3DView' ||
+    typeName === 'Stage25D' ||
+    typeName.endsWith('Stage25D') ||
+    typeName.endsWith('Stage3D')
+  ) {
+    return true
+  }
   if (props.children) {
     let found = false
     Children.forEach(props.children, (child) => {

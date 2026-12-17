@@ -5,8 +5,10 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Box,
   ChevronLeft,
   ChevronRight,
+  Grid2x2,
   Lightbulb,
 } from 'lucide-react'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
@@ -14,6 +16,8 @@ import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
+import { isWebGLAvailable } from '../../components/Tabletop3DView'
+import { CikisYoluStage25D } from './Stage25D'
 import aracKirmiziImg from './assets/arac-kirmizi.webp'
 import aracSariImg from './assets/arac-sari.webp'
 import aracMaviImg from './assets/arac-mavi.webp'
@@ -93,6 +97,7 @@ export default function CikisYoluGame({
 
   const [levelIdx, setLevelIdx] = useState(startIdx)
   const level = RUSH_LEVELS[levelIdx]
+  const [viewMode, setViewMode] = useState<'25d' | '2d'>(() => (isWebGLAvailable() ? '25d' : '2d'))
 
   const [state, setState] = useState<RushState>(() => createInitialState(level))
   const [history, setHistory] = useState<RushState[]>([])
@@ -403,6 +408,29 @@ export default function CikisYoluGame({
           <span style={{ color: 'var(--text-soft)', fontSize: '0.78rem' }}>/ Par {level.par}</span>
         </div>
 
+        <div className="seg-group" role="group" aria-label="Görünüm Modu">
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('25d')
+            }}
+          >
+            <Box size={14} /> 2.5D
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('2d')
+            }}
+          >
+            <Grid2x2 size={14} /> 2D
+          </button>
+        </div>
+
         <span
           style={{
             padding: '3px 11px',
@@ -418,14 +446,16 @@ export default function CikisYoluGame({
         </span>
       </div>
 
-      {/* 6x6 Parking Lot Board */}
-      <div
-        className="board-stage"
-        style={{
-          width: 'min(100%, 580px)',
-          filter: 'drop-shadow(0 14px 28px rgba(16, 41, 48, 0.34))',
-        }}
-      >
+      {/* 6x6 Parking Lot Board (2.5D GLB or 2D SVG Fallback) */}
+      {(() => {
+        const svgBoard = (
+          <div
+            className="board-stage"
+            style={{
+              width: 'min(100%, 580px)',
+              filter: 'drop-shadow(0 14px 28px rgba(16, 41, 48, 0.34))',
+            }}
+          >
         <svg
           ref={svgRef}
           viewBox={`0 0 ${SVG_W} ${SVG_H}`}
@@ -739,7 +769,34 @@ export default function CikisYoluGame({
               <SparkleBurst key={sp.id} x={sp.x} y={sp.y} color={sp.color} radius={sp.radius} />
             ))}
           </svg>
-      </div>
+          </div>
+        )
+
+        if (viewMode === '25d') {
+          return (
+            <CikisYoluStage25D
+              level={level}
+              state={state}
+              selectedIdx={selectedIdx}
+              hintMove={hintMove}
+              bumpIdx={bumpIdx}
+              exitAnim={exitAnim}
+              isFinished={Boolean(result)}
+              reducedMotion={settings.reducedMotion}
+              colorblindPatterns={settings.colorblindPatterns}
+              onSelectVehicle={(idx) => {
+                setSelectedIdx(idx)
+                sfx.tap()
+              }}
+              onCommitMove={commitMove}
+              onCellClick={handleCellClick}
+              fallback={svgBoard}
+            />
+          )
+        }
+
+        return svgBoard
+      })()}
 
       {/* Tactile Nudge & Hint Controls */}
       <div className="control-bar">

@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Box, Grid2x2 } from 'lucide-react'
 import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from '../../core/types'
 import { TEAM_COLORS } from '../../core/types'
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
+import { isWebGLAvailable } from '../../components/Tabletop3DView'
+import { KopruStage25D } from './Stage25D'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
@@ -55,6 +58,7 @@ export default function KopruYarisiGame({
   const [history, setHistory] = useState<QuoridorState[]>(() => initialSaved?.history ?? [])
   const [mode, setMode] = useState<PlayMode>(() => initialSaved?.mode ?? 'pvp')
   const [difficulty, setDifficulty] = useState<Difficulty>(() => initialSaved?.difficulty ?? 'orta')
+  const [viewMode, setViewMode] = useState<'25d' | '2d'>(() => (isWebGLAvailable() ? '25d' : '2d'))
   const [actionMode, setActionMode] = useState<ActionMode>('pawn')
   const [previewWall, setPreviewWall] = useState<Wall | null>(null)
   const [toast, setToast] = useState<{ text: string; kind?: 'info' | 'error' | 'success' } | null>(null)
@@ -319,7 +323,7 @@ export default function KopruYarisiGame({
       result={resultDismissed ? null : resultPayload}
       onDismissResult={() => setResultDismissed(true)}
     >
-      {/* Mode & Difficulty Bar */}
+      {/* Mode, Difficulty & View Bar */}
       <div className="control-bar">
         <div className="seg-group" role="group" aria-label="Oyun Modu">
           <button
@@ -335,6 +339,29 @@ export default function KopruYarisiGame({
             onClick={() => handleModeChange('pvp')}
           >
             2 Kişi
+          </button>
+        </div>
+
+        <div className="seg-group" role="group" aria-label="Görünüm Modu">
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('25d')
+            }}
+          >
+            <Box size={14} /> 2.5D
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('2d')
+            }}
+          >
+            <Grid2x2 size={14} /> 2D
           </button>
         </div>
 
@@ -386,16 +413,18 @@ export default function KopruYarisiGame({
         </div>
       </div>
 
-      {/* Board */}
-      <div className="oak-frame">
-        <div className="felt-surface board-stage" style={{ padding: 4 }}>
-          <svg
-            viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
-            width="100%"
-            style={{ display: 'block', maxHeight: '58dvh' }}
-            role="img"
-            aria-label="Köprü Yarışı 9x9 oyun tahtası"
-          >
+      {/* Board (2.5D or 2D SVG fallback) */}
+      {(() => {
+        const svgBoard = (
+          <div className="oak-frame">
+            <div className="felt-surface board-stage" style={{ padding: 4 }}>
+              <svg
+                viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
+                width="100%"
+                style={{ display: 'block', maxHeight: '58dvh' }}
+                role="img"
+                aria-label="Köprü Yarışı 9x9 oyun tahtası"
+              >
             <SvgTabletopDefs />
             <defs>
               <linearGradient id="bridge-glaze" x2="18%" y2="100%">
@@ -604,6 +633,28 @@ export default function KopruYarisiGame({
           </svg>
         </div>
       </div>
+        )
+
+        if (viewMode === '25d') {
+          return (
+            <KopruStage25D
+              state={state}
+              legalPawnMoves={legalPawnMoves}
+              actionMode={actionMode}
+              wallOrientation={wallOrientation}
+              previewWall={previewWall}
+              isBotTurn={isBotTurn}
+              reducedMotion={settings.reducedMotion}
+              colorblindPatterns={settings.colorblindPatterns}
+              onCellClick={handleCellClick}
+              onWallSlotClick={handleWallSlotClick}
+              fallback={svgBoard}
+            />
+          )
+        }
+
+        return svgBoard
+      })()}
 
       {callout && <FloatingCallout key={callout.key} text={callout.text} tone={callout.tone} />}
 
