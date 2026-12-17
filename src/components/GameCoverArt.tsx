@@ -12,6 +12,7 @@ import dortluImg from '../assets/covers/g07_dortlu_sira.webp'
 import isinImg from '../assets/covers/g36_isin_aynasi.webp'
 import carpisanImg from '../assets/covers/g38_carpisan_sayilar.webp'
 import resimliSozlerImg from '../assets/covers/g39_resimli_sozler.webp'
+import peynirImg from '../assets/covers/g43_peynir_pesinde.webp'
 
 const PHOTO_COVERS: Readonly<Record<string, string>> = {
   g01_kopru_yarisi: g01Img,
@@ -24,6 +25,7 @@ const PHOTO_COVERS: Readonly<Record<string, string>> = {
   g36_isin_aynasi: isinImg,
   g38_carpisan_sayilar: carpisanImg,
   g39_resimli_sozler: resimliSozlerImg,
+  g43_peynir_pesinde: peynirImg,
 }
 
 export const COVER_GAME_IDS: readonly string[] = [
@@ -69,6 +71,7 @@ export const COVER_GAME_IDS: readonly string[] = [
   'g40_uzayda_sayi_ziplama',
   'g41_kankalar',
   'g42_yirmi_icinde_islemler',
+  'g43_peynir_pesinde',
 ] as const
 
 function CoverDefs({ uid }: { uid: string }) {

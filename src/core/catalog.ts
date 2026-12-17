@@ -45,6 +45,7 @@ const Game_g39_resimli_sozler = lazy(() => import('../games/g39_resimli_sozler')
 const Game_g40_uzayda_sayi_ziplama = lazy(() => import('../games/g40_uzayda_sayi_ziplama'))
 const Game_g41_kankalar = lazy(() => import('../games/g41_kankalar'))
 const Game_g42_yirmi_icinde_islemler = lazy(() => import('../games/g42_yirmi_icinde_islemler'))
+const Game_g43_peynir_pesinde = lazy(() => import('../games/g43_peynir_pesinde'))
 
 export const GAME_CATALOG: readonly GameMeta[] = [
   // === TAHTA VE STRATEJİ (24 OYUN) ===
@@ -827,6 +828,25 @@ export const GAME_CATALOG: readonly GameMeta[] = [
       '0–20 arası sayı tahtasından doğru cevabı seçip serini büyüt!',
     ],
     component: Game_g42_yirmi_icinde_islemler,
+  },
+  {
+    id: 'g43_peynir_pesinde',
+    num: 43,
+    slug: 'peynir-pesinde',
+    name: 'Peynir Peşinde',
+    category: 'strateji',
+    shortDesc: '3B mutfak masasında engeller kur, fareni karşıdaki peynire rakibinden önce ulaştır.',
+    playersLabel: 'Bot / 2 Kişi',
+    complexity: 4,
+    icon: '🧀',
+    accent: '#F59E0B',
+    supportsDaily: true,
+    tutorialSteps: [
+      'Sıranda fareni bir komşu kareye ilerlet ya da iki karelik aralığa tahta bir engel koy.',
+      'Koyduğun engel hiçbir farenin karşıdaki peynire ulaşan son yolunu tamamen kapatamaz.',
+      'Karşıdaki peynir kenarına ilk ulaşan fare maçı kazanır!',
+    ],
+    component: Game_g43_peynir_pesinde,
   },
 ] as const
 

@@ -13,7 +13,8 @@
 - **Hata düzeltme turu (2026-12-12):** Tam proje incelemesinde bulunan hatalar düzeltildi (ayrıntı aşağıda, en yeni kayıtta). Yeni ortak yardımcılar: `src/core/undo.ts` (`findUndoIndex`), `src/core/useResultRecorder.ts` (sonucu oyun oturumu başına bir kez kaydet), `src/core/useSafeTimeout.ts`. Oyunlar artık `React.lazy` ile ayrı parçalarda yükleniyor. Karar bekleyen öneriler [ONERILER.md](ONERILER.md) dosyasında.
 - **Telefonda tek ekran düzeni (2026-12-12):** `iyilestirme/masaustu-mobil-duzen` dalından seçilen parçalar `main`'e alındı (dal olduğu gibi birleştirilmedi). Telefonda (`< 768px`) oyun ekranı `100dvh` içine sığıyor: kontroller üstte (en fazla %44, kendi içinde kayar), tahta kalan alanı dolduruyor. 390×844 ekran görüntüleriyle doğrulandı.
 - **2.5D / 3D R3F Sahne Motoru ve 3 Pilot Oyun (2026-12-17):** `@react-three/fiber@^9.8.2` ve `@react-three/drei@^10.7.9` kuruldu; `src/components/stage3d/` altında ortak sahne motoru (`Stage25D`, `ModelAsset`, `Badge3D`, `materials`) oluşturuldu. Çevrimdışı PWA için `RoomEnvironment` + `PMREMGenerator` stüdyo ışığı, `frameloop="demand"`, `gl.forceContextLoss()` ve `/models/*.glb` için `CacheFirst` runtime önbellekleme eklendi. İlk 3 pilot oyun **#01 Köprü Yarışı (`g01_kopru_yarisi`, 2.5D)**, **#05 Mangala (`g05_mangala`, 2.5D)** ve **#35 Düşen Bilye (`g35_dusen_bilye`, tam 3D + açı sıfırlama)** `2.5D/3D ↔ 2D` geçişiyle güncellendi.
-- **Son doğrulama ve depo:** `npm test` (**45 dosya, 225 test** geçti), `npm run typecheck` (temiz), `npm run lint` (0 uyarı, 0 hata), `npm run build` başarılı (`index` 337.53 KB / gzip 101.99 KB, `stage3d` 199.16 KB lazy chunk, PWA precache 162 girdi). Canlı tarayıcıda (`vite preview`, `1366×768` ve `390×844`) 3 pilot oyun sıfır konsol hatasıyla doğrulandı. Gerçek Android Chrome / iPhone Safari cihaz testi **beklemede**.
+- **#43 Peynir Peşinde (`g43_peynir_pesinde`, tam 3B mutfak dioraması, 2026-12-17):** Blender 5.3.0 ile `public/models/` altına `peynir-kitchen.glb`, `peynir-board.glb` ve `peynir-fare.glb` üretildi; `src/games/g43_peynir_pesinde/` altında 9×9 engel strateji kuralları, 4 yapay zekâ rakibi (`Spark`, `Eddie`, `Caddy`, `Anatoli`) + `2 Kişi` modu, `2.5D`/`3D` kamera geçişi, `İpucu`, dokunmatik engel onay çubuğu, Öğretmen Modu ve kapak (`src/assets/covers/g43_peynir_pesinde.webp`) eklendi.
+- **Son doğrulama ve depo:** `npm test` (**46 dosya, 231 test** geçti), `npm run typecheck` (temiz), `npm run lint` (0 uyarı, 0 hata), `npm run build` başarılı (PWA precache **202** girdi). Canlı tarayıcıda (`vite preview`, `1366×768` ve `390×844`) sıfır konsol hatasıyla doğrulandı. Gerçek Android Chrome / iPhone Safari cihaz testi **beklemede**.
 - **Dosya düzeni (2026-12-13):** Dokümanlar `docs/` altına, oyun görselleri oyun klasörlerine (`src/games/gXX/assets/`) taşındı; ortak görseller `src/assets/{covers,site,textures}`. Kurallar `AGENTS.md` → **Klasör düzeni** bölümünde. Eski kayıtlardaki dosya yolları o tarihteki konumlardır.
 - **Sıradaki adım:** Faz 2 oyunları (`g33_cikis_yolu`, `g37_kurbaga`) için kullanıcıdan gelecek `.glb` modellerini `public/models/` altına bağlamak; kalan [ONERILER.md](ONERILER.md) maddeleri ve [GOREV_LISTESI.md](GOREV_LISTESI.md) 5.–6. adımlar.
 
@@ -23,6 +24,21 @@
 - Dörtlü Sıra için turkuaz çerçeve, derin yuvalar ve sarı/mercan taşlar. Işın Aynası için krem karolar, renkli aynalar ve belirgin ışın. Oyun parçalarını küçük ekranda şekil ve kontrastla okunabilir tut.
 
 ## Geçmiş
+
+### 2026-12-17 · #43 Peynir Peşinde — 3B Mutfak Dioramalı Strateji Oyunu
+
+- **Blender 5.3.0 3B Varlıkları.**
+  - `public/models/peynir-kitchen.glb` (624 KB): ahşap yemek masası, iki porselen tabakta İsviçre peyniri dilimi, kareli örtü + domatesler + fesleğen saksısı, limonlar + zeytinyağı şişesi, terakota yer karoları, nane yeşili dolaplar, retro fırın ve tavalar, çizgili perdeli güneşli pencere ve turkuaz buzdolabı.
+  - `public/models/peynir-board.glb` (335 KB): eğimli ceviz çerçeve, pirinç köşe perçinleri, mavi/mercan hedef şeritleri ve 81 adet ahşap kare karo.
+  - `public/models/peynir-fare.glb` (120 KB): oyuncu rengine göre boyanan kürk/tasma materyalli sevimli 3B fare figürü.
+  - Kapak görseli `../gorseller/g43_peynir_pesinde/kapak.png` olarak render edilip `src/assets/covers/g43_peynir_pesinde.webp` (720×405, 41 KB) olarak kaydedildi.
+- **Oyun ve Arayüz (`src/games/g43_peynir_pesinde/`).**
+  - `rules.ts` ve `rules.test.ts` (5 test): 9×9 Quoridor kuralları, kişi başı 10 engel, BFS en kısa yol doğrulaması, 4 kademeli yapay zekâ (`Spark` Kolay + İpucu, `Eddie` Orta, `Caddy` Zor, `Anatoli` Acımasız) ve `getHintMove`.
+  - `StagePeynir.tsx` (`PeynirKitchenScene`), `Avatars.tsx`, `styles.css`, `index.tsx`: tam ekran R3F mutfak sahnesi (`2.5D`/`3D` yumuşak kamera geçişi + dikey telefonda uyarlanan kamera mesafesi + 2B SVG yedeği), sıçrayan fare animasyonları, oluk ışın izleme ve dokunmatik engel onay çubuğu, rakip seçici penceresi ve Öğretmen Modu uyumu.
+  - `catalog.ts`, `GameCoverArt.tsx` ve `GameCoverArt.test.ts` (43 oyun) güncellendi.
+- **Doğrulama ve Tarayıcı Kontrolleri.**
+  - `npm test` (46 dosya, 231 test geçti), `npm run typecheck` (temiz), `npm run lint` (0 uyarı, 0 hata) ve `npm run build` (202 PWA girdisi) geçti.
+  - `vite preview` (`1366×768` ve `390×844`) canlı doğrulamasında saptanan masaüstü 2 sütun grid sıkışması ve mobil üst çubuk/engel düğmesi daralması `styles.css` ve `index.tsx` içinde düzeltildi; yeniden derlenip sıfır konsol/ağ hatası ve sıfır taşma ile doğrulandı (`test-artifacts/screenshots/g43-peynir-pesinde/desktop-3d.png`). Gerçek Android Chrome / iPhone Safari cihaz testi **beklemede**.
 
 ### 2026-12-17 · #39 Atasözleri ve Deyimler — 33 yeni atasözü ve 35 yeni görsel
 
