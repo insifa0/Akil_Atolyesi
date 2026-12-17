@@ -23,6 +23,9 @@ export function toTrUpper(value: string): string {
 
 export function normalizePhrase(value: string): string {
   return toTrUpper(value)
+    .replace(/Â/g, 'A')
+    .replace(/Î/g, 'İ')
+    .replace(/Û/g, 'U')
     .replace(/[.,!?;:'"’“”\-()]/g, '')
     .replace(/\s+/g, ' ')
     .trim()

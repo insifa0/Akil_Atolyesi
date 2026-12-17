@@ -56,6 +56,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 5,
     type: 'atasozu',
     text: 'Ağaç yaşken eğilir',
+    imagePath: 'sozler/05.jpg',
     meaning: 'İnsanlara temel alışkanlıklar ve eğitim küçük yaşta kolayca kazandırılır.',
     sceneTr: 'Solda ellerle kolayca U şeklinde bükülen ince esnek yeşil fidan; sağda ise bir karakterin tüm gücüyle itmesine rağmen hiç bükülmeyen kalın yaşlı ağaç gövdesi.',
     sceneEn:
@@ -85,6 +86,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 8,
     type: 'atasozu',
     text: 'Bakarsan bağ bakmazsan dağ olur',
+    imagePath: 'sozler/08.jpg',
     meaning: 'İlgi ve emek gösterilen iş gelişir, ihmal edilen iş ise bozulur.',
     sceneTr: 'Tam ortadan ikiye bölünmüş sahne: solda sulanan yemyeşil çardaklı mor üzüm bağı, sağda ise çatlamış kurak toprak ve çıplak kayalık tepe.',
     sceneEn:
@@ -509,5 +511,337 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     sceneTr: 'Uzak adadaki dev beyaz pirinç çuvalına koşan açgözlü yolcunun arkasına bakmadan gerideki kendi dolu altın bulgur kâsesini devirip tamamen dökmesi.',
     sceneEn:
       'a greedy clay traveler sprinting away toward a distant island sack of white rice while tipping carelessly and spilling their own full wooden bowl of golden bulgur completely onto the ground behind them',
+  },
+
+  // === YENİ ATASÖZLERİ (51 - 83) ===
+  {
+    id: 51,
+    type: 'atasozu',
+    text: 'Üzümünü ye bağını sorma',
+    imagePath: 'sozler/51.jpg',
+    meaning: 'Yararlandığın güzel bir şeyin kaynağını veya ayrıntılarını gereksiz yere kurcalama.',
+    sceneTr: 'Taburede oturup sepet dolusu mor üzümü afiyetle yiyen kil karakterin, arkasındaki çitin ötesindeki üzüm bağına dönüp bakmadan eliyle boş ver işareti yapması.',
+    sceneEn:
+      'a cheerful clay character sitting on a wooden stool happily munching big juicy purple grapes straight from a full wicker basket, playfully waving one hand behind their back without looking at a lush vineyard trellis behind a closed wooden gate',
+  },
+  {
+    id: 52,
+    type: 'atasozu',
+    text: 'Bal tutan parmağını yalar',
+    imagePath: 'sozler/52.jpg',
+    meaning: 'İmkânların ve kazancın başında bulunan kimse, yaptığı işten kendisi de biraz yararlanır.',
+    sceneTr: 'Altın balla taşan toprak küpü tutan sevimli kil karakterin parmağına bulaşan parlak balı gülümseyerek yalaması ve yanında uçuşan iki minik arı.',
+    sceneEn:
+      'a cheerful clay character holding an open terracotta jar overflowing with thick glossy golden honey, smiling blissfully while licking a drop of honey off their finger with two tiny clay bees hovering nearby',
+  },
+  {
+    id: 53,
+    type: 'atasozu',
+    text: 'Gülü seven dikenine katlanır',
+    imagePath: 'sozler/53.jpg',
+    meaning: 'Değerli ve güzel bir şeye ulaşmak isteyen kişi, onun getirdiği zorluklara da sabırla katlanmalıdır.',
+    sceneTr: 'Bahçıvan önlüklü gülümseyen karakterin, parmaklarındaki minik yara bantlarına rağmen keskin dikenli büyük kırmızı gülü sevgiyle tutması.',
+    sceneEn:
+      'a smiling clay gardener wearing a garden apron lovingly holding and admiring a large blooming red rose, staying happy despite prominent sharp green thorns along the stem and tiny bandages on their fingers',
+  },
+  {
+    id: 54,
+    type: 'atasozu',
+    text: 'Dost kara günde belli olur',
+    imagePath: 'sozler/54.jpg',
+    meaning: 'Gerçek dostlar yalnızca iyi günlerde değil, zor ve sıkıntılı zamanlarda yanında duranlardır.',
+    sceneTr: 'Kara yağmur bulutunun altında üşüyen arkadaşının omzuna kolunu atıp parlak sarı şemsiyesini paylaşan sadık dost, sağda ise uzaklaşan üçüncü kişi.',
+    sceneEn:
+      'a shivering clay character standing in a puddle beneath a dark rain cloud, comforted by a loyal smiling friend sharing a wide bright yellow umbrella while a third figure walks away',
+  },
+  {
+    id: 55,
+    type: 'atasozu',
+    text: 'Görünen köy kılavuz istemez',
+    imagePath: 'sozler/55.jpg',
+    meaning: 'Açıkça ortada olan bir gerçeği anlamak için uzun açıklamalara veya yol göstericiye gerek yoktur.',
+    sceneTr: 'Hemen öndeki yeşil tepede kırmızı çatılı evleriyle açıkça görünen köyü harita ve pusulayla göstermeye çalışan rehbere yolcunun gülümseyerek el sallaması.',
+    sceneEn:
+      'a miniature village of bright red-roofed clay cottages sitting clearly on a low green hill right ahead, while a traveler politely waves away an enthusiastic guide holding a rolled-up map and compass',
+  },
+  {
+    id: 56,
+    type: 'atasozu',
+    text: 'Öfkeyle kalkan zararla oturur',
+    imagePath: 'sozler/56.jpg',
+    meaning: 'Kızgınlıkla ve düşünmeden hareket eden kimse sonunda pişman olur, zarar görür.',
+    sceneTr: 'Yüzü kıpkırmızı öfkeyle tabureden fırlayan figürün kendi ahşap masasını devirip çorba kâsesini, kupasını ve altın paralarını yere dökmesi.',
+    sceneEn:
+      'a furious bright-red-faced clay character leaping up angrily from a wooden stool, knocking over their own wooden table so a ceramic soup bowl, mug, and golden coins spill onto the floor',
+  },
+  {
+    id: 57,
+    type: 'atasozu',
+    text: 'Rüzgar eken fırtına biçer',
+    imagePath: 'sozler/57.jpg',
+    meaning: 'Başkalarına kötülük eden veya kargaşa çıkaran kişi, karşılığında çok daha büyük sıkıntılarla karşılaşır.',
+    sceneTr: 'Solda toprağa minik beyaz rüzgâr kıvrımları eken çiftçinin sağdaki sıradan şimşekli dev bir fırtına hortumunun çıkmasıyla şapkasının uçması.',
+    sceneEn:
+      'on the left a clay farmer scatters tiny white swirling wind puffs into soil rows, while on the right the same rows erupt into a huge dark-blue storm tornado with golden lightning bolts blowing the farmer’s straw hat off',
+  },
+  {
+    id: 58,
+    type: 'atasozu',
+    text: 'Söz gümüşse sükut altındır',
+    imagePath: 'sozler/58.jpg',
+    meaning: 'Yerinde konuşmak değerlidir, ancak gereksiz konuşmak yerine susmayı bilmek çok daha değerlidir.',
+    sceneTr: 'Ahşap terazinin yukarıda kalan sol kefesinde gümüş konuşma balonu, ağır basıp aşağı inen sağ kefesinde ise dudağına sus işareti yapan parlak altın büst.',
+    sceneEn:
+      'a carved wooden balance scale: on the lighter raised left pan rests a silver speech bubble, while weighing down the lower right pan sits a radiant solid gold miniature bust holding one finger to its closed lips',
+  },
+  {
+    id: 59,
+    type: 'atasozu',
+    text: 'Akıl yaşta değil baştadır',
+    imagePath: 'sozler/59.jpg',
+    meaning: 'Akıllı ve doğru düşünmek insanın yaşıyla değil, zekâsı ve muhakemesiyle ilgilidir.',
+    sceneTr: 'Ahşap masadaki bulmacayı kolayca çözen küçük gözlüklü çocuğun başının üstünde parlak altın ampul yanarken yanındaki aksakallı yaşlı adamın hayranlıkla başını kaşıması.',
+    sceneEn:
+      'a clever clay child wearing round glasses solving a wooden puzzle with a bright glowing golden lightbulb above their head, while an elderly white-bearded man beside them scratches his head in admiration',
+  },
+  {
+    id: 60,
+    type: 'atasozu',
+    text: 'Komşunun tavuğu komşuya kaz görünür',
+    imagePath: 'sozler/60.jpg',
+    meaning: 'İnsan çoğu zaman başkalarının sahip olduğu şeyleri kendi elindekilerden daha büyük ve değerli sanır.',
+    sceneTr: 'Çitin sol tarafında yemlenen sıradan kahverengi tavuğa dev büyütecin ardından bakan kıskanç komşunun mercekte kocaman beyaz bir kaz görmesi.',
+    sceneEn:
+      'across a low wooden picket fence, an ordinary brown clay chicken pecks on the left while an envious neighbor peers through a giant magnifying glass whose lens transforms the chicken into a plump white goose',
+  },
+  {
+    id: 61,
+    type: 'atasozu',
+    text: 'Ummadığın taş baş yarar',
+    imagePath: 'sozler/61.jpg',
+    meaning: 'Önemsiz ve küçük görünen bir şey veya kimse, hiç beklenmedik büyük bir etki yaratabilir.',
+    sceneTr: 'Arkasındaki dev kayaya hiç aldırmadan yere düşmüş şaşkın figürün başındaki şişliği tutup ayağının ucundaki minicik gri çakıl taşına bakması.',
+    sceneEn:
+      'a shocked clay character sitting on a path rubbing a red bump on their head with two tiny golden stars above, staring in disbelief at a tiny grey pebble at their feet while a giant boulder sits ignored behind them',
+  },
+  {
+    id: 62,
+    type: 'atasozu',
+    text: 'Minareyi çalan kılıfını hazırlar',
+    imagePath: 'sozler/62.jpg',
+    meaning: 'Büyük bir usulsüzlük ya da gizli iş yapan kişi, onu örtbas edecek bahaneyi önceden düşünür.',
+    sceneTr: 'Sinsi gülüşlü figürün bir kolunun altında uzun turkuaz kubbeli minare taşırken diğer elinde tam minareye uygun dikilmiş desenli kumaş kılıfı tutması.',
+    sceneEn:
+      'a sneaky grinning clay figure tiptoeing across the base carrying an ornate minaret tower tucked under one arm while holding up a tall custom-sewn patterned fabric slipcover in the other hand',
+  },
+  {
+    id: 63,
+    type: 'atasozu',
+    text: 'Su uyur düşman uyumaz',
+    imagePath: 'sozler/63.jpg',
+    meaning: 'Kendini güvende sandığın anlarda bile tedbiri elden bırakmamalı, her zaman uyanık olmalısın.',
+    sceneTr: 'Hilal ayın altında soldaki turkuaz dere kapalı gözlerle mışıl mışıl uyurken sağdaki çalının arkasında pelerinli düşmanın dürbünle tetikte gözetlemesi.',
+    sceneEn:
+      'under a crescent moon, a calm turquoise clay stream sleeps peacefully on the left with closed eyelids on its surface, while behind a dark bush on the right a hooded rival peers alertly through brass binoculars',
+  },
+  {
+    id: 64,
+    type: 'atasozu',
+    text: 'Bugünün işini yarına bırakma',
+    imagePath: 'sozler/64.jpg',
+    meaning: 'Bugün yapabileceğin görevleri erteleme; ertelenen işler birikerek daha da zorlaşır.',
+    sceneTr: 'Solda akşam güneşinde minderine uzanıp küçük iş sandığını ileri tekmeleyen tembel figür; sağda ise sabah güneşinde devrilmek üzere dev gibi yığılmış sandıklar, bulaşıklar ve kitaplar.',
+    sceneEn:
+      'on the left under a setting sun, a lazy clay character lounges on a cushion kicking a single wooden task crate aside; on the right under a rising morning sun towers an overwhelming teetering mountain of crates, dishes, and books',
+  },
+  {
+    id: 65,
+    type: 'atasozu',
+    text: 'Ava giden avlanır',
+    imagePath: 'sozler/65.jpg',
+    meaning: 'Başkalarına tuzak kuran veya çıkar peşinde koşan kişi, kendi kurduğu oyuna kendisi düşebilir.',
+    sceneTr: 'Meşe dalından sarkan halat ağın içinde baş aşağı yakalanmış şaşkın avcının altında, onun şapkasını takıp pusulasını tutan kurnaz turuncu tilkinin keyifle gülmesi.',
+    sceneEn:
+      'a comical clay hunter dangling upside-down inside a rope net hanging from an oak branch while a clever grinning orange fox stands below wearing the hunter’s wide-brimmed hat',
+  },
+  {
+    id: 66,
+    type: 'atasozu',
+    text: 'Ateş olmayan yerden duman çıkmaz',
+    imagePath: 'sozler/66.jpg',
+    meaning: 'Ortada bir belirti veya söylenti varsa, bunun arkasında mutlaka gerçek bir sebep bulunur.',
+    sceneTr: 'Bacasından kıvrım kıvrım beyaz-gri dumanlar yükselen taş ocağın açık ön ağzında parlak turuncu alevlerle yanan ateşin açıkça görünmesi.',
+    sceneEn:
+      'a miniature stone hearth and chimney billowing thick sculpted curls of white-grey smoke from the top while a bright crackling orange campfire burns clearly inside the open hearth',
+  },
+  {
+    id: 67,
+    type: 'atasozu',
+    text: 'İyilik eden iyilik bulur',
+    imagePath: 'sozler/67.jpg',
+    meaning: 'Başkalarına yardım eden ve iyi davranan kişi, gün gelir aynı iyilikle karşılık görür.',
+    sceneTr: 'Çiçekli ağaç dalındaki yuvasına düşmüş yavru mavi kuşu nazikçe geri koyan karakterin yerdeki sepetini sevinçli kuşların kırmızı elma ve çiçeklerle doldurması.',
+    sceneEn:
+      'a kind clay character gently lifting a baby bluebird back into its nest on a blooming branch while cheerful birds fly down carrying red apples and wildflowers to fill the character’s wicker basket',
+  },
+  {
+    id: 68,
+    type: 'atasozu',
+    text: 'Anlayana sivrisinek saz anlamayana davul zurna az',
+    imagePath: 'sozler/68.jpg',
+    meaning: 'Anlayışlı kimse en küçük işaretten bile ne demek istendiğini kavrar; anlamak istemeyene ise ne kadar anlatılsa fayda etmez.',
+    sceneTr: 'Solda minik saz çalan sivrisineği başını sallayarak keyifle dinleyen anlayışlı figür; sağda ise dibinde davul ve zurna çalınmasına rağmen kollarını kavuşturup tepkisiz oturan figür.',
+    sceneEn:
+      'on the left, a tiny clay mosquito strums a miniature Turkish saz as an attentive listener nods happily; on the right, a blank-faced character sits unfazed with crossed arms while two musicians pound a davul drum and blow a zurna right beside them',
+  },
+  {
+    id: 69,
+    type: 'atasozu',
+    text: 'Meyve veren ağaç taşlanır',
+    imagePath: 'sozler/69.jpg',
+    meaning: 'Başarılı, üretken ve değerli işler yapan kimseler çoğu zaman kıskanılır ve eleştirilir.',
+    sceneTr: 'Soldaki yapraksız kuru ağaca hiç taş atılmazken, sağdaki kırmızı elma ve armutlarla dolu bereketli ağacın dibinin atılmış gri taşlarla dolu olması.',
+    sceneEn:
+      'two trees side by side: on the left a bare fruitless tree stands untouched, while on the right a lush tree heavy with red apples and pears has stones flying toward it and scattered around its trunk',
+  },
+  {
+    id: 70,
+    type: 'atasozu',
+    text: 'Ne doğrarsan aşına o çıkar kaşığına',
+    imagePath: 'sozler/70.jpg',
+    meaning: 'Bir işe ne kadar emek, özen ve iyilik katarsan karşılığında tam olarak onu alırsın.',
+    sceneTr: 'Tahta kesme tahtasında turuncu havuç ve yeşil bezelye doğrayan aşçının, dumanı tüten çömlekten çıkardığı tahta kaşıkta yine aynı havuç ve bezelyelerin görünmesi.',
+    sceneEn:
+      'a cheerful clay cook holding a wooden chopping board with freshly diced orange carrots and green peas while lifting a wooden spoon filled with those exact same carrots and peas from a steaming clay pot',
+  },
+  {
+    id: 71,
+    type: 'atasozu',
+    text: 'Ak akçe kara gün içindir',
+    imagePath: 'sozler/71.jpg',
+    meaning: 'İyi zamanlarda biriktirilen para, dar ve zor günlerde insanın imdadına yetişir.',
+    sceneTr: 'Yağmurlu çamurlu kara günde yağmurluklu karakterin, içi parlak ak gümüş paralarla dolu küçük ahşap birikim sandığını sevinçle açması.',
+    sceneEn:
+      'under a dark stormy rain cloud pouring onto a muddy yard, a relieved clay character opens a glowing wooden savings chest filled with gleaming bright silver-white coins',
+  },
+  {
+    id: 72,
+    type: 'atasozu',
+    text: 'Denize düşen yılana sarılır',
+    imagePath: 'sozler/72.jpg',
+    meaning: 'Çok zor ve çaresiz durumda kalan kimse, kurtulabilmek için normalde güvenmeyeceği çarelere bile başvurur.',
+    sceneTr: 'Teknesi batıp dalgalı mavi denize düşen çizgili tişörtlü korkmuş denizcinin, yanında yüzen şaşkın yeşil-sarı yılana can simidi gibi sımsıkı sarılması.',
+    sceneEn:
+      'a panicked clay sailor in a striped shirt bobbing in swirling deep-blue ocean waves beside a sinking rowboat, desperately hugging a startled green-and-yellow clay snake like a life buoy',
+  },
+  {
+    id: 73,
+    type: 'atasozu',
+    text: 'Davulun sesi uzaktan hoş gelir',
+    imagePath: 'sozler/73.jpg',
+    meaning: 'Bir iş ya da durum dışarıdan bakıldığında kolay ve güzel görünür, ama içine girince zorlukları anlaşılır.',
+    sceneTr: 'Önde tokmakla büyük davul çalan davulcunun dibindeki figür kulaklarını kapatıp yüzünü buruştururken, karşı tepede ağaca yaslanan uzak dinleyicinin süzülen notalarla huzurla gülümsemesi.',
+    sceneEn:
+      'on a left hill, a drummer pounds a loud davul drum while a nearby listener grimaces and covers both ears; far across on a distant right hill, a peaceful listener smiles softly under a tree at gentle floating musical notes',
+  },
+  {
+    id: 74,
+    type: 'atasozu',
+    text: 'Kaz gelen yerden tavuk esirgenmez',
+    imagePath: 'sozler/74.jpg',
+    meaning: 'Büyük bir kazanç veya fayda beklenen yer için küçük fedakârlıklardan kaçınılmaz.',
+    sceneTr: 'Ahşap bahçe kapısının üzerinden küçük kahverengi tavuğu uzatan güler yüzlü çiftçiye karşılık diğer taraftan boynu altın kurdeleli kocaman beyaz bir kazın gelmesi.',
+    sceneEn:
+      'a generous clay farmer offering a small brown chicken across a wooden garden gate while a huge plump white goose wearing a golden ribbon waddles out from the other side',
+  },
+  {
+    id: 75,
+    type: 'atasozu',
+    text: 'Her koyun kendi bacağından asılır',
+    imagePath: 'sozler/75.jpg',
+    meaning: 'Herkes kendi yaptığı davranışların sonucuna katlanır; kimse başkasının hatasından sorumlu tutulmaz.',
+    sceneTr: 'Ahşap kemer altına asılı iki ayrı düğümlü ipten, her biri kendi arka bacağından birbirinden bağımsız biçimde baş aşağı sallanan iki pofuduk beyaz koyun.',
+    sceneEn:
+      'under a wooden archway with two separate knotted rope loops, two fluffy white cartoon clay sheep hang gently upside-down, each tied neatly by one of its own hind legs and clearly separate from one another',
+  },
+  {
+    id: 76,
+    type: 'atasozu',
+    text: 'Yazın başı pişenin kışın aşı pişer',
+    imagePath: 'sozler/76.jpg',
+    meaning: 'Zamanında zahmet çekip çalışan kimse, zor günlerde rahat ve bolluk içinde yaşar.',
+    sceneTr: 'Solda kızgın yaz güneşi altında terleyerek tırpanla altın buğday biçen çiftçinin, sağda karlı kış kulübesinde sıcak şömine başında mutlulukla çorba karıştırması.',
+    sceneEn:
+      'split summer and winter diorama: on the left under a blazing sun, a sweating farmer harvests golden wheat with a scythe; on the right in snowy winter, the farmer sits cozily beside a warm fireplace stirring a steaming pot',
+  },
+  {
+    id: 77,
+    type: 'atasozu',
+    text: 'İp inceldiği yerden kopar',
+    imagePath: 'sozler/77.jpg',
+    meaning: 'Bir iş, sistem veya ilişki en zayıf ve yıpranmış noktasından bozulur.',
+    sceneTr: 'İki sağlam ahşap direk arasına gerilmiş kalın örgülü halatın tam ortadaki en ince ve aşınmış yerinden lifleri açılarak ikiye kopması.',
+    sceneEn:
+      'a thick braided hemp rope stretched taut between two sturdy wooden posts, tapering down to a razor-thin frayed single thread in the center where it snaps apart',
+  },
+  {
+    id: 78,
+    type: 'atasozu',
+    text: 'Kendi düşen ağlamaz',
+    imagePath: 'sozler/78.jpg',
+    meaning: 'Kendi hatası ve dikkatsizliği yüzünden zarara uğrayan kişi başkalarından şikâyet etmemelidir.',
+    sceneTr: 'Çözülmüş uzun ayakkabı bağcıklarına takılıp oyuncak arabasını devirerek taş yola düşen çocuğun ağlamadan, sakin bir gülümsemeyle dizini tutması.',
+    sceneEn:
+      'a clay character sitting tumbled on a cobblestone path after tripping over their own untied shoelaces beside a tipped wooden toy wagon, calmly brushing off their knee with dry eyes and a stoic smile',
+  },
+  {
+    id: 79,
+    type: 'atasozu',
+    text: 'El elden üstündür',
+    imagePath: 'sozler/79.jpg',
+    meaning: 'Her ne kadar yetenekli olursan ol, senden daha bilgili ve becerikli kimseler her zaman bulunabilir.',
+    sceneTr: 'Aşağıdan yukarıya doğru yükselen üç el: en alttaki kırmızı manşetli el basit bir küp ev, ortadaki mavi manşetli el ahşap bir ev, en üstteki sarı manşetli el ise görkemli bir şato tutarken.',
+    sceneEn:
+      'three sculpted clay hands rising in ascending height from colorful cuffs: the lowest holds a simple clay block house, the middle holds a carved wooden house, and the highest holds an ornate miniature castle',
+  },
+  {
+    id: 80,
+    type: 'atasozu',
+    text: 'Güneş balçıkla sıvanmaz',
+    imagePath: 'sozler/80.jpg',
+    meaning: 'Herkesin görebileceği kadar açık olan gerçekler yalanlarla veya bahanelerle gizlenemez.',
+    sceneTr: 'Ahşap merdivene çıkıp mala ve kovayla parlak altın güneşin üzerine koyu kahverengi çamur sıvamaya çalışan figür, çamurlar çatlayıp akarken arasından güçlü güneş ışınlarının parlaması.',
+    sceneEn:
+      'a tiny figure on a wooden stepladder trying with a trowel and bucket of brown mud to plaster over a huge radiant golden sun, while the mud patches crack and slide off as bright sunbeams burst through',
+  },
+  {
+    id: 81,
+    type: 'atasozu',
+    text: 'Taşıma su ile değirmen dönmez',
+    imagePath: 'sozler/81.jpg',
+    meaning: 'Sürekli ve kendi kaynağına dayalı çaba olmadan, başkalarının geçici yardımıyla büyük işler yürümez.',
+    sceneTr: 'Tamamen kurumuş taşlı dere yatağının yanındaki büyük ahşap su değirmeninin durgun çarkına, yorgun değirmencinin küçük tahta kovayla su dökerek döndürmeye çalışması.',
+    sceneEn:
+      'a rustic wooden watermill with a large motionless wheel beside a dry pebble riverbed, while a sweating clay miller desperately splashes water from a small wooden bucket onto the giant dry wheel',
+  },
+  {
+    id: 82,
+    type: 'atasozu',
+    text: 'Bilinmedik aş ya karın ağrıtır ya baş',
+    imagePath: 'sozler/82.jpg',
+    meaning: 'Tanımadığın, sonucunu bilmediğin işlere tedbirsizce girmek çeşitli sıkıntılara yol açabilir.',
+    sceneTr: 'Ahşap masadaki garip mor-yeşil fokurdayan çorba kâsesinin önünde oturan figürün bir eliyle karnını tutup diğer elini ağrıyan alnına bastırması.',
+    sceneEn:
+      'a wary clay character at a wooden table in front of a mysterious bubbling purple-and-green stew bowl, wincing while clutching their stomach with one hand and pressing the other to their aching forehead',
+  },
+  {
+    id: 83,
+    type: 'atasozu',
+    text: 'Aslan yattığı yerden belli olur',
+    imagePath: 'sozler/83.jpg',
+    meaning: 'Bir kişinin düzeni, karakteri ve özeni yaşadığı ve çalıştığı ortamın hâlinden hemen anlaşılır.',
+    sceneTr: 'Tertemiz taş döşeli, çiçeklerle bezeli, duvarında süpürgesi dayalı düzenli taş mağaranın içinde düzgün altın saman yatağında gururla uzanan aslan.',
+    sceneEn:
+      'a majestic golden-maned clay lion resting calmly with proud dignity inside an impeccably tidy sunlit stone den with neat golden straw bedding, spotless cobblestones, a broom resting neatly, and wildflowers',
   },
 ]

@@ -3,8 +3,10 @@ import { RESIMLI_SOZLER_DATA } from './data'
 import {
   MAX_BULBS,
   MAX_QUESTION_SCORE,
+  TURKISH_KEYBOARD_ROWS,
   advanceQuestion,
   createInitialState,
+  extractUniqueLetters,
   finishSession,
   getCurrentItem,
   normalizePhrase,
@@ -12,17 +14,19 @@ import {
   revealAnswer,
   skipQuestion,
   submitPhraseGuess,
+  toTrUpper,
   useLetterHint,
 } from './rules'
 
 describe('g39_resimli_sozler', () => {
-  it('has 50 unique proverbs and idioms (26 atasozu + 24 deyim)', () => {
-    expect(RESIMLI_SOZLER_DATA).toHaveLength(50)
+  it('has 83 unique proverbs and idioms (59 atasozu + 24 deyim)', () => {
+    expect(RESIMLI_SOZLER_DATA).toHaveLength(83)
     const atasozleri = RESIMLI_SOZLER_DATA.filter((i) => i.type === 'atasozu')
     const deyimler = RESIMLI_SOZLER_DATA.filter((i) => i.type === 'deyim')
-    expect(atasozleri).toHaveLength(26)
+    expect(atasozleri).toHaveLength(59)
     expect(deyimler).toHaveLength(24)
-    expect(new Set(RESIMLI_SOZLER_DATA.map((i) => i.id)).size).toBe(50)
+    expect(new Set(RESIMLI_SOZLER_DATA.map((i) => i.id)).size).toBe(83)
+    expect(RESIMLI_SOZLER_DATA.filter((i) => Boolean(i.imagePath))).toHaveLength(81)
   })
 
   it('awards full score when guessed directly with 0 letter hints', () => {
@@ -57,14 +61,28 @@ describe('g39_resimli_sozler', () => {
     expect(afterWrong.totalScore).toBeLessThan(afterCorrectFirst.totalScore)
   })
 
-  it('normalizes Turkish characters and punctuation accurately', () => {
+  it('normalizes Turkish characters, circumflexes, and punctuation accurately', () => {
     expect(normalizePhrase('  İpe   un sermek! ')).toBe('İPE UN SERMEK')
     expect(normalizePhrase('ipe un sermek')).toBe('İPE UN SERMEK')
+    expect(normalizePhrase('Rüzgâr eken fırtına biçer')).toBe('RÜZGAR EKEN FIRTINA BİÇER')
+    expect(normalizePhrase('Söz gümüşse sükût altındır')).toBe('SÖZ GÜMÜŞSE SÜKUT ALTINDIR')
+  })
+
+  it('uses only Turkish keyboard letters for all new proverbs so every tile can be revealed', () => {
+    const keyboardSet = new Set(TURKISH_KEYBOARD_ROWS.flat())
+    for (const item of RESIMLI_SOZLER_DATA) {
+      const unique = extractUniqueLetters(item.text)
+      expect(unique.every((ch) => keyboardSet.has(ch))).toBe(true)
+      if (item.id >= 51) {
+        const chars = toTrUpper(item.text).replace(/ /g, '').split('')
+        expect(chars.every((ch) => keyboardSet.has(ch))).toBe(true)
+      }
+    }
   })
 
   it('includes all matching items in deck without 5-question limit and finishes on finishSession or deck end', () => {
     const mixed = createInitialState('gorsel', 'karisik', 99)
-    expect(mixed.deck).toHaveLength(50)
+    expect(mixed.deck).toHaveLength(83)
 
     let idioms = createInitialState('gorsel', 'deyim', 99)
     expect(idioms.deck).toHaveLength(24)
