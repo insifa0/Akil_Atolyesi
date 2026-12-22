@@ -4,10 +4,11 @@ import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from
 import { TEAM_COLORS } from '../../core/types'
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
-import { isWebGLAvailable } from '../../components/Tabletop3DView'
+import { isWebGLAvailable } from '../../core/webgl'
 import { KopruStage25D } from './Stage25D'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
 import {
   BOARD_SIZE,
@@ -108,6 +109,12 @@ export default function KopruYarisiGame({
     }
   }, [state, history, mode, difficulty, meta.id])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: '1. Oyuncu',
+    p2: '2. Oyuncu',
+    bot: 'Bot',
+  })
+
   const resultPayload = useMemo<GameResultPayload | null>(() => {
     if (state.winner === null) return null
     const isP1Win = state.winner === 1
@@ -118,12 +125,12 @@ export default function KopruYarisiGame({
             ? 'Zafer! Karşı Kenara Ulaştın'
             : 'Bot Karşı Kenara Ulaştı'
           : isP1Win
-            ? '1. Oyuncu (Fildişi) Kazandı!'
-            : '2. Oyuncu (Mercan) Kazandı!',
+            ? `${names.p1} Kazandı!`
+            : `${names.p2} Kazandı!`,
       subtitle: `${state.moveCount} hamlede tamamlandı • Kalan duvarlar: ${state.wallsLeft[1]} / ${state.wallsLeft[2]}`,
-      winner: isP1Win ? 'p1' : 'p2',
+      winner: isP1Win ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
     }
-  }, [state.winner, state.moveCount, state.wallsLeft, mode])
+  }, [state.winner, state.moveCount, state.wallsLeft, mode, names.p1, names.p2])
 
   useEffect(() => {
     if (resultPayload && !recordedRef.current) {
@@ -390,7 +397,7 @@ export default function KopruYarisiGame({
           <div className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[0].hex }} />
             <span>
-              {mode === 'bot' ? 'Sen' : '1. Oyuncu'} {settings.colorblindPatterns ? TEAM_COLORS[0].symbol : ''}
+              {mode === 'bot' && !(settings.teacherMode && settings.teacherP1Name.trim()) ? 'Sen' : names.p1} {settings.colorblindPatterns ? TEAM_COLORS[0].symbol : ''}
             </span>
           </div>
           <div style={{ textAlign: 'right' }}>
@@ -403,7 +410,7 @@ export default function KopruYarisiGame({
           <div className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[1].hex }} />
             <span>
-              {mode === 'bot' ? 'Bot' : '2. Oyuncu'} {settings.colorblindPatterns ? TEAM_COLORS[1].symbol : ''}
+              {mode === 'bot' ? 'Bot' : names.p2} {settings.colorblindPatterns ? TEAM_COLORS[1].symbol : ''}
             </span>
           </div>
           <div style={{ textAlign: 'right' }}>
@@ -736,8 +743,8 @@ export default function KopruYarisiGame({
             />
             {state.winner
               ? state.winner === 1
-                ? '1. Oyuncu kazandı!'
-                : '2. Oyuncu kazandı!'
+                ? `${names.p1} kazandı!`
+                : `${names.p2} kazandı!`
               : isBotTurn
                 ? 'Bot düşünüyor...'
                 : actionMode === 'pawn'

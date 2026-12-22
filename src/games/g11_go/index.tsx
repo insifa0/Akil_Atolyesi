@@ -4,6 +4,7 @@ import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
 import {
   BOARD_SIZE,
@@ -117,6 +118,12 @@ export default function Go9x9Game({
     [state.board, state.deadIndices],
   )
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Siyah',
+    p2: 'Beyaz',
+    bot: 'Bot',
+  })
+
   const resultPayload = useMemo<GameResultPayload | null>(() => {
     if (state.phase !== 'finished' || state.winner === null) return null
     const isP1 = state.winner === 1
@@ -124,15 +131,15 @@ export default function Go9x9Game({
       title:
         mode === 'bot'
           ? isP1
-            ? 'Zafer! Siyah Alan Üstünlüğüyle Kazandı'
+            ? `Zafer! ${names.p1} Alan Üstünlüğüyle Kazandı`
             : 'Beyaz (Bot) Komi ile Kazandı'
           : isP1
-            ? 'Siyah (1. Oyuncu) Kazandı!'
-            : 'Beyaz (2. Oyuncu) Kazandı!',
-      subtitle: `Çin Alan Puanı — Siyah: ${liveScore.blackTotal.toFixed(1)} • Beyaz: ${liveScore.whiteTotal.toFixed(1)} (Komi +${KOMI})`,
-      winner: isP1 ? 'p1' : 'p2',
+            ? `${names.p1} Kazandı!`
+            : `${names.p2} Kazandı!`,
+      subtitle: `Çin Alan Puanı — ${names.p1}: ${liveScore.blackTotal.toFixed(1)} • ${names.p2}: ${liveScore.whiteTotal.toFixed(1)} (Komi +${KOMI})`,
+      winner: isP1 ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
     }
-  }, [state.phase, state.winner, mode, liveScore])
+  }, [state.phase, state.winner, mode, liveScore, names.p1, names.p2])
 
   useEffect(() => {
     if (resultPayload && !recordedRef.current) {
@@ -312,7 +319,7 @@ export default function Go9x9Game({
           <div className="score-label">
             <span className="turn-dot" style={{ background: '#1D2226' }} />
             <span>
-              {mode === 'bot' ? 'Siyah (Sen)' : 'Siyah'} {settings.colorblindPatterns ? '●' : ''}
+              {mode === 'bot' ? `${names.p1} (Sen)` : names.p1} {settings.colorblindPatterns ? '●' : ''}
             </span>
           </div>
           <div style={{ textAlign: 'right' }}>
@@ -331,7 +338,7 @@ export default function Go9x9Game({
           <div className="score-label">
             <span className="turn-dot" style={{ background: '#F3E8D0' }} />
             <span>
-              {mode === 'bot' ? 'Beyaz (Bot)' : 'Beyaz'} {settings.colorblindPatterns ? '○' : ''}
+              {mode === 'bot' ? `Beyaz (${names.p2})` : names.p2} {settings.colorblindPatterns ? '○' : ''}
             </span>
           </div>
           <div style={{ textAlign: 'right' }}>

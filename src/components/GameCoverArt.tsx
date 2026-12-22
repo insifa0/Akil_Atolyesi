@@ -10,6 +10,7 @@ import g05Img from '../assets/covers/g05_mangala.webp'
 import g06Img from '../assets/covers/g06_besli_kesisim.webp'
 import dortluImg from '../assets/covers/g07_dortlu_sira.webp'
 import isinImg from '../assets/covers/g36_isin_aynasi.webp'
+import kurbagaImg from '../assets/covers/g37_kurbaga.webp'
 import carpisanImg from '../assets/covers/g38_carpisan_sayilar.webp'
 import resimliSozlerImg from '../assets/covers/g39_resimli_sozler.webp'
 import peynirImg from '../assets/covers/g43_peynir_pesinde.webp'
@@ -23,6 +24,7 @@ const PHOTO_COVERS: Readonly<Record<string, string>> = {
   g06_besli_kesisim: g06Img,
   g07_dortlu_sira: dortluImg,
   g36_isin_aynasi: isinImg,
+  g37_kurbaga: kurbagaImg,
   g38_carpisan_sayilar: carpisanImg,
   g39_resimli_sozler: resimliSozlerImg,
   g43_peynir_pesinde: peynirImg,
@@ -1433,16 +1435,6 @@ function renderScene(gameId: string, uid: string): ReactNode {
 
 export function GameCoverArt({ gameId, name }: { gameId: string; name: string }) {
   const uid = useId()
-  if (gameId === 'g37_kurbaga') {
-    return (
-      <div className="frog-cover" role="img" aria-label={name}>
-        <span><span className="frog-piece"><i /><i /></span></span>
-        <span><span className="frog-piece" data-gold="true"><i /><i /><b>?</b></span></span>
-        <span><span className="frog-piece"><i /><i /></span></span>
-      </div>
-    )
-  }
-
   const photo = PHOTO_COVERS[gameId]
   if (photo) {
     return <img src={photo} alt={name} className="cover-img" loading="lazy" />

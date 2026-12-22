@@ -3,6 +3,7 @@ import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import type { Difficulty, GameComponentProps, GameResultPayload } from '../../core/types'
 import {
   COLOR_META,
@@ -230,6 +231,10 @@ export default function HizliGozGame({
     [mode, difficulty, isDaily, dailySeed],
   )
 
+  const names = getPlayerNames(settings, false, {
+    p1: 'Alt Oyuncu (P1)',
+    p2: 'Üst Oyuncu (P2)',
+  })
   // Solo countdown timer
   const relaxedTimer = settings.teacherMode && settings.teacherRelaxedTimer
   useEffect(() => {
@@ -248,8 +253,8 @@ export default function HizliGozGame({
 
   // Last-seconds tick sound lives outside the state updater (StrictMode-safe).
   useEffect(() => {
-    if (mode === 'solo' && !result && timeLeft > 0 && timeLeft <= 5) sfx.tick()
-  }, [timeLeft, mode, result])
+    if (mode === 'solo' && !result && !relaxedTimer && timeLeft > 0 && timeLeft <= 5) sfx.tick()
+  }, [timeLeft, mode, result, relaxedTimer])
 
   // Split-screen lockout refresh timer
   useEffect(() => {
@@ -258,22 +263,30 @@ export default function HizliGozGame({
     return () => window.clearInterval(id)
   }, [mode, result])
 
+  const finishSoloSession = useCallback(
+    (manual = false) => {
+      if (mode !== 'solo' || result || recordedRef.current) return
+      recordedRef.current = true
+      const total = correctCount + wrongCount
+      const acc = total > 0 ? Math.round((correctCount / total) * 100) : 0
+      const payload: GameResultPayload = {
+        title: score >= 120 ? 'Kartal Gözü!' : manual ? 'Tur Tamamlandı!' : 'Süre Doldu!',
+        subtitle: `${correctCount} doğru, ${wrongCount} hata • Doğruluk %${acc}`,
+        winner: correctCount >= 5 || (manual && correctCount > 0) ? 'win' : 'lose',
+        score,
+      }
+      sfx.win()
+      setResult(payload)
+      recordResult(payload)
+    },
+    [mode, result, correctCount, wrongCount, score, recordResult],
+  )
+
   // Finish solo when time hits 0
   useEffect(() => {
-    if (mode !== 'solo' || timeLeft > 0 || result || recordedRef.current) return
-    recordedRef.current = true
-    const total = correctCount + wrongCount
-    const acc = total > 0 ? Math.round((correctCount / total) * 100) : 0
-    const payload: GameResultPayload = {
-      title: score >= 120 ? 'Kartal Gözü!' : 'Süre Doldu!',
-      subtitle: `${correctCount} doğru, ${wrongCount} hata • Doğruluk %${acc}`,
-      winner: correctCount >= 5 ? 'win' : 'lose',
-      score,
-    }
-    sfx.win()
-    setResult(payload)
-    recordResult(payload)
-  }, [mode, timeLeft, result, score, correctCount, wrongCount, recordResult])
+    if (mode !== 'solo' || relaxedTimer || timeLeft > 0 || result || recordedRef.current) return
+    finishSoloSession(false)
+  }, [mode, relaxedTimer, timeLeft, result, finishSoloSession])
 
   const handleSoloTap = (cellIdx: number) => {
     if (paused || result || feedbackCell?.kind === 'correct') return
@@ -318,15 +331,15 @@ export default function HizliGozGame({
       setP2Score(nextP2)
       triggerCallout('SÜPER! +1 ⚡', 'win')
       setToast({
-        text: `${player === 'p1' ? 'Alt Oyuncu (P1)' : 'Üst Oyuncu (P2)'} puanı kaptı!`,
+        text: `${player === 'p1' ? names.p1 : names.p2} puanı kaptı!`,
         kind: 'success',
       })
 
       if (nextP1 >= SPLIT_TARGET_SCORE || nextP2 >= SPLIT_TARGET_SCORE) {
         const winner = nextP1 > nextP2 ? 'p1' : 'p2'
         const payload: GameResultPayload = {
-          title: winner === 'p1' ? 'Alt Oyuncu (P1) Kazandı!' : 'Üst Oyuncu (P2) Kazandı!',
-          subtitle: `Skor: P1 ${nextP1} — P2 ${nextP2}`,
+          title: winner === 'p1' ? `${names.p1} Kazandı!` : `${names.p2} Kazandı!`,
+          subtitle: `Skor: ${names.p1} ${nextP1} — ${names.p2} ${nextP2}`,
           winner,
           score: Math.max(nextP1, nextP2),
         }
@@ -422,8 +435,8 @@ export default function HizliGozGame({
           <div className="score-row">
             <div className="score-box active">
               <span className="score-label">⏱️ Süre</span>
-              <span className="score-val" style={{ color: timeLeft <= 10 ? '#EF4444' : undefined }}>
-                {timeLeft}s
+              <span className="score-val" style={{ color: !relaxedTimer && timeLeft <= 10 ? '#EF4444' : undefined }}>
+                {relaxedTimer ? '∞ Süresiz' : `${timeLeft}s`}
               </span>
             </div>
             <div className="score-box">
@@ -431,6 +444,16 @@ export default function HizliGozGame({
               <span className="score-val">{score}</span>
             </div>
           </div>
+
+          {relaxedTimer && !result && (
+            <button
+              type="button"
+              className="btn btn-sm btn-oak"
+              onClick={() => finishSoloSession(true)}
+            >
+              Turu Bitir
+            </button>
+          )}
 
           {/* Vibrant Sunny Toybox Countdown Bar */}
           <div
@@ -532,7 +555,7 @@ export default function HizliGozGame({
                 {p2Locked ? '❄️ Kilitli...' : round.task.prompt}
               </span>
               <span className="font-mono" style={{ color: '#0284C7', fontWeight: 800 }}>
-                P2: {p2Score}/{SPLIT_TARGET_SCORE}
+                {names.p2}: {p2Score}/{SPLIT_TARGET_SCORE}
               </span>
             </div>
             <div className="oak-frame" style={{ padding: 5 }}>
@@ -590,7 +613,7 @@ export default function HizliGozGame({
                 {p1Locked ? '❄️ Kilitli...' : round.task.prompt}
               </span>
               <span className="font-mono" style={{ color: '#E11D48', fontWeight: 800 }}>
-                P1: {p1Score}/{SPLIT_TARGET_SCORE}
+                {names.p1}: {p1Score}/{SPLIT_TARGET_SCORE}
               </span>
             </div>
             <div className="oak-frame" style={{ padding: 5 }}>

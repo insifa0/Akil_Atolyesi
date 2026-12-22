@@ -3,6 +3,7 @@ import { ArrowRight, Bell, RotateCw, RotateCcw } from 'lucide-react'
 import { GameFrame } from '../../components/GameFrame'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
 import {
   CREATURE_COLOR_HEX,
@@ -261,6 +262,11 @@ export default function LaboratuvarIziGame({
     [isDaily, dailySeed],
   )
 
+  const names = getPlayerNames(settings, false, {
+    p1: 'Alt Oyuncu (P1)',
+    p2: 'Üst Oyuncu (P2)',
+  })
+
   // Step-by-step trace animation after player answers
   useEffect(() => {
     if (!isReviewing || paused) return
@@ -324,13 +330,13 @@ export default function LaboratuvarIziGame({
     if (isCorrect) {
       sfx.correct()
       setToast({
-        text: `${claimer === 'p1' ? 'Alt Oyuncu (P1)' : 'Üst Oyuncu (P2)'} doğru yakaladı! (+1)`,
+        text: `${claimer === 'p1' ? names.p1 : names.p2} doğru yakaladı! (+1)`,
         kind: 'success',
       })
     } else {
       sfx.invalid()
       setToast({
-        text: `${claimer === 'p1' ? 'P1' : 'P2'} yanıldı — puan rakibe gitti! İz oynatılıyor...`,
+        text: `${claimer === 'p1' ? names.p1 : names.p2} yanıldı — puan rakibe gitti! İz oynatılıyor...`,
         kind: 'error',
       })
     }
@@ -341,8 +347,8 @@ export default function LaboratuvarIziGame({
         recordedRef.current = true
         const winner = nextP1 > nextP2 ? 'p1' : 'p2'
         const payload: GameResultPayload = {
-          title: winner === 'p1' ? 'Alt Oyuncu (P1) Kazandı!' : 'Üst Oyuncu (P2) Kazandı!',
-          subtitle: `Skor: P1 ${nextP1} — P2 ${nextP2}`,
+          title: winner === 'p1' ? `${names.p1} Kazandı!` : `${names.p2} Kazandı!`,
+          subtitle: `Skor: ${names.p1} ${nextP1} — ${names.p2} ${nextP2}`,
           winner,
           score: Math.max(nextP1, nextP2),
         }
@@ -465,7 +471,7 @@ export default function LaboratuvarIziGame({
               borderRadius: 999,
             }}
           >
-            P1: {p1Score} • P2: {p2Score}
+            {names.p1}: {p1Score} • {names.p2}: {p2Score}
           </div>
         )}
       </div>
@@ -481,11 +487,11 @@ export default function LaboratuvarIziGame({
             onClick={() => {
               sfx.turn()
               setClaimedBy('p2')
-              setToast({ text: 'Üst Oyuncu (P2) sırayı kaptı — doğru canlıya dokun!', kind: 'info' })
+              setToast({ text: `${names.p2} sırayı kaptı — doğru canlıya dokun!`, kind: 'info' })
             }}
           >
             <Bell size={17} />
-            {claimedBy === 'p2' ? 'P2 SEÇİM YAPIYOR...' : `ÜST OYUNCU (P2: ${p2Score}) — BULDUM!`}
+            {claimedBy === 'p2' ? `${names.p2.toUpperCase()} SEÇİM YAPIYOR...` : `${names.p2.toUpperCase()} (${p2Score}) — BULDUM!`}
           </button>
         </div>
       )}
@@ -642,11 +648,11 @@ export default function LaboratuvarIziGame({
           onClick={() => {
             sfx.turn()
             setClaimedBy('p1')
-            setToast({ text: 'Alt Oyuncu (P1) sırayı kaptı — doğru canlıya dokun!', kind: 'info' })
+            setToast({ text: `${names.p1} sırayı kaptı — doğru canlıya dokun!`, kind: 'info' })
           }}
         >
           <Bell size={17} />
-          {claimedBy === 'p1' ? 'P1 SEÇİM YAPIYOR...' : `ALT OYUNCU (P1: ${p1Score}) — BULDUM!`}
+          {claimedBy === 'p1' ? `${names.p1.toUpperCase()} SEÇİM YAPIYOR...` : `${names.p1.toUpperCase()} (${p1Score}) — BULDUM!`}
         </button>
       )}
 

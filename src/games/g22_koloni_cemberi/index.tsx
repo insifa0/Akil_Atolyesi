@@ -4,6 +4,7 @@ import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import {
   axialToPixelPointy,
   hexKey,
@@ -187,6 +188,12 @@ export default function KoloniCemberiGame({
     })
   }, [])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: TEAM_COLORS[0].name,
+    p2: TEAM_COLORS[1].name,
+    bot: 'Bot',
+  })
+
   const finishGame = useCallback(
     (next: HiveState) => {
       if (next.winner === null || recordedRef.current) return
@@ -200,12 +207,12 @@ export default function KoloniCemberiGame({
             ? 'Zafer! Rakip Kraliçe Kuşatıldı'
             : 'Bot Kraliçeni Kuşattı'
           : p1Won
-            ? 'Fildişi Kazandı!'
-            : 'Mercan Kazandı!'
+            ? `${names.p1} Kazandı!`
+            : `${names.p2} Kazandı!`
       const payload: GameResultPayload = {
         title,
         subtitle: `Koloni mücadelesi ${next.moveCount} hamlede sonuçlandı.`,
-        winner: isDraw ? 'draw' : p1Won ? 'p1' : 'p2',
+        winner: isDraw ? 'draw' : p1Won ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
         score: isDraw ? 300 : p1Won ? Math.max(200, 1000 - next.moveCount * 12) : 100,
       }
       if (p1Won || mode === 'pvp') sfx.win()
@@ -213,7 +220,7 @@ export default function KoloniCemberiGame({
       setResult(payload)
       recordResult(payload)
     },
-    [mode, recordResult],
+    [mode, names.p1, names.p2, recordResult],
   )
 
   const mustPlaceQueen = isQueenMustBePlaced(state, state.currentPlayer)
@@ -425,8 +432,8 @@ export default function KoloniCemberiGame({
   const viewBox = `${(cam.cx - vw / 2).toFixed(1)} ${(cam.cy - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`
 
   const panStep = 55 / cam.zoom
-  const team1 = TEAM_COLORS[0]
-  const team2 = TEAM_COLORS[1]
+  const team1 = { ...TEAM_COLORS[0], name: names.p1 }
+  const team2 = { ...TEAM_COLORS[1], name: names.p2 }
   const activeReserve = state.reserves[state.currentPlayer]
   const inspectedStack = inspectHex ? state.board[inspectHex] : undefined
 

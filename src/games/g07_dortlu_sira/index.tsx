@@ -10,6 +10,7 @@ import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { Tabletop3DView, isWebGLAvailable } from '../../components/Tabletop3DView'
 import type { Tabletop3DContext } from '../../components/Tabletop3DView'
 import { SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import {
   COLS,
   ROWS,
@@ -600,6 +601,12 @@ export default function DortluSiraGame({
     }
   }, [state, history, mode, meta.id])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Fildişi',
+    p2: 'Mercan',
+    bot: 'Bot',
+  })
+
   // Record game result once
   useEffect(() => {
     if (state.winner === null) {
@@ -620,7 +627,7 @@ export default function DortluSiraGame({
     } else if (state.winner === 1) {
       sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Kazandın!' : 'Fildişi Kazandı!',
+        title: mode === 'bot' ? 'Kazandın!' : `${names.p1} Kazandı!`,
         subtitle: 'Dört disk kesintisiz hizalandı.',
         winner: 'p1',
       }
@@ -628,12 +635,12 @@ export default function DortluSiraGame({
       if (mode === 'bot') sfx.lose()
       else sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Bot Kazandı' : 'Mercan Kazandı!',
+        title: mode === 'bot' ? 'Bot Kazandı' : `${names.p2} Kazandı!`,
         subtitle:
           mode === 'bot'
             ? 'Bot dörtlü sırayı tamamladı.'
-            : 'Mercan takım dörtlü sırayı tamamladı.',
-        winner: 'p2',
+            : `${names.p2} dörtlü sırayı tamamladı.`,
+        winner: mode === 'bot' ? 'lose' : 'p2',
       }
     }
 
@@ -700,8 +707,8 @@ export default function DortluSiraGame({
   }
 
   const winSet = useMemo(() => new Set(state.winningCells), [state.winningCells])
-  const p1Name = mode === 'bot' ? 'Sen (Fildişi)' : 'Fildişi'
-  const p2Name = mode === 'bot' ? 'Bot (Mercan)' : 'Mercan'
+  const p1Name = mode === 'bot' && !(settings.teacherMode && settings.teacherP1Name.trim()) ? 'Sen (Fildişi)' : names.p1
+  const p2Name = mode === 'bot' ? 'Bot (Mercan)' : names.p2
 
   const hoverDropRow =
     hoverCol !== null && !isBotTurn && state.winner === null

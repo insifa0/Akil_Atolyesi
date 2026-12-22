@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { GameFrame } from '../../components/GameFrame'
 import { sfx } from '../../core/audio'
-import { ConfettiOverlay, SparkleBurst } from '../../core/fx'
+import { SparkleBurst } from '../../core/fx'
+import { useSafeTimeout } from '../../core/useSafeTimeout'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
 import arkaplanImg from './assets/arkaplan.webp'
 import basketbolTopuImg from './assets/basketbol-topu.webp'
@@ -77,8 +78,8 @@ export default function Game_g38_carpisan_sayilar({
   const [sparkle, setSparkle] = useState<{ x: number; y: number; color: string } | null>(null)
   const [p1Girl, setP1Girl] = useState(false)
   const [p2Girl, setP2Girl] = useState(false)
-  const recordedRef = useRef(false)
   const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
+  const { schedule, clearAll } = useSafeTimeout()
 
   const p1Label = settings.teacherMode
     ? settings.teacherP1Name.trim() || 'Basketbol'
@@ -100,8 +101,7 @@ export default function Game_g38_carpisan_sayilar({
   )
 
   const finishGame = (finalState: CarpisanState) => {
-    if (recordedRef.current || !finalState.winner) return
-    recordedRef.current = true
+    if (!finalState.winner) return
     const winnerMap =
       finalState.winner === 'draw' ? 'draw' : finalState.winner === 'basket' ? 'p1' : 'p2'
     const payload: GameResultPayload = {
@@ -111,7 +111,10 @@ export default function Game_g38_carpisan_sayilar({
           : finalState.winner === 'basket'
             ? `🏀 ${p1Label} Kazandı!`
             : `⚽ ${p2Label} Kazandı!`,
-      subtitle: `${finalState.moveCount} hamlede 4'lü sıra tamamlandı.`,
+      subtitle:
+        finalState.winner === 'draw'
+          ? 'Geçerli hamle kalmadı, oyun berabere bitti.'
+          : `${finalState.moveCount} hamlede 4'lü sıra tamamlandı.`,
       winner: winnerMap,
       score: finalState.moveCount,
     }
@@ -126,18 +129,20 @@ export default function Game_g38_carpisan_sayilar({
 
   const handleRestart = () => {
     sfx.tap()
+    clearAll()
     setState(createInitialState())
     setHistory([])
     setToast(null)
     setResult(null)
     setSparkle(null)
-    recordedRef.current = false
     resetRecord()
   }
 
   const handleUndo = () => {
-    if (history.length === 0 || result) return
+    if (history.length === 0 || result || state.winner) return
     sfx.tap()
+    clearAll()
+    setSparkle(null)
     const prev = history[history.length - 1]
     setHistory((h) => h.slice(0, -1))
     setState(prev)
@@ -210,11 +215,11 @@ export default function Game_g38_carpisan_sayilar({
     setState(next)
     setToast(null)
     setSparkle({
-      x: ((PAD + (col + 0.5) * CELL) / SVG_SIZE) * 100,
-      y: ((PAD + (row + 0.5) * CELL) / SVG_SIZE) * 100,
+      x: PAD + (col + 0.5) * CELL,
+      y: PAD + (row + 0.5) * CELL,
       color: state.turn === 'basket' ? '#FF7A1A' : '#29B6F6',
     })
-    window.setTimeout(() => setSparkle(null), 460)
+    schedule(() => setSparkle(null), 460)
 
     if (next.winner) {
       finishGame(next)
@@ -258,7 +263,7 @@ export default function Game_g38_carpisan_sayilar({
       meta={meta}
       settings={settings}
       subtitle={`10×10 Çarpım • 4'lü Sıra • Hamle ${state.moveCount}`}
-      canUndo={history.length > 0 && !result}
+      canUndo={history.length > 0 && !result && !state.winner}
       onUndo={handleUndo}
       onRestart={handleRestart}
       onBack={onBack}
@@ -267,7 +272,6 @@ export default function Game_g38_carpisan_sayilar({
       result={result}
       onDismissResult={() => setResult(null)}
     >
-      <ConfettiOverlay active={Boolean(result && result.winner !== 'draw' && !settings.reducedMotion)} />
 
       {/* Score Cards with Character Portraits */}
       <div className="score-row" style={{ gap: 8 }}>
@@ -490,9 +494,6 @@ export default function Game_g38_carpisan_sayilar({
             background: 'linear-gradient(180deg, #E8C996 0%, #C79658 100%)',
           }}
         >
-          {sparkle && (
-            <SparkleBurst x={sparkle.x} y={sparkle.y} color={sparkle.color} />
-          )}
           <svg
             viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
             width="100%"
@@ -601,6 +602,10 @@ export default function Game_g38_carpisan_sayilar({
                 strokeLinecap="round"
                 opacity={0.85}
               />
+            )}
+
+            {sparkle && (
+              <SparkleBurst x={sparkle.x} y={sparkle.y} color={sparkle.color} />
             )}
           </svg>
         </div>

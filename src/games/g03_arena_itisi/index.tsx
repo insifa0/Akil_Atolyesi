@@ -3,6 +3,7 @@ import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import {
   HEX_DIRS,
   axialToPixelPointy,
@@ -131,6 +132,12 @@ export default function ArenaItisiGame({
     }
   }, [])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: TEAM_COLORS[0].name,
+    p2: TEAM_COLORS[1].name,
+    bot: 'Bot',
+  })
+
   const finishGame = useCallback(
     (next: ArenaState) => {
       if (next.winner === null || recordedRef.current) return
@@ -146,12 +153,12 @@ export default function ArenaItisiGame({
             ? 'Zafer! Arenanın Hakimi Sensin'
             : 'Bot Kazandı'
           : p1Won
-            ? 'Fildişi Kazandı!'
-            : 'Mercan Kazandı!'
+            ? `${names.p1} Kazandı!`
+            : `${names.p2} Kazandı!`
       const payload: GameResultPayload = {
         title,
         subtitle: `${reasonText} (Düşen: ${next.ejected[1]}–${next.ejected[2]} • Puan: ${next.arenaPoints[1]}–${next.arenaPoints[2]})`,
-        winner: p1Won ? 'p1' : 'p2',
+        winner: p1Won ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
         score: next.ejected[1] * 120 + next.arenaPoints[1] * 35,
       }
       if (p1Won || mode === 'pvp') sfx.win()
@@ -159,7 +166,7 @@ export default function ArenaItisiGame({
       setResult(payload)
       recordResult(payload)
     },
-    [mode, recordResult],
+    [mode, names.p1, names.p2, recordResult],
   )
 
   const selectionForce = useMemo(
@@ -336,8 +343,8 @@ export default function ArenaItisiGame({
     resetRecord()
   }
 
-  const team1 = TEAM_COLORS[0]
-  const team2 = TEAM_COLORS[1]
+  const team1 = { ...TEAM_COLORS[0], name: names.p1 }
+  const team2 = { ...TEAM_COLORS[1], name: names.p2 }
 
   return (
     <GameFrame

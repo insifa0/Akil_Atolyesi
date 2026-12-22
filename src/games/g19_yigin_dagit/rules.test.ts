@@ -110,4 +110,51 @@ describe('Yığın Dağıt (g19_yigin_dagit / Qawale) rules', () => {
       }
     }
   })
+
+  it('declares a draw when a single move completes 4-in-a-row for both players simultaneously', () => {
+    const custom: QawaleState = {
+      board: [
+        [['p1'], ['p1'], ['p1'], []],
+        [['p2'], ['p2'], ['p2'], []],
+        [[], [], [], ['p2']],
+        [[], [], [], []],
+      ],
+      turn: 'p1',
+      reserves: { p1: 5, p2: 5 },
+      winner: null,
+      winLine: null,
+      lastMove: null,
+      moveCount: 0,
+    }
+    const next = applyMove(custom, { r: 2, c: 3 }, [
+      { r: 1, c: 3 },
+      { r: 0, c: 3 },
+    ])
+    expect(getTopPebble(next.board, 1, 3)).toBe('p2')
+    expect(getTopPebble(next.board, 0, 3)).toBe('p1')
+    expect(next.winner).toBe('draw')
+    expect(next.winLine).toHaveLength(8)
+  })
+
+  it('finds winning drop on tall stack even in later DFS directions', () => {
+    const custom: QawaleState = {
+      board: [
+        [[], [], [], []],
+        [[], ['p1', 'p2', 'p1', 'p2'], [], []],
+        [[], ['p1'], ['p1'], ['p1']],
+        [[], [], [], []],
+      ],
+      turn: 'p1',
+      reserves: { p1: 5, p2: 5 },
+      winner: null,
+      winLine: null,
+      lastMove: null,
+      moveCount: 4,
+    }
+    const move = chooseBotMove(custom, 'zor')
+    expect(move).not.toBeNull()
+    if (move) {
+      expect(isValidMove(custom, move.origin, move.path)).toBe(true)
+    }
+  })
 })

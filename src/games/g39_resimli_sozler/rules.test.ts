@@ -126,4 +126,29 @@ describe('g39_resimli_sozler', () => {
     const anlam = createInitialState('anlam', 'karisik', 5).deck
     expect(anlam).toHaveLength(RESIMLI_SOZLER_DATA.length)
   })
+
+  it('reveals answer without awarding points when awardPoints is false', () => {
+    const s0 = createInitialState('gorsel', 'karisik', 21)
+    const revealed = revealAnswer(s0, false)
+    expect(revealed.questionStatus).toBe('skipped')
+    expect(revealed.totalScore).toBe(0)
+    expect(revealed.solvedCount).toBe(0)
+  })
+
+  it('marks question lost if letter hint consumes the last bulb without solving', () => {
+    let state = createInitialState('anlam', 'atasozu', 33)
+    const item = getCurrentItem(state)
+    const present = new Set(item.text.toLocaleUpperCase('tr-TR'))
+    const absent = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'.split('').filter((ch) => !present.has(ch))
+    for (const ch of absent.slice(0, MAX_BULBS - 1)) {
+      state = pickLetter(state, ch)
+    }
+    expect(state.bulbsLeft).toBe(1)
+    expect(state.questionStatus).toBe('playing')
+    const afterHint = useLetterHint(state)
+    if (afterHint.questionStatus !== 'won') {
+      expect(afterHint.bulbsLeft).toBe(0)
+      expect(afterHint.questionStatus).toBe('lost')
+    }
+  })
 })

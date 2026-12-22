@@ -102,4 +102,49 @@ describe('g24_satranc (Satranç — Full FIDE Rules)', () => {
       expect(next.winner).toBe('w')
     }
   })
+
+  it('detects threefold repetition draw', () => {
+    let s = stateFromFen('4k3/8/8/8/8/8/8/R3K2R w - - 0 1')
+    const wOut = { from: algebraicToSq('h1'), to: algebraicToSq('g1') }
+    const bOut = { from: algebraicToSq('e8'), to: algebraicToSq('d8') }
+    const wBack = { from: algebraicToSq('g1'), to: algebraicToSq('h1') }
+    const bBack = { from: algebraicToSq('d8'), to: algebraicToSq('e8') }
+
+    // 1st return (count = 2)
+    s = applyMove(s, wOut)
+    s = applyMove(s, bOut)
+    s = applyMove(s, wBack)
+    s = applyMove(s, bBack)
+    expect(s.winner).toBeNull()
+
+    // 2nd return (count = 3 -> draw)
+    s = applyMove(s, wOut)
+    s = applyMove(s, bOut)
+    s = applyMove(s, wBack)
+    s = applyMove(s, bBack)
+    expect(s.status).toBe('draw_repetition')
+    expect(s.winner).toBe('draw')
+  })
+
+  it('zor bot evaluates check evasions accurately in quiescence search', () => {
+    // Back-rank mate in 1 via Qxe8#
+    const mateState = stateFromFen('4r1k1/5ppp/8/8/8/8/4QPPP/6K1 w - - 0 1')
+    const mateMove = chooseBotMove(mateState, 'zor')
+    expect(mateMove).not.toBeNull()
+    if (mateMove) {
+      const next = applyMove(mateState, mateMove)
+      expect(next.status).toBe('checkmate')
+      expect(next.winner).toBe('w')
+    }
+
+    // White king is in check from Black rook on e8; bot must respond with a legal move escaping check
+    const inCheck = stateFromFen('4r1k1/5ppp/8/8/8/8/3Q1PPP/4K3 w - - 0 1')
+    const saveMove = chooseBotMove(inCheck, 'zor')
+    expect(saveMove).not.toBeNull()
+    if (saveMove) {
+      const next = applyMove(inCheck, saveMove)
+      expect(next.winner).not.toBe('b')
+      expect(next.board[algebraicToSq('e2')]?.type === 'q' || next.board[algebraicToSq('e8')]?.type === 'q' || next.board[algebraicToSq('d1')]?.type === 'k' || next.board[algebraicToSq('f1')]?.type === 'k').toBe(true)
+    }
+  })
 })

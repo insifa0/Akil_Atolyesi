@@ -52,4 +52,11 @@ describe('g29_hafiza_boya — Hafıza Boya rules', () => {
     expect(empty.accuracyPct).toBe(0)
     expect(empty.points).toBe(0)
   })
+
+  it('cycles through distinct illustrations across a 4-round session', () => {
+    for (const seed of [1, 42, 999, 20261124]) {
+      const ids = Array.from({ length: 4 }, (_, i) => generateColoringRound(seed, i).illustration.id)
+      expect(new Set(ids).size).toBe(4)
+    }
+  })
 })

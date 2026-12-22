@@ -5,7 +5,7 @@ import type { ThreeEvent } from '@react-three/fiber'
 import { OrbitControls, RoundedBox, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { isWebGLAvailable } from '../../components/Tabletop3DView'
+import { isWebGLAvailable } from '../../core/webgl'
 import { PALETTE_3D, useTabletopTextures } from '../../components/stage3d'
 import {
   BOARD_SIZE,
@@ -776,6 +776,8 @@ export function PeynirKitchenScene({
     return validateWallPlacement(state, activePreviewWall, state.turn)
   }, [activePreviewWall, state])
 
+  const lastPointerTypeRef = useRef<string>('mouse')
+
   if (!webglOk) {
     return (
       <PeynirSvgFallback
@@ -801,7 +803,12 @@ export function PeynirKitchenScene({
     const candidate: Wall = { ...rawWall, orientation }
 
     const native = e.nativeEvent as MouseEvent & { pointerType?: string }
-    const isTouch = native.pointerType === 'touch'
+    const coarsePointer =
+      typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+    const isTouch =
+      native.pointerType === 'touch' ||
+      lastPointerTypeRef.current === 'touch' ||
+      (!native.pointerType && coarsePointer)
     if (isTouch || actionMode !== 'auto') {
       const check = validateWallPlacement(state, candidate, state.turn)
       if (!check.ok) {
@@ -826,7 +833,14 @@ export function PeynirKitchenScene({
   }
 
   return (
-    <div className="peynir-canvas-host" role="application" aria-label="Peynir Peşinde 3B oyun sahnesi">
+    <div
+      className="peynir-canvas-host"
+      role="application"
+      aria-label="Peynir Peşinde 3B oyun sahnesi"
+      onPointerDownCapture={(e) => {
+        lastPointerTypeRef.current = e.pointerType
+      }}
+    >
       <Canvas
         shadows="percentage"
         dpr={[1, 2]}

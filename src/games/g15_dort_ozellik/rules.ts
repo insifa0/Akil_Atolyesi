@@ -178,11 +178,25 @@ export function placePiece(state: QuartoState, cellIndex: number): QuartoState {
 }
 
 function canPieceWinImmediately(board: readonly (PieceId | null)[], piece: PieceId): boolean {
-  for (let i = 0; i < CELL_COUNT; i++) {
-    if (board[i] !== null) continue
-    const next = board.slice()
-    next[i] = piece
-    if (findQuartoWin(next) !== null) return true
+  for (const line of QUARTO_LINES) {
+    let emptyCount = 0
+    let andMask = 0b1111
+    let invAndMask = 0b1111
+    for (const idx of line) {
+      const p = board[idx]
+      if (p === null) {
+        emptyCount++
+        if (emptyCount > 1) break
+      } else {
+        andMask &= p
+        invAndMask &= ~p & 0b1111
+      }
+    }
+    if (emptyCount === 1) {
+      andMask &= piece
+      invAndMask &= ~piece & 0b1111
+      if ((andMask | invAndMask) !== 0) return true
+    }
   }
   return false
 }
@@ -258,6 +272,14 @@ export function chooseBotPlacement(state: QuartoState): number | null {
 export function chooseBotGivePiece(state: QuartoState): PieceId | null {
   if (state.winner !== null || state.phase !== 'give' || state.available.length === 0) return null
 
+  let placedCount = 0
+  for (let i = 0; i < CELL_COUNT; i++) {
+    if (state.board[i] !== null) placedCount++
+  }
+  if (placedCount < 2) {
+    return state.available[0]
+  }
+
   const safePieces = state.available.filter((p) => !canPieceWinImmediately(state.board, p))
   if (safePieces.length === 0) {
     return state.available[0]
@@ -266,26 +288,25 @@ export function chooseBotGivePiece(state: QuartoState): PieceId | null {
     return safePieces[0]
   }
 
-  // Among safe pieces, prefer one that keeps the board least forcing for opponent
+  // Minimize opponent's safe giveaway choices after their best placement (0 = forced win)
   let bestPiece = safePieces[0]
-  let bestScore = -Infinity
+  let bestMaxSafeForOpp = Infinity
 
   for (const piece of safePieces) {
     const remaining = state.available.filter((p) => p !== piece)
-    // Simulate worst-case opponent placement: how many safe replies remain for us?
-    let worstSafeForUs = Infinity
+    let maxSafeForOpp = 0
     for (let i = 0; i < CELL_COUNT; i++) {
       if (state.board[i] !== null) continue
       const next = state.board.slice()
       next[i] = piece
-      const safeAfter = countSafePieces(next, remaining)
-      if (safeAfter < worstSafeForUs) worstSafeForUs = safeAfter
-      if (worstSafeForUs === 0) break
+      const safeForOpp = countSafePieces(next, remaining)
+      if (safeForOpp > maxSafeForOpp) maxSafeForOpp = safeForOpp
+      if (maxSafeForOpp >= bestMaxSafeForOpp) break
     }
-    const score = worstSafeForUs * 10
-    if (score > bestScore) {
-      bestScore = score
+    if (maxSafeForOpp < bestMaxSafeForOpp) {
+      bestMaxSafeForOpp = maxSafeForOpp
       bestPiece = piece
+      if (bestMaxSafeForOpp === 0) return bestPiece
     }
   }
 

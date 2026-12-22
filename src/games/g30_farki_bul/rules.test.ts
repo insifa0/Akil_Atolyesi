@@ -57,4 +57,11 @@ describe('g30_farki_bul — Farkı Bul rules', () => {
     const near = checkSpotTap(68, 50, [a, b], new Set())
     if (near.status === 'found') expect(near.diff.id).toBe('b')
   })
+
+  it('cycles through all scenes without repetition across consecutive scene indices', () => {
+    for (const seed of [1, 42, 20261124]) {
+      const ids = Array.from({ length: SCENES.length }, (_, i) => generateSpotPuzzle(seed, i).scene.id)
+      expect(new Set(ids).size).toBe(SCENES.length)
+    }
+  })
 })

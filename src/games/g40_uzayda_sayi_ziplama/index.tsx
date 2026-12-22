@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pause, Play, Rocket, Volume2 } from 'lucide-react'
 import { GameFrame } from '../../components/GameFrame'
 import { sfx, unlockAudio } from '../../core/audio'
-import { ConfettiOverlay } from '../../core/fx'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { useSafeTimeout } from '../../core/useSafeTimeout'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
 import {
   AUTO_SPEED_MS,
@@ -169,9 +170,15 @@ export default function Game_g40_uzayda_sayi_ziplama({
     null,
   )
 
-  const recordedRef = useRef(false)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
+  const { schedule, clearAll } = useSafeTimeout()
+  const stateRef = useRef(state)
   const lastSpokenHoverRef = useRef<number | null>(null)
   const startTimeRef = useRef<number>(Date.now())
+
+  useEffect(() => {
+    stateRef.current = state
+  }, [state])
 
   const stars = useMemo(
     () => (state.mode === 'ones' ? buildOnesLayout() : buildTensLayout()),
@@ -223,41 +230,38 @@ export default function Game_g40_uzayda_sayi_ziplama({
   const finishGame = useCallback(
     (finalState: SpaceJumpState) => {
       setAutoPlaying(false)
-      if (!recordedRef.current) {
-        recordedRef.current = true
-        const elapsedSec = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000))
-        const payload: GameResultPayload = {
-          title: '100’e Ulaştın! 🚀',
-          subtitle:
-            finalState.mode === 'tens'
-              ? 'Onar onar saymayı başarıyla tamamladın!'
-              : '1’den 100’e kadar tüm yıldızlara zıpladın!',
-          winner: 'win',
-          score: finalState.mode === 'tens' ? 100 : 100,
-          timeSec: elapsedSec,
-        }
-        setResult(payload)
-        onRecordResult(payload)
+      const elapsedSec = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000))
+      const payload: GameResultPayload = {
+        title: '100’e Ulaştın! 🚀',
+        subtitle:
+          finalState.mode === 'tens'
+            ? 'Onar onar saymayı başarıyla tamamladın!'
+            : '1’den 100’e kadar tüm yıldızlara zıpladın!',
+        winner: 'win',
+        score: 100,
+        timeSec: elapsedSec,
       }
+      setResult(payload)
+      recordResult(payload)
     },
-    [onRecordResult],
+    [recordResult],
   )
 
   const handleAdvance = useCallback(() => {
+    const prev = stateRef.current
+    const next = advanceStep(prev)
+    if (next === prev) return
+    stateRef.current = next
     setToast(null)
-    setState((prev) => {
-      const next = advanceStep(prev)
-      if (next === prev) return prev
-      const landed = getCurrentNumber(next)
-      if (landed !== null) {
-        triggerStepFeedback(landed, next.completed)
-      }
-      if (next.completed) {
-        setTimeout(() => finishGame(next), 320)
-      }
-      return next
-    })
-  }, [finishGame, triggerStepFeedback])
+    setState(next)
+    const landed = getCurrentNumber(next)
+    if (landed !== null) {
+      triggerStepFeedback(landed, next.completed)
+    }
+    if (next.completed) {
+      schedule(() => finishGame(next), 320)
+    }
+  }, [finishGame, triggerStepFeedback, schedule])
 
   useEffect(() => {
     if (!autoPlaying || state.completed) return
@@ -269,30 +273,38 @@ export default function Game_g40_uzayda_sayi_ziplama({
 
   const handleModeChange = (mode: CountingMode) => {
     if (mode === state.mode) return
+    clearAll()
     setAutoPlaying(false)
     stopSpeech()
-    recordedRef.current = false
+    resetRecord()
     startTimeRef.current = Date.now()
     setResult(null)
     setToast(null)
-    setState(createInitialState(mode))
+    const initial = createInitialState(mode)
+    stateRef.current = initial
+    setState(initial)
   }
 
   const handleRestart = () => {
+    clearAll()
     setAutoPlaying(false)
     stopSpeech()
-    recordedRef.current = false
+    resetRecord()
     startTimeRef.current = Date.now()
     setResult(null)
     setToast(null)
-    setState(createInitialState(state.mode))
+    const initial = createInitialState(state.mode)
+    stateRef.current = initial
+    setState(initial)
   }
 
   const handleUndo = () => {
+    clearAll()
     setAutoPlaying(false)
     setResult(null)
-    recordedRef.current = false
-    setState((prev) => stepBack(prev))
+    const prev = stepBack(stateRef.current)
+    stateRef.current = prev
+    setState(prev)
   }
 
   const handleStarHover = (num: number) => {
@@ -357,7 +369,6 @@ export default function Game_g40_uzayda_sayi_ziplama({
       result={result}
       onDismissResult={() => setResult(null)}
     >
-      <ConfettiOverlay active={Boolean(result && !settings.reducedMotion)} />
 
       {/* Left Controls Pane */}
       <div className="space-controls">
@@ -704,8 +715,10 @@ export default function Game_g40_uzayda_sayi_ziplama({
             <g
               className="space-astronaut-mover"
               data-reduced={settings.reducedMotion}
-              transform={`translate(${astronautPos.x.toFixed(1)}, ${astronautPos.y.toFixed(1)})`}
-              style={{ pointerEvents: 'none' }}
+              style={{
+                transform: `translate(${astronautPos.x.toFixed(1)}px, ${astronautPos.y.toFixed(1)}px)`,
+                pointerEvents: 'none',
+              }}
             >
               <AstronautAvatar
                 type={astronaut}

@@ -5,6 +5,8 @@ import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { findUndoIndex } from '../../core/undo'
+import { getPlayerNames } from '../../core/playerNames'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
 import {
   BOARD_SIZE,
@@ -205,6 +207,12 @@ export default function BesKartGame({
     }
   }, [state, history, mode, difficulty, meta.id])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: '1. Oyuncu',
+    p2: '2. Oyuncu',
+    bot: 'Bot',
+  })
+
   const resultPayload = useMemo<GameResultPayload | null>(() => {
     if (state.winner === null) return null
     const isP1 = state.winner === 1
@@ -219,12 +227,12 @@ export default function BesKartGame({
             ? 'Zafer! Dojo Ustası Sensin'
             : 'Bot Düelloyu Kazandı'
           : isP1
-            ? '1. Oyuncu (Fildişi) Kazandı!'
-            : '2. Oyuncu (Mercan) Kazandı!',
+            ? `${names.p1} Kazandı!`
+            : `${names.p2} Kazandı!`,
       subtitle: `${reasonText} (${state.moveCount} hamle)`,
-      winner: isP1 ? 'p1' : 'p2',
+      winner: isP1 ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
     }
-  }, [state.winner, state.winReason, state.moveCount, mode])
+  }, [state.winner, state.winReason, state.moveCount, mode, names.p1, names.p2])
 
   useEffect(() => {
     if (resultPayload && !recordedRef.current) {
@@ -315,9 +323,8 @@ export default function BesKartGame({
   }
 
   const handleUndo = () => {
-    if (history.length === 0) return
-    const stepsBack = mode === 'bot' && state.turn === 1 && history.length >= 2 ? 2 : 1
-    const idx = Math.max(0, history.length - stepsBack)
+    const idx = findUndoIndex(history, mode === 'bot', (s) => s.turn === 1)
+    if (idx < 0) return
     setState(history[idx])
     setHistory((h) => h.slice(0, idx))
     setSelectedPiece(null)
@@ -408,7 +415,7 @@ export default function BesKartGame({
             key={`p2-${cardId}`}
             cardId={cardId}
             perspective={2}
-            badge={mode === 'bot' ? 'Bot (180°)' : '2. Oyuncu'}
+            badge={mode === 'bot' ? 'Bot (180°)' : names.p2}
             selected={state.turn === 2 && !isBotTurn && activeCardId === cardId}
             disabled={state.turn !== 2 || isBotTurn || state.winner !== null}
             onClick={() => {
@@ -621,7 +628,7 @@ export default function BesKartGame({
             key={`p1-${cardId}`}
             cardId={cardId}
             perspective={1}
-            badge={mode === 'bot' ? 'Senin Kartın' : '1. Oyuncu'}
+            badge={mode === 'bot' ? 'Senin Kartın' : names.p1}
             selected={state.turn === 1 && !isBotTurn && activeCardId === cardId}
             disabled={state.turn !== 1 || isBotTurn || state.winner !== null}
             onClick={() => {
@@ -650,8 +657,8 @@ export default function BesKartGame({
             />
             {state.winner
               ? state.winner === 1
-                ? '1. Oyuncu kazandı!'
-                : '2. Oyuncu kazandı!'
+                ? `${names.p1} kazandı!`
+                : `${names.p2} kazandı!`
               : isBotTurn
                 ? 'Bot kart seçiyor...'
                 : isPassOnly

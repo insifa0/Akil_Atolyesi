@@ -8,6 +8,7 @@ import type { Tabletop3DContext } from '../../components/Tabletop3DView'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { scheduleBotMove } from '../../core/geometry'
+import { getPlayerNames } from '../../core/playerNames'
 import { TEAM_COLORS } from '../../core/types'
 import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from '../../core/types'
 import {
@@ -720,21 +721,27 @@ export default function PiramitKuleGame({
     }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
   }, [isBotTurn, state, difficulty, commitAction, settings.reducedMotion, settings.teacherMode])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Fildişi',
+    p2: 'Mercan',
+    bot: 'Bot',
+  })
+
   useEffect(() => {
     if (state.winner && !recordedRef.current) {
       recordedRef.current = true
       const payload: GameResultPayload =
         state.winner === 'p1'
           ? {
-              title: mode === 'bot' ? 'Kazandın!' : 'Fildişi Kazandı!',
-              subtitle: `Kalan rezervler: Fildişi ${state.reserves.p1} – ${mode === 'bot' ? 'Bot' : 'Mercan'} ${state.reserves.p2}`,
+              title: mode === 'bot' ? 'Kazandın!' : `${names.p1} Kazandı!`,
+              subtitle: `Kalan rezervler: ${names.p1} ${state.reserves.p1} – ${mode === 'bot' ? 'Bot' : names.p2} ${state.reserves.p2}`,
               winner: 'p1',
               score: state.reserves.p1 + 10,
             }
           : {
-              title: mode === 'bot' ? 'Bot Kazandı' : 'Mercan Kazandı!',
-              subtitle: `Kalan rezervler: Fildişi ${state.reserves.p1} – ${mode === 'bot' ? 'Bot' : 'Mercan'} ${state.reserves.p2}`,
-              winner: 'p2',
+              title: mode === 'bot' ? 'Bot Kazandı' : `${names.p2} Kazandı!`,
+              subtitle: `Kalan rezervler: ${names.p1} ${state.reserves.p1} – ${mode === 'bot' ? 'Bot' : names.p2} ${state.reserves.p2}`,
+              winner: mode === 'bot' ? 'lose' : 'p2',
               score: state.reserves.p1,
             }
       if (state.winner === 'p1') sfx.win()
@@ -952,14 +959,14 @@ export default function PiramitKuleGame({
         <div className={`score-box ${state.turn === 'p1' && !state.winner ? 'active' : ''}`}>
           <span className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[0].hex }} />
-            Fildişi Rezerv
+            {names.p1} Rezerv
           </span>
           <span className="score-val">{state.reserves.p1}</span>
         </div>
         <div className={`score-box ${state.turn === 'p2' && !state.winner ? 'active' : ''}`}>
           <span className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[1].hex }} />
-            {mode === 'bot' ? 'Bot' : 'Mercan'} Rezerv
+            {mode === 'bot' ? 'Bot' : names.p2} Rezerv
           </span>
           <span className="score-val">{state.reserves.p2}</span>
         </div>
@@ -1254,8 +1261,8 @@ export default function PiramitKuleGame({
                   : elevateFrom
                     ? 'Üst yuva seç'
                     : state.turn === 'p1'
-                      ? 'Sıra: Fildişi'
-                      : 'Sıra: Mercan'}
+                      ? `Sıra: ${names.p1}`
+                      : `Sıra: ${names.p2}`}
           </span>
         </div>
 

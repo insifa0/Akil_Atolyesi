@@ -14,7 +14,7 @@ import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
-import { isWebGLAvailable } from '../../components/Tabletop3DView'
+import { isWebGLAvailable } from '../../core/webgl'
 import { DusenBilyeStage3D } from './Stage3D'
 import {
   BOARD_SIZE,
@@ -23,7 +23,7 @@ import {
   TOWER_DEFS,
   createInitialTowers,
   getDailyLevelIndex,
-  getHint,
+  getSmartHint,
   getWorldPassages,
   simulateMarble,
 } from './rules'
@@ -175,7 +175,7 @@ export default function DusenBilyeGame({
     const id = window.setTimeout(() => {
       if (animStep >= totalSteps) {
         setIsAnimating(false)
-        if (simResult.status === 'goal') {
+        if (simResult.status === 'goal' && inventory.length === 0) {
           sfx.win()
           const lastPt = simResult.path[simResult.path.length - 1]
           if (lastPt) {
@@ -201,6 +201,13 @@ export default function DusenBilyeGame({
           }
           setResult(payload)
           recordResult(payload)
+        } else if (simResult.status === 'goal') {
+          sfx.invalid()
+          triggerCallout('KULE EKSİK!', 'error')
+          setToast({
+            text: 'Bilye hedefe ulaştı ama envanterde kullanılmamış kule var! Tüm kuleleri yerleştirmelisin.',
+            kind: 'error',
+          })
         } else {
           sfx.invalid()
           setToast({ text: simResult.reason, kind: 'error' })
@@ -214,6 +221,7 @@ export default function DusenBilyeGame({
     return () => window.clearTimeout(id)
   }, [
     animStep,
+    inventory.length,
     isAnimating,
     level.id,
     level.inventory.length,
@@ -386,22 +394,33 @@ export default function DusenBilyeGame({
 
   const handleHint = useCallback(() => {
     if (isAnimating || result) return
-    const h = getHint(level, towers, inventory)
+    const h = getSmartHint(level, towers, inventory)
     if (!h) {
       sfx.invalid()
       setToast({ text: 'İpucu hesaplanamadı.', kind: 'error' })
       return
     }
     sfx.tap()
-    setHint(h)
-    const invIdx = inventory.indexOf(h.kind)
+    if (h.action === 'remove') {
+      setHint(null)
+      setSelectedInvIdx(null)
+      setSelectedBoardId(h.tower.id)
+      setToast({
+        text: `İpucu: (${h.tower.x + 1}, ${h.tower.y + 1}) karesindeki ${TOWER_DEFS[h.tower.kind].shortName} kulesi yanlış yerde veya yönde — kaldırıp tekrar dene!`,
+        kind: 'info',
+      })
+      return
+    }
+    const p = h.placement
+    setHint(p)
+    const invIdx = inventory.indexOf(p.kind)
     if (invIdx >= 0) {
       setSelectedInvIdx(invIdx)
       setSelectedBoardId(null)
-      setPendingRot(h.rot)
+      setPendingRot(p.rot)
     }
     setToast({
-      text: `İpucu: ${TOWER_DEFS[h.kind].shortName} kulesini (${h.x + 1}, ${h.y + 1}) karesine ${h.rot * 90}° yönünde koy.`,
+      text: `İpucu: ${TOWER_DEFS[p.kind].shortName} kulesini (${p.x + 1}, ${p.y + 1}) karesine ${p.rot * 90}° yönünde koy.`,
       kind: 'info',
     })
   }, [inventory, isAnimating, level, result, towers])

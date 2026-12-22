@@ -1,6 +1,6 @@
 # Akıl Atölyesi · Merak Adası
 
-40 strateji, dikkat & hız ve mantık oyununu içeren etkileşimli web uygulaması. Dizüstü bilgisayar (laptop) üzerinde öğretmen ve öğrencilerin birlikte oynaması için **Öğretmen Modu** ile mobil web deneyimini bir arada sunar.
+43 strateji, dikkat & hız ve mantık oyununu içeren etkileşimli web uygulaması. Dizüstü bilgisayar (laptop) üzerinde öğretmen ve öğrencilerin birlikte oynaması için **Öğretmen Modu** ile mobil web deneyimini bir arada sunar.
 
 ## Gereksinimler
 

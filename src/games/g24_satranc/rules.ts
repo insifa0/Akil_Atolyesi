@@ -32,6 +32,7 @@ export type GameStatus =
   | 'stalemate'
   | 'draw_insufficient'
   | 'draw_fifty'
+  | 'draw_repetition'
 
 export interface ChessState {
   board: (ChessPiece | null)[]
@@ -44,6 +45,7 @@ export interface ChessState {
   winner: Color | 'draw' | null
   lastMove: ChessMove | null
   captured: Record<Color, PieceType[]>
+  positionCounts?: Record<string, number>
 }
 
 export const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -109,6 +111,18 @@ export function sqToAlgebraic(sq: number): string {
   return `${String.fromCharCode(97 + c)}${8 - r}`
 }
 
+export function getPositionKey(
+  state: Pick<ChessState, 'board' | 'turn' | 'castling' | 'enPassant'>,
+): string {
+  let key = ''
+  for (let i = 0; i < 64; i++) {
+    const p = state.board[i]
+    key += p ? (p.color === 'w' ? p.type.toUpperCase() : p.type) : '.'
+  }
+  const c = state.castling
+  return `${key}|${state.turn}|${c.wK ? 'K' : ''}${c.wQ ? 'Q' : ''}${c.bK ? 'k' : ''}${c.bQ ? 'q' : ''}|${state.enPassant ?? '-'}`
+}
+
 export function stateFromFen(fen: string): ChessState {
   const parts = fen.trim().split(/\s+/)
   const board = Array<ChessPiece | null>(64).fill(null)
@@ -153,6 +167,7 @@ export function stateFromFen(fen: string): ChessState {
     lastMove: null,
     captured: { w: [], b: [] },
   }
+  base.positionCounts = { [getPositionKey(base)]: 1 }
   return computeStatus(base)
 }
 
@@ -491,6 +506,15 @@ function computeStatus(state: ChessState): ChessState {
     }
   }
 
+  const repKey = getPositionKey(state)
+  if ((state.positionCounts?.[repKey] ?? 0) >= 3) {
+    return {
+      ...state,
+      status: 'draw_repetition',
+      winner: 'draw',
+    }
+  }
+
   return {
     ...state,
     status: inCheck ? 'check' : 'playing',
@@ -560,7 +584,16 @@ export function applyMove(state: ChessState, move: ChessMove): ChessState {
       (m.promotion ?? null) === (move.promotion ?? null),
   )
   if (!matched) return state
-  return computeStatus(applyMoveFast(state, matched))
+  const movedPiece = state.board[matched.from]!
+  const next = applyMoveFast(state, matched)
+  const isIrreversible = movedPiece.type === 'p' || Boolean(matched.captured) || Boolean(matched.isEnPassant)
+  const baseCounts: Record<string, number> = isIrreversible
+    ? {}
+    : { ...(state.positionCounts ?? { [getPositionKey(state)]: 1 }) }
+  const nextKey = getPositionKey(next)
+  baseCounts[nextKey] = (baseCounts[nextKey] ?? 0) + 1
+  next.positionCounts = baseCounts
+  return computeStatus(next)
 }
 
 /** Standard Perft node counter for move-generator correctness verification */
@@ -686,6 +719,21 @@ function quiescence(
   beta: number,
   qDepth: number,
 ): number {
+  const inCheck = isKingInCheck(state.board, state.turn)
+  if (inCheck) {
+    const legal = getLegalMoves(state, state.turn)
+    if (legal.length === 0) return -50000 - qDepth
+    if (qDepth === 0) return evaluatePosition(state.board, state.turn)
+    const ordered = orderMoves(state.board, legal)
+    for (let i = 0; i < ordered.length; i++) {
+      const next = applyMoveFast(state, ordered[i])
+      const score = -quiescence(next, -beta, -alpha, qDepth - 1)
+      if (score >= beta) return beta
+      if (score > alpha) alpha = score
+    }
+    return alpha
+  }
+
   const standPat = evaluatePosition(state.board, state.turn)
   if (standPat >= beta) return beta
   if (standPat > alpha) alpha = standPat
@@ -712,20 +760,26 @@ function negamax(
   beta: number,
   useQuiescence: boolean,
 ): number {
+  if (state.halfMoveClock >= 100 || isInsufficientMaterial(state.board)) {
+    return 0
+  }
+  if (depth === 0) {
+    if (useQuiescence) {
+      return quiescence(state, alpha, beta, 4)
+    }
+    const leafMoves = getLegalMoves(state, state.turn)
+    if (leafMoves.length === 0) {
+      return isKingInCheck(state.board, state.turn) ? -50000 : 0
+    }
+    return evaluatePosition(state.board, state.turn)
+  }
+
   const moves = getLegalMoves(state, state.turn)
   if (moves.length === 0) {
     if (isKingInCheck(state.board, state.turn)) {
       return -50000 - depth * 10
     }
     return 0
-  }
-  if (state.halfMoveClock >= 100 || isInsufficientMaterial(state.board)) {
-    return 0
-  }
-  if (depth === 0) {
-    return useQuiescence
-      ? quiescence(state, alpha, beta, 3)
-      : evaluatePosition(state.board, state.turn)
   }
 
   const ordered = orderMoves(state.board, moves)

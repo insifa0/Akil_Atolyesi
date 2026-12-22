@@ -204,6 +204,9 @@ function evaluateMoveForPlayer(
       return 1_000_000
     }
 
+    const bestBroken = Math.max(total + gapBefore, total + gapAfter)
+    const hasBrokenFour = bestBroken === 4 && (gapBefore > 0 || gapAfter > 0)
+
     if (total === 4) {
       if (openEnds === 2) {
         totalScore += 90_000
@@ -212,6 +215,9 @@ function evaluateMoveForPlayer(
         totalScore += 12_000
         fours++
       }
+    } else if (hasBrokenFour) {
+      totalScore += 6_500
+      fours++
     } else if (total === 3) {
       if (openEnds === 2) {
         totalScore += 8_500
@@ -219,6 +225,8 @@ function evaluateMoveForPlayer(
       } else if (openEnds === 1) {
         totalScore += 900
       }
+    } else if (bestBroken === 3 && openEnds === 2 && (gapBefore > 0 || gapAfter > 0)) {
+      totalScore += 1_800
     } else if (total === 2) {
       if (openEnds === 2) {
         totalScore += 650
@@ -227,15 +235,6 @@ function evaluateMoveForPlayer(
       }
     } else if (total === 1 && openEnds === 2) {
       totalScore += 25
-    }
-
-    // Broken four / three bonus (e.g. XX_X or X_XX)
-    const bestBroken = Math.max(total + gapBefore, total + gapAfter)
-    if (bestBroken === 4 && (gapBefore > 0 || gapAfter > 0)) {
-      totalScore += 6_500
-      fours++
-    } else if (bestBroken === 3 && openEnds === 2 && (gapBefore > 0 || gapAfter > 0)) {
-      totalScore += 1_800
     }
   }
 
@@ -311,7 +310,7 @@ export function chooseBotMove(state: GomokuState): number | null {
     // Prioritize blocking opponent's immediate win (defense >= 1_000_000) above non-winning attacks
     let combined: number
     if (defense >= 1_000_000) {
-      combined = 500_000 + attack * 0.1 + centerBonus
+      combined = 1_000_000 + attack * 0.1 + centerBonus
     } else {
       combined = attack * 1.08 + defense * 1.0 + centerBonus
     }

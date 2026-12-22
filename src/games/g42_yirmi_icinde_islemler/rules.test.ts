@@ -24,11 +24,39 @@ describe('g42_yirmi_icinde_islemler', () => {
     }
   })
 
-  it('provides bridge-through-ten hint for crossing 10', () => {
+  it('provides non-spoiler bridge-through-ten hint with accurate Turkish suffixes', () => {
     const addHint = getKankaBridgeHint({ op: '+', a: 8, b: 5, answer: 13 })
     expect(addHint).toContain('8 + 2 = 10')
+    expect(addHint).toContain('10 + 3 = ?')
+    expect(addHint).not.toContain('13')
+
+    const addHint6 = getKankaBridgeHint({ op: '+', a: 6, b: 6, answer: 12 })
+    expect(addHint6).toContain('6’nın kankası 4')
+    expect(addHint6).toContain('2’yi ekle')
+    expect(addHint6).not.toContain('12')
+
+    const addNonCross = getKankaBridgeHint({ op: '+', a: 4, b: 3, answer: 7 })
+    expect(addNonCross).not.toContain('7')
 
     const subHint = getKankaBridgeHint({ op: '-', a: 14, b: 6, answer: 8 })
+    expect(subHint).toContain('14’ten')
     expect(subHint).toContain('10’a in')
+    expect(subHint).toContain('10 - 2 = ?')
+    expect(subHint).not.toContain('= 8')
+
+    const subHint15 = getKankaBridgeHint({ op: '-', a: 15, b: 7, answer: 8 })
+    expect(subHint15).toContain('15’ten')
+    expect(subHint15).toContain('2’yi çıkar')
+  })
+
+  it('produces unique questions in each 10-question deck including mixed mode', () => {
+    for (const mode of ['add', 'sub', 'mixed'] as const) {
+      for (const seed of [1, 42, 777, 2026]) {
+        const deck = generateMath20Deck(mode, seed)
+        expect(deck).toHaveLength(MATH20_ROUND_COUNT)
+        const keys = new Set(deck.map((q) => `${q.op}:${q.a}:${q.b}`))
+        expect(keys.size).toBe(MATH20_ROUND_COUNT)
+      }
+    }
   })
 })

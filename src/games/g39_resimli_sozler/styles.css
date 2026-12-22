@@ -379,6 +379,18 @@
   color: #962220;
 }
 
+.rs-punct {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 8px;
+  font-weight: 900;
+  font-size: 1.25rem;
+  line-height: 1.1;
+  color: #5f4219;
+  user-select: none;
+}
+
 .rs-feedback {
   font-size: 0.8rem;
   font-weight: 700;

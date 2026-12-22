@@ -143,9 +143,7 @@ export function findWinLine(
   return null
 }
 
-export function applyMove(state: QawaleState, origin: Pos, path: readonly Pos[]): QawaleState {
-  if (!isValidMove(state, origin, path)) return state
-
+function applyMoveUnchecked(state: QawaleState, origin: Pos, path: readonly Pos[]): QawaleState {
   const player = state.turn
   const opp: Player = player === 'p1' ? 'p2' : 'p1'
 
@@ -170,7 +168,10 @@ export function applyMove(state: QawaleState, origin: Pos, path: readonly Pos[])
   let winner: Player | 'draw' | null = null
   let winLine: Pos[] | null = null
 
-  if (myWin) {
+  if (myWin && oppWin) {
+    winner = 'draw'
+    winLine = [...myWin, ...oppWin]
+  } else if (myWin) {
     winner = player
     winLine = myWin
   } else if (oppWin) {
@@ -192,6 +193,11 @@ export function applyMove(state: QawaleState, origin: Pos, path: readonly Pos[])
     lastMove: { origin, path: [...path], player },
     moveCount: state.moveCount + 1,
   }
+}
+
+export function applyMove(state: QawaleState, origin: Pos, path: readonly Pos[]): QawaleState {
+  if (!isValidMove(state, origin, path)) return state
+  return applyMoveUnchecked(state, origin, path)
 }
 
 function evaluateBoard(board: readonly (readonly (readonly Pebble[])[])[], perspective: Player): number {
@@ -232,25 +238,36 @@ function evaluateBoard(board: readonly (readonly (readonly Pebble[])[])[], persp
 }
 
 function generatePathsFrom(origin: Pos, length: number, maxPaths: number): Pos[][] {
+  if (length <= 0) return []
+  const firstSteps = getValidNextSteps(origin, [])
+  if (firstSteps.length === 0) return []
+
   const results: Pos[][] = []
-  const current: Pos[] = []
+  const perDirCap = Math.max(1, Math.ceil(maxPaths / firstSteps.length))
 
-  const dfs = () => {
-    if (results.length >= maxPaths) return
-    if (current.length === length) {
-      results.push([...current])
-      return
+  for (const first of firstSteps) {
+    if (results.length >= maxPaths) break
+    const current: Pos[] = [first]
+    let dirCount = 0
+
+    const dfs = () => {
+      if (results.length >= maxPaths || dirCount >= perDirCap) return
+      if (current.length === length) {
+        results.push([...current])
+        dirCount++
+        return
+      }
+      const nexts = getValidNextSteps(origin, current)
+      for (const n of nexts) {
+        current.push(n)
+        dfs()
+        current.pop()
+        if (results.length >= maxPaths || dirCount >= perDirCap) return
+      }
     }
-    const nexts = getValidNextSteps(origin, current)
-    for (const n of nexts) {
-      current.push(n)
-      dfs()
-      current.pop()
-      if (results.length >= maxPaths) return
-    }
+
+    dfs()
   }
-
-  dfs()
   return results
 }
 
@@ -267,13 +284,14 @@ export function chooseBotMove(state: QawaleState, difficulty: Difficulty): Qawal
     const stackLen = state.board[origin.r][origin.c].length + 1
     const paths = generatePathsFrom(origin, stackLen, maxPerOrigin)
     for (const path of paths) {
-      const next = applyMove(state, origin, path)
-      if (next === state) continue
+      const next = applyMoveUnchecked(state, origin, path)
 
       let score: number
       if (next.winner === perspective) {
         return { origin, path } // Instant win!
-      } else if (next.winner !== null && next.winner !== 'draw') {
+      } else if (next.winner === 'draw') {
+        score = 0
+      } else if (next.winner !== null) {
         score = -10000
       } else {
         score = evaluateBoard(next.board, perspective)
@@ -290,7 +308,7 @@ export function chooseBotMove(state: QawaleState, difficulty: Difficulty): Qawal
   if (difficulty === 'zor') {
     const topSlice = candidates.slice(0, Math.min(12, candidates.length))
     for (const c of topSlice) {
-      const afterMe = applyMove(state, c.move.origin, c.move.path)
+      const afterMe = applyMoveUnchecked(state, c.move.origin, c.move.path)
       if (afterMe.winner !== null || afterMe.reserves[afterMe.turn] <= 0) continue
       const oppOrigins = getNonEmptyCells(afterMe.board)
       let oppCanWin = false
@@ -298,7 +316,7 @@ export function chooseBotMove(state: QawaleState, difficulty: Difficulty): Qawal
         const oLen = afterMe.board[oo.r][oo.c].length + 1
         const oPaths = generatePathsFrom(oo, oLen, 28)
         for (const op of oPaths) {
-          const afterOpp = applyMove(afterMe, oo, op)
+          const afterOpp = applyMoveUnchecked(afterMe, oo, op)
           if (afterOpp.winner === afterMe.turn) {
             oppCanWin = true
             break

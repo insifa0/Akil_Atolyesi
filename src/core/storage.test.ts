@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { loadAllStats, recordGameResult } from './storage'
+import { DEFAULT_SETTINGS, loadAllStats, loadSettings, recordGameResult } from './storage'
 
 function installMemoryStorage() {
   const map = new Map<string, string>()
@@ -41,5 +41,57 @@ describe('storage stats', () => {
   it('returns empty stats for non-object JSON', () => {
     storage.setItem('akil_atolyesi_stats_v1', '42')
     expect(loadAllStats()).toEqual({})
+  })
+
+  it('validates corrupt settings fields against defaults', () => {
+    storage.setItem(
+      'akil_atolyesi_settings_v1',
+      JSON.stringify({
+        soundEnabled: 'nope',
+        musicTrack: 'disco',
+        teacherMode: true,
+        teacherP1Name: null,
+        teacherP2Name: 123,
+      }),
+    )
+    expect(loadSettings()).toEqual({
+      ...DEFAULT_SETTINGS,
+      teacherMode: true,
+    })
+
+    storage.setItem('akil_atolyesi_settings_v1', '[]')
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('ignores non-finite score/time/level and records pinned dailyDateKey', () => {
+    const first = recordGameResult(
+      'g25',
+      { title: 't', winner: 'win', score: 120, timeSec: 45, levelCompleted: 3 },
+      true,
+      '2026-12-21',
+    )
+    expect(first.g25).toMatchObject({
+      played: 1,
+      wins: 1,
+      bestScore: 120,
+      bestTimeSec: 45,
+      highestLevel: 3,
+      dailyCompletedDate: '2026-12-21',
+    })
+
+    const second = recordGameResult('g25', {
+      title: 't',
+      winner: 'win',
+      score: Number.NaN,
+      timeSec: Number.POSITIVE_INFINITY,
+      levelCompleted: Number.NaN,
+    })
+    expect(second.g25).toMatchObject({
+      played: 2,
+      wins: 2,
+      bestScore: 120,
+      bestTimeSec: 45,
+      highestLevel: 3,
+    })
   })
 })

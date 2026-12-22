@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Box, Grid2x2, Sparkles } from 'lucide-react'
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
-import { isWebGLAvailable } from '../../components/Tabletop3DView'
+import { isWebGLAvailable } from '../../core/webgl'
 import { MangalaStage25D } from './Stage25D'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { scheduleBotMove } from '../../core/geometry'
+import { getPlayerNames } from '../../core/playerNames'
 import { TEAM_COLORS } from '../../core/types'
 import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from '../../core/types'
 import {
@@ -104,6 +105,11 @@ export default function MangalaGame({
     () => (selectedPit !== null ? previewMove(state, selectedPit) : null),
     [state, selectedPit],
   )
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Fildişi',
+    p2: 'Mercan',
+    bot: 'Bot',
+  })
   const isBotTurn = mode === 'bot' && state.turn === 'p2' && state.winner === null
 
   const commitMove = useCallback(
@@ -133,7 +139,7 @@ export default function MangalaGame({
 
       if (next.lastMove?.extraTurn) {
         sfx.correct()
-        const who = next.lastMove.player === 'p1' ? 'Fildişi' : mode === 'bot' ? 'Bot' : 'Mercan'
+        const who = next.lastMove.player === 'p1' ? names.p1 : mode === 'bot' ? 'Bot' : names.p2
         setCallout({ id: seq, text: 'EK TUR! 🎯', tone: 'bonus' })
         setToast({ text: `${who} hazinede bitirdi — EK TUR!`, kind: 'success' })
       } else if (next.lastMove && next.lastMove.captured > 0) {
@@ -175,15 +181,15 @@ export default function MangalaGame({
             }
           : state.winner === 'p1'
             ? {
-                title: mode === 'bot' ? 'Kazandın!' : 'Fildişi Kazandı!',
+                title: mode === 'bot' ? 'Kazandın!' : `${names.p1} Kazandı!`,
                 subtitle: `Hazine: ${p1} – ${p2}`,
                 winner: 'p1',
                 score: p1,
               }
             : {
-                title: mode === 'bot' ? 'Bot Kazandı' : 'Mercan Kazandı!',
+                title: mode === 'bot' ? 'Bot Kazandı' : `${names.p2} Kazandı!`,
                 subtitle: `Hazine: ${p2} – ${p1}`,
-                winner: 'p2',
+                winner: mode === 'bot' ? 'lose' : 'p2',
                 score: p1,
               }
       if (state.winner === 'p1') sfx.win()
@@ -292,7 +298,7 @@ export default function MangalaGame({
     return pts
   }, [preview])
 
-  const p2Name = mode === 'bot' ? 'Bot (Üst)' : 'Mercan (Üst)'
+  const p2Name = mode === 'bot' ? 'Bot (Üst)' : `${names.p2} (Üst)`
 
   return (
     <GameFrame
@@ -431,7 +437,7 @@ export default function MangalaGame({
         <div className={`score-box ${state.turn === 'p1' && !state.winner ? 'active' : ''}`}>
           <span className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[0].hex }} />
-            Fildişi (Alt)
+            {names.p1} (Alt)
           </span>
           <span className="score-val">{state.pits[P1_STORE]}</span>
         </div>
@@ -839,8 +845,8 @@ export default function MangalaGame({
               : isBotTurn
                 ? 'Bot hamle hesaplıyor...'
                 : state.turn === 'p1'
-                  ? 'Sıra: Fildişi'
-                  : 'Sıra: Mercan'}
+                  ? `Sıra: ${names.p1}`
+                  : `Sıra: ${names.p2}`}
           </span>
           {state.extraTurn && !state.winner && (
             <span

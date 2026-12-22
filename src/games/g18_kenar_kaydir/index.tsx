@@ -5,6 +5,7 @@ import { sfx } from '../../core/audio'
 import { SparkleBurst } from '../../core/fx'
 import { scheduleBotMove } from '../../core/geometry'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
+import { getPlayerNames } from '../../core/playerNames'
 import { TEAM_COLORS } from '../../core/types'
 import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from '../../core/types'
 import {
@@ -111,6 +112,12 @@ export default function KenarKaydirGame({
     })
   }, [])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: TEAM_COLORS[0].name,
+    p2: TEAM_COLORS[1].name,
+    bot: 'Bot',
+  })
+
   const finishGame = useCallback(
     (next: QuixoState) => {
       if (next.winner === null || recordedRef.current) return
@@ -122,15 +129,15 @@ export default function KenarKaydirGame({
             ? 'Zafer! 5’li Hattı Kurdun'
             : 'Bot Kazandı'
           : p1Won
-            ? 'Fildişi (○) Kazandı!'
-            : 'Mercan (✕) Kazandı!'
+            ? `${names.p1} (○) Kazandı!`
+            : `${names.p2} (✕) Kazandı!`
       const subtitle = next.selfLoss
         ? 'Kaydırma hamlesi rakibin 5’li hattını tamamladı — Quixo kuralı gereği rakip kazandı!'
         : `5’li sıra ${next.moveCount} hamlede tamamlandı!`
       const payload: GameResultPayload = {
         title,
         subtitle,
-        winner: p1Won ? 'p1' : 'p2',
+        winner: p1Won ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
         score: Math.max(100, 900 - next.moveCount * 15),
       }
       if (p1Won || mode === 'pvp') sfx.win()
@@ -138,7 +145,7 @@ export default function KenarKaydirGame({
       setResult(payload)
       recordResult(payload)
     },
-    [mode, recordResult],
+    [mode, names.p1, names.p2, recordResult],
   )
 
   const legalTargets = useMemo<QuixoMove[]>(() => {
@@ -277,8 +284,8 @@ export default function KenarKaydirGame({
   }, [state.board])
 
   const boardPx = QUIXO_SIZE * CELL + (QUIXO_SIZE - 1) * GAP + PAD * 2
-  const team1 = TEAM_COLORS[0]
-  const team2 = TEAM_COLORS[1]
+  const team1 = { ...TEAM_COLORS[0], name: names.p1 }
+  const team2 = { ...TEAM_COLORS[1], name: names.p2 }
 
   return (
     <GameFrame

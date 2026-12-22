@@ -100,4 +100,18 @@ describe('g01_kopru_yarisi (Köprü Yarışı / Quoridor)', () => {
       expect(next.turn).toBe(1)
     }
   })
+
+  it('zor bot blocks opponent 1 step from goal with a wall instead of racing blindly', () => {
+    const state: QuoridorState = {
+      ...createInitialState(),
+      pawns: { 1: { r: 1, c: 4 }, 2: { r: 5, c: 4 } },
+      turn: 2,
+    }
+    const botMove = chooseBotMove(state, 'zor')
+    expect(botMove?.type).toBe('wall')
+    if (botMove) {
+      const next = applyMove(state, botMove)
+      expect(bfsShortestDistance(next.pawns[1], goalRowFor(1), next.walls)).toBeGreaterThan(1)
+    }
+  })
 })

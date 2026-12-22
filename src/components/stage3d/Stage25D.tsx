@@ -5,7 +5,7 @@ import { OrbitControls } from '@react-three/drei'
 import { RotateCcw } from 'lucide-react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { isWebGLAvailable } from '../Tabletop3DView'
+import { isWebGLAvailable } from '../../core/webgl'
 
 export interface OrbitLimits {
   minPolarAngle?: number

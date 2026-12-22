@@ -5,6 +5,7 @@ import {
   createInitialTowers,
   getDailyLevelIndex,
   getHint,
+  getSmartHint,
   simulateMarble,
   solveGravityMaze,
 } from './rules'
@@ -82,5 +83,19 @@ describe('g35_dusen_bilye — Düşen Bilye (Gravity Maze) 3D simülatör ve ç�
       expect(hint, `Seviye ${level.id} ipucu`).not.toBeNull()
     }
     expect(getDailyLevelIndex(20261124)).toBe(getDailyLevelIndex(20261124))
+  })
+
+  it('getSmartHint suggests removing a misplaced or misrotated tower', () => {
+    const lv = GRAVITY_LEVELS[0]
+    const init = createInitialTowers(lv)
+    const wrongTowers: PlacedTower[] = [
+      ...init,
+      { id: 'bad-1', kind: 'straight2', x: 3, y: 3, rot: 0, fixed: false },
+    ]
+    const hint = getSmartHint(lv, wrongTowers, [])
+    expect(hint).toEqual({
+      action: 'remove',
+      tower: expect.objectContaining({ id: 'bad-1' }),
+    })
   })
 })

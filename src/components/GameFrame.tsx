@@ -1,4 +1,4 @@
-import { Children, Fragment, isValidElement, useEffect, useState } from 'react'
+import { Children, Fragment, isValidElement, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   ArrowLeft,
@@ -102,6 +102,7 @@ export interface GameFrameProps {
   onDismissResult?: () => void
   extraHeaderActions?: ReactNode
   backdropUrl?: string
+  disableFullscreenShortcut?: boolean
   children: ReactNode
 }
 
@@ -122,6 +123,7 @@ export function GameFrame({
   onDismissResult,
   extraHeaderActions,
   backdropUrl,
+  disableFullscreenShortcut = false,
   children,
 }: GameFrameProps) {
   const updateSettings = useSettingsUpdater()
@@ -134,6 +136,8 @@ export function GameFrame({
   const [isFullscreen, setIsFullscreen] = useState(
     () => typeof document !== 'undefined' && Boolean(document.fullscreenElement),
   )
+  const wasPausedBeforeHelpRef = useRef(false)
+  const prevShowHelpRef = useRef(showHelp)
 
   if (prevGameId !== meta.id) {
     setPrevGameId(meta.id)
@@ -153,13 +157,21 @@ export function GameFrame({
   }, [meta.category, meta.isTimedMemory, onPauseChange])
 
   useEffect(() => {
+    const prevShowHelp = prevShowHelpRef.current
+    prevShowHelpRef.current = showHelp
     if (!onPauseChange || result) return
-    if (showHelp) {
+    if (showHelp && !prevShowHelp) {
+      wasPausedBeforeHelpRef.current = isPaused
       onPauseChange(true)
-    } else if (!autoPaused) {
-      onPauseChange(false)
+    } else if (!showHelp && prevShowHelp) {
+      if (!autoPaused && !wasPausedBeforeHelpRef.current) {
+        onPauseChange(false)
+      }
+      wasPausedBeforeHelpRef.current = false
+    } else if (showHelp) {
+      onPauseChange(true)
     }
-  }, [showHelp, autoPaused, onPauseChange, result])
+  }, [showHelp, autoPaused, isPaused, onPauseChange, result])
 
   useEffect(() => {
     if (toast?.kind !== 'error') return
@@ -179,6 +191,19 @@ export function GameFrame({
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange)
   }, [])
 
+  const paused = isPaused || autoPaused
+  const { controls, boards } = splitGameChildren(children)
+  const isVictory = Boolean(
+    result && (result.winner === 'win' || result.winner === 'p1' || result.winner === 'p2'),
+  )
+  const totalSteps = meta.tutorialSteps.length
+  const safeStepIdx = Math.min(Math.max(stepIdx, 0), Math.max(0, totalSteps - 1))
+
+  const handleUnlockMedia = () => {
+    unlockAudio()
+    unlockMusic()
+  }
+
   const toggleFullscreen = () => {
     handleUnlockMedia()
     sfx.tap()
@@ -188,51 +213,6 @@ export function GameFrame({
     } else {
       void document.documentElement.requestFullscreen().catch(() => {})
     }
-  }
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return
-      }
-      if (e.key === 'Escape' && showHelp) {
-        e.preventDefault()
-        handleCloseHelp()
-        return
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && canUndo && onUndo && !showHelp && !result) {
-        e.preventDefault()
-        sfx.tap()
-        onUndo()
-        return
-      }
-      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'f' && !showHelp) {
-        e.preventDefault()
-        toggleFullscreen()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  })
-
-  const paused = isPaused || autoPaused
-  const { controls, boards } = splitGameChildren(children)
-  const isVictory = Boolean(
-    result && (result.winner === 'win' || result.winner === 'p1'),
-  )
-  const totalSteps = meta.tutorialSteps.length
-  const safeStepIdx = Math.min(Math.max(stepIdx, 0), Math.max(0, totalSteps - 1))
-
-  const handleUnlockMedia = () => {
-    unlockAudio()
-    unlockMusic()
   }
 
   const handleOpenHelp = () => {
@@ -253,6 +233,88 @@ export function GameFrame({
     setShowHelp(false)
   }
 
+  const keyHandlerRef = useRef({
+    showHelp,
+    canUndo,
+    onUndo,
+    result,
+    disableFullscreenShortcut,
+    handleCloseHelp,
+    toggleFullscreen,
+  })
+  useEffect(() => {
+    keyHandlerRef.current = {
+      showHelp,
+      canUndo,
+      onUndo,
+      result,
+      disableFullscreenShortcut,
+      handleCloseHelp,
+      toggleFullscreen,
+    }
+  })
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      const cur = keyHandlerRef.current
+      if (e.key === 'Escape' && cur.showHelp) {
+        e.preventDefault()
+        cur.handleCloseHelp()
+        return
+      }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === 'z' &&
+        cur.canUndo &&
+        cur.onUndo &&
+        !cur.showHelp &&
+        !cur.result
+      ) {
+        e.preventDefault()
+        sfx.tap()
+        cur.onUndo()
+        return
+      }
+      if (
+        !e.defaultPrevented &&
+        !cur.disableFullscreenShortcut &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'f' &&
+        !cur.showHelp
+      ) {
+        e.preventDefault()
+        cur.toggleFullscreen()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const handleToggleSound = () => {
+    handleUnlockMedia()
+    const nextEnabled = !settings.soundEnabled
+    if (onToggleSound) {
+      onToggleSound()
+    } else if (updateSettings) {
+      updateSettings((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
+    }
+    if (nextEnabled) {
+      sfx.tap()
+    }
+  }
+
   const handleToggleMusic = () => {
     unlockAudio()
     unlockMusic()
@@ -268,6 +330,7 @@ export function GameFrame({
     handleUnlockMedia()
     sfx.tap()
     setAutoPaused(false)
+    wasPausedBeforeHelpRef.current = false
     onPauseChange?.(false)
   }
 
@@ -356,12 +419,15 @@ export function GameFrame({
               {paused ? <Play size={18} /> : <Pause size={18} />}
             </button>
           )}
-          {onToggleSound && (
+          {(onToggleSound || updateSettings) && (
             <button
               type="button"
               className="btn btn-icon"
               aria-label={settings.soundEnabled ? 'Sesi Kapat' : 'Sesi Aç'}
-              onClick={onToggleSound}
+              aria-pressed={settings.soundEnabled}
+              title={settings.soundEnabled ? 'Sesi Kapat' : 'Sesi Aç'}
+              onClick={handleToggleSound}
+              style={{ opacity: settings.soundEnabled ? 1 : 0.6 }}
             >
               {settings.soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
             </button>
@@ -842,10 +908,6 @@ export function GameFrame({
                   <span>⭐</span>
                 </div>
               </>
-            ) : result.winner === 'p2' ? (
-              <div className="victory-explorers" aria-hidden="true">
-                <img src={kasifKizImg} alt="" />
-              </div>
             ) : (
               <div style={{ fontSize: '2.4rem', marginBottom: 8 }} aria-hidden="true">
                 {result.winner === 'draw' ? '🤝' : '🎯'}
@@ -862,7 +924,14 @@ export function GameFrame({
             )}
             {result.subtitle && <p>{result.subtitle}</p>}
             {(result.score !== undefined || result.timeSec !== undefined) && (
-              <div className="score-row" style={{ marginTop: 12 }}>
+              <div
+                className="score-row"
+                style={{
+                  marginTop: 12,
+                  gridTemplateColumns:
+                    result.score !== undefined && result.timeSec !== undefined ? undefined : '1fr',
+                }}
+              >
                 {result.score !== undefined && (
                   <div className="score-box active">
                     <span className="score-label">Skor</span>

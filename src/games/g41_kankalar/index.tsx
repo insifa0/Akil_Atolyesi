@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Hand, Sparkles, Volume2 } from 'lucide-react'
 import { GameFrame } from '../../components/GameFrame'
 import { sfx, unlockAudio } from '../../core/audio'
-import { ConfettiOverlay } from '../../core/fx'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { useSafeTimeout } from '../../core/useSafeTimeout'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
 import {
   ANIMAL_FRIENDS,
@@ -11,7 +12,7 @@ import {
   generateKankaDeck,
   type KankaMode,
 } from './rules'
-import './kankalar.css'
+import './styles.css'
 
 function speakTurkish(text: string, enabled: boolean) {
   if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return
@@ -28,11 +29,20 @@ function speakTurkish(text: string, enabled: boolean) {
   }
 }
 
+function cancelTurkishSpeech() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+  try {
+    window.speechSynthesis.cancel()
+  } catch {
+    // Ignore unsupported browsers
+  }
+}
+
 function AnimalBadge({ animalIndex, size = 44 }: { animalIndex: number; size?: number }) {
   const animal = ANIMAL_FRIENDS[animalIndex % ANIMAL_FRIENDS.length]
   const id = animal.id
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    <svg className="kanka-animal-svg" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <circle cx="32" cy="32" r="29" fill={animal.bg} stroke={animal.accent} strokeWidth="3" />
       {id === 'rabbit' && (
         <>
@@ -91,22 +101,30 @@ function AnimalBadge({ animalIndex, size = 44 }: { animalIndex: number; size?: n
 
 /**
  * Renders 2 hands (10 fingers total).
- * `given` fingers are raised in coral; if `solved`, the remaining `10 - given` pop up in green.
+ * `given` fingers are raised in coral left-to-right across both hands;
+ * if `solved`, the remaining `10 - given` pop up in green.
  */
 function TwoHandsVisual({ given, solved }: { given: number; solved: boolean }) {
   const renderHand = (startIdx: number, isRight: boolean) => {
-    const fingerPositions = [
-      { x: 18, y: 24, h: 24, rot: -16 },
-      { x: 32, y: 12, h: 32, rot: -5 },
-      { x: 46, y: 8, h: 35, rot: 0 },
-      { x: 60, y: 12, h: 32, rot: 6 },
-      { x: 74, y: 20, h: 26, rot: 14 },
-    ]
-    const ordered = isRight ? [...fingerPositions].reverse() : fingerPositions
+    const fingerPositions = isRight
+      ? [
+          { x: 18, y: 20, h: 26, rot: -14 },
+          { x: 32, y: 12, h: 32, rot: -6 },
+          { x: 46, y: 8, h: 35, rot: 0 },
+          { x: 60, y: 12, h: 32, rot: 5 },
+          { x: 74, y: 24, h: 24, rot: 16 },
+        ]
+      : [
+          { x: 18, y: 24, h: 24, rot: -16 },
+          { x: 32, y: 12, h: 32, rot: -5 },
+          { x: 46, y: 8, h: 35, rot: 0 },
+          { x: 60, y: 12, h: 32, rot: 6 },
+          { x: 74, y: 20, h: 26, rot: 14 },
+        ]
 
     return (
-      <svg width="118" height="92" viewBox="0 0 92 86" aria-hidden="true">
-        {ordered.map((f, i) => {
+      <svg className="kanka-hand-svg" width="118" height="92" viewBox="0 0 92 86" aria-hidden="true">
+        {fingerPositions.map((f, i) => {
           const globalIdx = startIdx + i
           const isGiven = globalIdx < given
           const isBuddy = solved && globalIdx >= given
@@ -160,20 +178,21 @@ export default function Game_g41_kankalar({
   const [hadMistakeThisQ, setHadMistakeThisQ] = useState(false)
   const [toast, setToast] = useState<{ text: string; kind?: 'info' | 'error' | 'success' } | null>(null)
   const [result, setResult] = useState<GameResultPayload | null>(null)
-  const recordedRef = useRef(false)
   const startTimeRef = useRef(Date.now())
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
+  const { schedule, clearAll } = useSafeTimeout()
 
   const deck = useMemo(() => generateKankaDeck(mode, seed), [mode, seed])
   const question = deck[idx] ?? deck[0]
   const animal = ANIMAL_FRIENDS[question.animalIndex]
 
+  useEffect(() => () => cancelTurkishSpeech(), [])
+
   useEffect(() => {
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel()
-      }
+    if (!settings.soundEnabled) {
+      cancelTurkishSpeech()
     }
-  }, [])
+  }, [settings.soundEnabled])
 
   const speakPrompt = useCallback(() => {
     speakTurkish(
@@ -184,6 +203,9 @@ export default function Game_g41_kankalar({
 
   const restart = useCallback(
     (nextMode: KankaMode = mode) => {
+      clearAll()
+      cancelTurkishSpeech()
+      resetRecord()
       setMode(nextMode)
       setSeed(Math.floor((Date.now() + Math.random() * 9999) % 1_000_000))
       setIdx(0)
@@ -194,10 +216,9 @@ export default function Game_g41_kankalar({
       setHadMistakeThisQ(false)
       setToast(null)
       setResult(null)
-      recordedRef.current = false
       startTimeRef.current = Date.now()
     },
-    [mode],
+    [mode, clearAll, resetRecord],
   )
 
   const handleSelectNumber = (choice: number) => {
@@ -211,8 +232,9 @@ export default function Game_g41_kankalar({
         text: `Harika! ${question.given} + ${question.answer} = 10!`,
         kind: 'success',
       })
+      const nextFirstTry = firstTryCount + (hadMistakeThisQ ? 0 : 1)
       if (!hadMistakeThisQ) {
-        setFirstTryCount((c) => c + 1)
+        setFirstTryCount(nextFirstTry)
         setStreak((s) => s + 1)
       }
       if (settings.soundEnabled) {
@@ -223,23 +245,20 @@ export default function Game_g41_kankalar({
         )
       }
 
-      window.setTimeout(() => {
+      schedule(() => {
         if (idx + 1 >= deck.length) {
-          if (!recordedRef.current) {
-            recordedRef.current = true
-            const elapsed = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000))
-            const score = firstTryCount * 10 + (hadMistakeThisQ ? 0 : 10)
-            const payload: GameResultPayload = {
-              title: '10’un Kankaları Tamamlandı! 🐾',
-              subtitle: `${KANKA_ROUND_COUNT} kanka çiftinin tamamını buldun!`,
-              winner: 'win',
-              score,
-              timeSec: elapsed,
-            }
-            if (settings.soundEnabled) sfx.win()
-            setResult(payload)
-            onRecordResult(payload)
+          const elapsed = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000))
+          const score = nextFirstTry * 10
+          const payload: GameResultPayload = {
+            title: '10’un Kankaları Tamamlandı! 🐾',
+            subtitle: `${KANKA_ROUND_COUNT} kanka çiftinin tamamını buldun!`,
+            winner: 'win',
+            score,
+            timeSec: elapsed,
           }
+          if (settings.soundEnabled) sfx.win()
+          setResult(payload)
+          recordResult(payload)
         } else {
           setIdx((i) => i + 1)
           setSolved(false)
@@ -276,8 +295,6 @@ export default function Game_g41_kankalar({
       result={result}
       onDismissResult={() => setResult(null)}
     >
-      <ConfettiOverlay active={Boolean(result && !settings.reducedMotion)} />
-
       {/* Left Controls */}
       <div className="kanka-controls">
         <div>
@@ -356,7 +373,7 @@ export default function Game_g41_kankalar({
             <span className="kanka-op">=</span>
 
             <div className="kanka-box" data-target="true">
-              <Sparkles size={20} color="#D97706" />
+              <Sparkles className="kanka-target-icon" size={20} color="#D97706" />
               <span className="kanka-box-num">10</span>
               <span className="kanka-box-sub">Tam On!</span>
             </div>

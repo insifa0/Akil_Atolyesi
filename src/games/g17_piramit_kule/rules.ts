@@ -452,16 +452,27 @@ export function chooseBotAction(state: PylosState, difficulty: Difficulty): Pylo
     return cur
   }
 
-  const scored = actions.map((a) => {
-    let next = resolveReclaim(applyAction(state, a))
+  const scored: { action: PylosAction; score: number }[] = []
+  for (const a of actions) {
+    const next = resolveReclaim(applyAction(state, a))
+    if (next.winner === perspective) return a
     let score = evaluateState(next, perspective)
     if (a.type === 'elevate') score += 16 // Saving a sphere is huge
 
     if (difficulty === 'zor' && next.winner === null && next.turn !== perspective) {
-      // Check opponent's strongest reply
+      // Check opponent's strongest reply (prioritize apex and elevations before slicing)
       const oppActions = getLegalActions(next)
+      const orderedOpp = [...oppActions].sort((x, y) => {
+        const prio = (act: PylosAction) => {
+          if (act.type === 'finish-reclaim') return -1
+          if (act.target === APEX_KEY) return 100
+          const z = NODE_MAP[act.target]?.z ?? 0
+          return (act.type === 'elevate' ? 20 : 0) + z * 4
+        }
+        return prio(y) - prio(x)
+      })
       let worstForMe = Infinity
-      const sample = oppActions.slice(0, 18)
+      const sample = orderedOpp.slice(0, 18)
       for (const oa of sample) {
         const afterOpp = resolveReclaim(applyAction(next, oa))
         const val = evaluateState(afterOpp, perspective)
@@ -472,10 +483,14 @@ export function chooseBotAction(state: PylosState, difficulty: Difficulty): Pylo
       }
     }
 
-    return { action: a, score }
-  })
+    scored.push({ action: a, score })
+  }
 
   scored.sort((a, b) => b.score - a.score)
+
+  if (scored[0].score >= 10000) {
+    return scored[0].action
+  }
 
   if (difficulty === 'kolay') {
     const pool = scored.slice(0, Math.min(5, scored.length))

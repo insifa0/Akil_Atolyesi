@@ -413,6 +413,10 @@ export function pickArenaBotMove(state: ArenaState, difficulty: Difficulty): Are
 
   scored.sort((a, b) => b.val - a.val)
 
+  if (scored[0].next.winner === bot) {
+    return scored[0].move
+  }
+
   if (difficulty === 'kolay') {
     const pool = scored.slice(0, Math.min(12, scored.length))
     return pool[Math.floor(Math.random() * pool.length)].move
@@ -429,8 +433,19 @@ export function pickArenaBotMove(state: ArenaState, difficulty: Difficulty): Are
   for (const cand of top) {
     if (cand.next.winner === bot) return cand.move
     const oppMoves = getAllLegalArenaMoves(cand.next)
-    const oppTactical = oppMoves.filter((m) => m.ejected || m.pushedCount > 0).slice(0, 12)
-    const sample = oppTactical.length > 0 ? oppTactical : oppMoves.slice(0, 8)
+    const oppPriority = [...oppMoves].sort((a, b) => {
+      const scoreReply = (m: ArenaMove) => {
+        const dir = HEX_DIRS[m.dirIndex]
+        let goldenHits = 0
+        for (const key of m.cells) {
+          const pos = parseHexKey(key)
+          if (GOLDEN_HEX_KEYS.has(hexKey(pos.q + dir.q, pos.r + dir.r))) goldenHits++
+        }
+        return (m.ejected ? 1000 : 0) + goldenHits * 150 + m.pushedCount * 40 + m.enemyForce * 15
+      }
+      return scoreReply(b) - scoreReply(a)
+    })
+    const sample = oppPriority.slice(0, 12)
     let worst = sample.length === 0 ? cand.val : Infinity
     for (const om of sample) {
       const v = evaluateArena(applyArenaMove(cand.next, om), bot)

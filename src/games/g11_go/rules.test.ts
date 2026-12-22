@@ -7,6 +7,7 @@ import {
   chooseBotMove,
   createInitialState,
   finalizeScoring,
+  resumeFromScoring,
   toIdx,
   toggleDeadGroup,
   validatePlaceStone,
@@ -107,6 +108,22 @@ describe('g11_go (Go 9×9)', () => {
     const finished = finalizeScoring(state)
     expect(finished.phase).toBe('finished')
     expect(finished.winner).toBe(1)
+  })
+
+  it('switches turn on the second pass so resumeFromScoring hands play to the opponent', () => {
+    let state = createInitialState()
+    state = applyPlaceStone(state, toIdx(4, 4)) // B plays, W turn
+    expect(state.turn).toBe(2)
+    state = applyPass(state) // W passes -> B turn
+    expect(state.turn).toBe(1)
+    state = applyPass(state) // B passes -> scoring, turn advances to W (2)
+    expect(state.phase).toBe('scoring')
+    expect(state.turn).toBe(2)
+
+    const resumed = resumeFromScoring(state)
+    expect(resumed.phase).toBe('playing')
+    expect(resumed.consecutivePasses).toBe(0)
+    expect(resumed.turn).toBe(2)
   })
 
   it('heuristic bot returns legal moves', () => {

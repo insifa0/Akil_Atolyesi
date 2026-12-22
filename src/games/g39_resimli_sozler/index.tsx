@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, CheckCircle2, Eye, Flag, Image as ImageIcon, Ligh
 import { GameFrame } from '../../components/GameFrame'
 import sozlerBgImg from './assets/arkaplan.webp'
 import { sfx } from '../../core/audio'
+import { useResultRecorder } from '../../core/useResultRecorder'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
 import { RESIMLI_SOZLER_DATA } from './data'
 import {
@@ -67,6 +68,7 @@ export default function Game_g39_resimli_sozler({
   const [archiveFilter, setArchiveFilter] = useState<SozFilter>('karisik')
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const guessInputRef = useRef<HTMLInputElement | null>(null)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
 
   const currentItem = getCurrentItem(state)
   const isQuestionDone = state.questionStatus !== 'playing'
@@ -87,6 +89,7 @@ export default function Game_g39_resimli_sozler({
   }
 
   const handleRestart = (nextMode: SozMode = state.mode, nextFilter: SozFilter = state.filter) => {
+    resetRecord()
     setResult(null)
     setShowGuessBox(false)
     setShowMeaningHint(false)
@@ -157,16 +160,22 @@ export default function Game_g39_resimli_sozler({
 
   const handleRevealAnswer = () => {
     if (isQuestionDone) return
-    const next = revealAnswer(state)
+    const awardPoints = settings.teacherMode
+    const next = revealAnswer(state, awardPoints)
     if (next === state) return
-    sfx.win()
-    unlockInArchive(currentItem.id)
+    if (awardPoints) {
+      sfx.win()
+      unlockInArchive(currentItem.id)
+    } else {
+      sfx.tap()
+    }
     setShowGuessBox(false)
     setGuessText('')
     setState(next)
   }
 
   const handleFinishGame = () => {
+    if (state.finished) return
     sfx.tap()
     setShowGuessBox(false)
     setShowImageZoom(false)
@@ -180,7 +189,7 @@ export default function Game_g39_resimli_sozler({
       score: next.totalScore,
     }
     setResult(payload)
-    onRecordResult(payload)
+    recordResult(payload)
   }
 
   const handleNextQuestion = () => {
@@ -200,7 +209,7 @@ export default function Game_g39_resimli_sozler({
         score: next.totalScore,
       }
       setResult(payload)
-      onRecordResult(payload)
+      recordResult(payload)
     }
   }
 
@@ -215,6 +224,7 @@ export default function Game_g39_resimli_sozler({
         return
       }
       if (showArchive || result || showGuessBox) return
+      if (document.querySelector('[role="dialog"]')) return
       if (e.ctrlKey || e.metaKey || e.altKey) return
 
       if (e.key === 'Enter' && isQuestionDone) {
@@ -256,12 +266,13 @@ export default function Game_g39_resimli_sozler({
       onRestart={() => handleRestart()}
       onBack={onBack}
       backdropUrl={sozlerBgImg}
+      disableFullscreenShortcut
       result={result}
       onDismissResult={() => setResult(null)}
       extraHeaderActions={
         <button
           type="button"
-          className="icon-btn"
+          className="btn btn-icon"
           title="Sözler Arşivi"
           aria-label="Sözler Arşivi"
           onClick={() => setShowArchive(true)}
@@ -447,6 +458,7 @@ export default function Game_g39_resimli_sozler({
             type="button"
             className="btn btn-ghost"
             style={{ width: '100%', justifyContent: 'center', gap: 6 }}
+            disabled={state.finished}
             onClick={handleFinishGame}
           >
             <Flag size={15} />
@@ -492,6 +504,13 @@ export default function Game_g39_resimli_sozler({
           {words.map((word, wIdx) => (
             <div key={wIdx} className="rs-word">
               {word.split('').map((ch, cIdx) => {
+                if (!/^[A-ZÇĞİÖŞÜ]$/.test(ch)) {
+                  return (
+                    <span key={cIdx} className="rs-punct">
+                      {ch}
+                    </span>
+                  )
+                }
                 const isShown = revealedSet.has(ch)
                 const tileState =
                   state.questionStatus === 'won'
@@ -619,7 +638,7 @@ export default function Game_g39_resimli_sozler({
                   </div>
                   <button
                     type="button"
-                    className="icon-btn"
+                    className="btn btn-icon"
                     aria-label="Arşivi kapat"
                     onClick={() => setShowArchive(false)}
                   >

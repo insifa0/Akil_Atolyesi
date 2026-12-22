@@ -170,8 +170,11 @@ export default function HafizaBoyaGame({
   const [phase, setPhase] = useState<Phase>('memorize')
   const [memorizeLeft, setMemorizeLeft] = useState(MEMORIZE_SECONDS)
   const [selectedColor, setSelectedColor] = useState<PaintColorId>('red')
-  const [colorblindMode, setColorblindMode] = useState(false)
+  const [colorblindMode, setColorblindMode] = useState(() => settings.colorblindPatterns)
   const [attempt, setAttempt] = useState<Record<string, PaintColorId | undefined>>({})
+  useEffect(() => {
+    setColorblindMode(settings.colorblindPatterns)
+  }, [settings.colorblindPatterns])
   const [totalScore, setTotalScore] = useState(0)
   const [totalCorrect, setTotalCorrect] = useState(0)
   const [totalRegions, setTotalRegions] = useState(0)

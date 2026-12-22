@@ -854,10 +854,40 @@ body {
   justify-content: flex-start;
 }
 
+@media (max-width: 520px) {
+  .game-topbar:has(.game-actions-row > :nth-child(6)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+    row-gap: 6px;
+  }
+
+  .game-topbar:has(.game-actions-row > :nth-child(6)) .game-topbar-title h2 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .game-topbar:has(.game-actions-row > :nth-child(6)) .game-actions-row {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+}
+
 @media (max-width: 460px) {
   .game-topbar {
     gap: 5px;
     padding-inline: 8px;
+  }
+
+  .game-topbar .btn-icon {
+    min-width: 40px;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    border-radius: 12px;
   }
 
   .game-actions-row {
@@ -1941,6 +1971,7 @@ body {
     justify-content: flex-start;
     gap: 10px;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
     padding: 14px;
     border-radius: 22px;

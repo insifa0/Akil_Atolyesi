@@ -11,6 +11,7 @@ export default defineConfig({
       manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,webmanifest}'],
+        globIgnores: ['sozler/**'],
         // Google Fonts: cached after the first online visit so later offline
         // sessions keep Baloo 2 / Nunito instead of falling back to system fonts.
         runtimeCaching: [
@@ -25,6 +26,15 @@ export default defineConfig({
             options: {
               cacheName: 'google-fonts-files',
               expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /\/sozler\/.*\.jpg$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'sozler-images',
+              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 90 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },

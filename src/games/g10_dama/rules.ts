@@ -475,13 +475,12 @@ function applyMoveUnchecked(state: DamaState, move: DamaMove): DamaState {
   if (p1Counts.total === 1 && p2Counts.total === 1 && p1Counts.kings === 1 && p2Counts.kings === 1) {
     return { ...nextState, winner: 'draw' }
   }
-  if (noCaptureMoves >= 60) {
-    return { ...nextState, winner: 'draw' }
-  }
-
   const oppMoves = getLegalMoves(nextState, nextTurn)
   if (oppMoves.length === 0) {
     return { ...nextState, winner: state.turn }
+  }
+  if (noCaptureMoves >= 60) {
+    return { ...nextState, winner: 'draw' }
   }
 
   return nextState

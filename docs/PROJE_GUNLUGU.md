@@ -14,9 +14,10 @@
 - **Telefonda tek ekran düzeni (2026-12-12):** `iyilestirme/masaustu-mobil-duzen` dalından seçilen parçalar `main`'e alındı (dal olduğu gibi birleştirilmedi). Telefonda (`< 768px`) oyun ekranı `100dvh` içine sığıyor: kontroller üstte (en fazla %44, kendi içinde kayar), tahta kalan alanı dolduruyor. 390×844 ekran görüntüleriyle doğrulandı.
 - **2.5D / 3D R3F Sahne Motoru ve 3 Pilot Oyun (2026-12-17):** `@react-three/fiber@^9.8.2` ve `@react-three/drei@^10.7.9` kuruldu; `src/components/stage3d/` altında ortak sahne motoru (`Stage25D`, `ModelAsset`, `Badge3D`, `materials`) oluşturuldu. Çevrimdışı PWA için `RoomEnvironment` + `PMREMGenerator` stüdyo ışığı, `frameloop="demand"`, `gl.forceContextLoss()` ve `/models/*.glb` için `CacheFirst` runtime önbellekleme eklendi. İlk 3 pilot oyun **#01 Köprü Yarışı (`g01_kopru_yarisi`, 2.5D)**, **#05 Mangala (`g05_mangala`, 2.5D)** ve **#35 Düşen Bilye (`g35_dusen_bilye`, tam 3D + açı sıfırlama)** `2.5D/3D ↔ 2D` geçişiyle güncellendi.
 - **#43 Peynir Peşinde (`g43_peynir_pesinde`, tam 3B mutfak dioraması, 2026-12-17):** Blender 5.3.0 ile `public/models/` altına `peynir-kitchen.glb`, `peynir-board.glb` ve `peynir-fare.glb` üretildi; `src/games/g43_peynir_pesinde/` altında 9×9 engel strateji kuralları, 4 yapay zekâ rakibi (`Spark`, `Eddie`, `Caddy`, `Anatoli`) + `2 Kişi` modu, `2.5D`/`3D` kamera geçişi, `İpucu`, dokunmatik engel onay çubuğu, Öğretmen Modu ve kapak (`src/assets/covers/g43_peynir_pesinde.webp`) eklendi.
-- **Son doğrulama ve depo:** `npm test` (**46 dosya, 231 test** geçti), `npm run typecheck` (temiz), `npm run lint` (0 uyarı, 0 hata), `npm run build` başarılı (PWA precache **202** girdi). Canlı tarayıcıda (`vite preview`, `1366×768` ve `390×844`) sıfır konsol hatasıyla doğrulandı. Gerçek Android Chrome / iPhone Safari cihaz testi **beklemede**.
+- **P1 iyileştirme turu (2026-12-22):** 10 büyük `.glb` modeli `512×512` JPEG dokularla sıkıştırıldı (**`28.03 MB → 5.99 MB`**), `preloadModels` montaja ertelendi (`g33`, `g37`), `src/core/webgl.ts` ayrıldı, `sozler/**` precache dışına alınıp `CacheFirst` runtime önbelleğe taşındı (PWA precache **`203 girdi / 7668.79 KiB → 125 girdi / 4007.54 KiB`**). `g24_satranc` Web Worker (`bot.worker.ts`), Staunton SVG taşlar (`ChessPiecesSvg.tsx`), üç kez tekrar beraberliği (`draw_repetition`), `quiescence`/`negamax` ve `findUndoIndex` ile güncellendi. 12 strateji oyununda bot AI düzeltmeleri ve regresyon testleri eklendi. `src/core/playerNames.ts` tüm 27 iki kişilik oyuna bağlandı ve kalan 11 `winner: 'p2'` → `'lose'` bot-kazancı düzeltmesi tamamlandı (24/24 strateji oyunu). `#25` ve `#26` görsel cilaları uygulandı (ayrıntı en yeni kayıtta).
+- **Son doğrulama ve depo:** `npm test` (**47 dosya, 256 test** geçti), `npm run typecheck` (temiz), `npm run lint` (0 uyarı, 0 hata, 172 dosya), `npm run build` başarılı (PWA precache **125** girdi, `4007.54 KiB`, `bot.worker` `7.41 kB`). Canlı tarayıcıda (`vite preview`, gerçek yerel başsız Chromium Playwright `1366×768` ve `390×844`) sıfır konsol/sayfa/ağ hatasıyla doğrulandı (10/10 `.glb` `200 model/gltf-binary`). Gerçek Android Chrome / iPhone Safari cihaz testi **beklemede**.
 - **Dosya düzeni (2026-12-13):** Dokümanlar `docs/` altına, oyun görselleri oyun klasörlerine (`src/games/gXX/assets/`) taşındı; ortak görseller `src/assets/{covers,site,textures}`. Kurallar `AGENTS.md` → **Klasör düzeni** bölümünde. Eski kayıtlardaki dosya yolları o tarihteki konumlardır.
-- **Sıradaki adım:** Faz 2 oyunları (`g33_cikis_yolu`, `g37_kurbaga`) için kullanıcıdan gelecek `.glb` modellerini `public/models/` altına bağlamak; kalan [ONERILER.md](ONERILER.md) maddeleri ve [GOREV_LISTESI.md](GOREV_LISTESI.md) 5.–6. adımlar.
+- **Sıradaki adım:** Canlı QA'da gözlemlenen mevcut `#37 Kurbağa` 3D sahne görünürlüğü (nilüferler/köşe taşları/ahşap çerçeve derinliği) ve `#33` sol üst sayaç sıkışıklığı incelenebilir; onay verilirse P2/P3 refaktörleri (`g01`/`g43` ve `g32`/`g33` tekrar temizliği, `index.css` bölünmesi, ortak hook'lar) ve gerçek Android Chrome / iPhone Safari cihaz testi.
 
 ## Görsel referans · Merak Adası
 
@@ -24,6 +25,74 @@
 - Dörtlü Sıra için turkuaz çerçeve, derin yuvalar ve sarı/mercan taşlar. Işın Aynası için krem karolar, renkli aynalar ve belirgin ışın. Oyun parçalarını küçük ekranda şekil ve kontrastla okunabilir tut.
 
 ## Geçmiş
+
+### 2026-12-22 · P1 Performans, AI, Satranç & Öğretmen Modu İyileştirmeleri
+
+- **Performans, PWA precache ve 3B GLB optimizasyonu:**
+  - `public/models/` içindeki 10 büyük `OPAQUE` GLB modeli (`arac-kamyon`, `arac-kirmizi`, `arac-mavi`, `arac-sari`, `bariyer`, `duba`, `kurbaga-altin`, `kurbaga-yesil-idle`, `kurbaga-yesil-jump`, `nilufer`) 1024×1024 PNG yerine 4-bayt hizalı 512×512 JPEG (`baseColor` q=86 subsampling=0, `metallicRoughness` q=84) ile sıkıştırıldı: **`28.03 MB → 5.99 MB` (%21.4)**. `peynir-*.glb` (toplam ~1.06 MB) dokunulmadan korundu; `public/models/` toplam **`7.1M`**.
+  - `g33_cikis_yolu/Stage25D.tsx` ve `g37_kurbaga/Stage25D.tsx`: modül düzeyindeki erken `preloadModels(...)` kaldırılıp montajdaki `useEffect(..., [])` içine taşındı.
+  - `src/core/webgl.ts` oluşturuldu (`isWebGLAvailable()` ayrıldı; `Tabletop3DView.tsx` üzerinden yeniden dışa aktarıldı ve 7 dosya doğrudan yeni modüle bağlandı).
+  - `vite.config.ts`: `globIgnores: ['sozler/**']` ve `/\/sozler\/.*\.jpg$/i` için `CacheFirst` (`sozler-images`, `maxEntries: 120`, 90 gün) eklendi. Precache **`203 girdi (7668.79 KiB) → 125 girdi (4007.54 KiB)`** (−%47.7).
+- **Satranç (`g24_satranc`):**
+  - `bot.worker.ts` (Web Worker, `globalThis as unknown as WorkerScope`, `dist/assets/bot.worker-BRxugmUh.js` `7.41 kB`), `workerReqIdRef` iptali, unmount `.terminate()` ve senkron yedek.
+  - `ChessPiecesSvg.tsx`: Unicode satranç glifleri yerine vektör Staunton SVG `<path>` taşları (`viewBox="0 0 45 45"`).
+  - `rules.ts` & `rules.test.ts`: `draw_repetition` (üç kez konum tekrarı), `positionCounts` sıfırlama (piyon/alma), `quiescence` şah altında stand-pat yasağı, `negamax` derinlik-0 sırası düzeltildi; tekrar beraberliği ve `zor` mat/şah kaçış testleri eklendi.
+  - `index.tsx`: `findUndoIndex(history, mode === 'bot', (s) => s.turn === 'w')` argüman sırası düzeltildi, `winner` durumunda `canUndo` kilidi ve `winner: mode === 'bot' ? 'lose' : 'p2'` uygulandı.
+- **12 strateji oyunu bot AI düzeltmeleri ve regresyon testleri:**
+  - `g01`, `g03` (`scoreReply` içinde `ArenaMove.cells` + `HEX_DIRS[m.dirIndex]` ile altın altıgen puanlaması düzeltildi), `g06` (kırık-4/açık-3 ayrık sayım + test tahtasında `(2,0)=2` ile gerçek kapalı-4 vs çift açık-3 kıyaslaması), `g09`, `g12`, `g14`, `g15`, `g17`, `g19`, `g21`, `g23`, `g43` güncellendi ve ilgili testler eklendi.
+- **Öğretmen Modu takım adları ve kalan bot galibiyet düzeltmeleri:**
+  - `src/core/playerNames.ts` + `playerNames.test.ts` (4 test) eklendi ve **27/27 iki kişilik oyuna** (`g01`–`g24`, `g25`, `g27`, `g31`) bağlandı (`g38`, `g43` zaten destekliyordu). `g21` bot zamanlayıcı bağımlılığına `settings.teacherMode` eklendi.
+  - Kalan 11 `winner: 'p2'` → `winner: mode === 'bot' ? 'lose' : 'p2'` hatası (`g01`, `g02`, `g03`, `g09`, `g10`, `g11`, `g12`, `g18`, `g20`, `g22`, `g23`; `g24` dahil 24/24 strateji oyunu) düzeltildi.
+- **Görsel cila:**
+  - `src/index.css`: `.game-controls-pane` için `overflow-x: hidden;`.
+  - `src/components/GameFrame.tsx`: sonuç penceresinde tek skor/süre hücresinde `gridTemplateColumns: '1fr'`.
+  - `src/games/g26_dongu_esle/index.tsx`: `"Karoya Dokunuş:"` etiketine `rgba(255, 250, 240, 0.9)` açık arka plan kapsülü.
+- **Karşılaşılan hatalar ve çözümler:**
+  - İlk `typecheck`: `g03_arena_itisi/rules.ts(439)` (`ArenaMove` üzerinde `.to` yok) ve `g24_satranc/index.tsx(309)` (`findUndoIndex` argüman sırası ters) → ikisi de düzeltildi.
+  - İlk `npm test`: `g06_besli_kesisim/rules.test.ts` yeni çift açık-3 testi `(2,2)` hücresindeki açık dörtlü (`90_000`) nedeniyle `24` döndürdü → `(2,0)=2` eklenerek kapalı-4 (`12_000`) vs kırık-4 (`6_500`) vs çift açık-3 (`39_000`) senaryosu izole edildi.
+  - Tarayıcı alt ajanı (`flash`) sandbox proxy'si `127.0.0.1:4173/models/*.glb` isteklerine `HTTP 403` döndürdü (oysa `curl` ve gerçek yerel başsız Chromium `200 model/gltf-binary` döndürdü) → doğrulama yerel Chromium/Playwright (`--use-angle=swiftshader`) ile tamamlandı.
+- **Doğrulama ve canlı QA:**
+  - Komutlar: `npm run typecheck` (temiz), `npm run lint` (`0 warnings, 0 errors`, 172 dosya), `npm test` (`47 dosya, 256 test` geçti, `7.71s`), `npm run build` (`2.42s`, PWA precache `125` girdi / `4007.54 KiB`).
+  - Playwright Chromium QA (`vite preview` `127.0.0.1:4173`, `1366×768` ve `390×844`): **10/10 `.glb` `200 model/gltf-binary`**, `0` konsol/sayfa/ağ hatası (yalnızca Three.js `THREE.Clock` kullanımdan kalktı uyarısı). `#33` tüm araç/bariyer/duba 3B dokuları temiz; `#24` `hasUnicodeChess: false`, `pathCount: 45`, `Zor` Web Worker `1. e4 Nc6` yanıtı temiz; `#25`, `#01`, `#24`, `#05` Öğretmen Modu `"Aslanlar"` / `"Kartallar"` görüntülendi; `#25` sol panel `[326, 326, 'hidden']` ve tek `"Skor 0"` rozeti ortalı; `#26` mobil `"Karoya Dokunuş:"` açık kapsüllü; tüm mobil ekranlarda `scrollWidth = 390`.
+  - **Önceden mevcut gözlem (P1 dışı):** `#37 Kurbağa` 3D sahnesinde hem `nilufer.glb` hem yedek silindirler/köşe taşları/ahşap üst kenar görünmedi (kurbağalar temiz yüklendi); `#05 Mangala` çukur derinlikleri SwiftShader altında düz göründü; `#33` sol üst `Hamle: 0 / Par 4` metni dar sütunda sıkıştı. Sonraki turda incelenecek.
+  - Ekran görüntüleri (`test-artifacts/screenshots/p1-iyilestirmeleri/`): `g33-cikis-yolu-25d-desktop-1366x768.png`, `g37-kurbaga-3d-desktop-1366x768.png`, `g24-satranc-desktop-1366x768.png`, `g05-mangala-ogretmen-desktop-1366x768.png`, `g25-sonuc-desktop-1366x768.png`, `g37-kurbaga-mobile-390x844.png`, `g26-dongu-esle-mobile-390x844.png`, `g24-satranc-mobile-390x844.png`.
+  - `docs/ONERILER.md`: `#3`, `#6`, `#23` işaretlendi. Gerçek Android Chrome / iPhone Safari cihaz testi **beklemede**.
+
+### 2026-12-22 · P0 Kritik Hata Düzeltme Turu
+
+- **Çekirdek platform ve bot sonucu:**
+  - `src/core/storage.ts` & `storage.test.ts`: `loadSettings()` alan doğrulaması (`VALID_MUSIC_TRACKS`), `recordGameResult()` içinde `Number.isFinite` korumaları ve opsiyonel `dailyDateKey` parametresi.
+  - `src/App.tsx`: Gece yarısı güvenli `dailyKey` ve ölü `frog-viewport` sınıfının kaldırılması.
+  - `src/core/catalog.ts`: `g01_kopru_yarisi` ve `g43_peynir_pesinde` için `supportsDaily: false`.
+  - `src/components/GameFrame.tsx`: `disableFullscreenShortcut`, koşulsuz SFX ses düğmesi (`handleToggleSound`), Yardım penceresinde elle duraklatmayı koruyan `wasPausedBeforeHelpRef`, sabit `keydown` dinleyicisi (`keyHandlerRef`), `isVictory` içine `result.winner === 'p2'` eklenmesi.
+  - 12 bot oyununda (`g04`, `g05`, `g06`, `g07`, `g08`, `g13`, `g14`, `g15`, `g16`, `g17`, `g19`, `g21`) `winner: mode === 'bot' ? 'lose' : 'p2'` düzeltmesi.
+- **Müfredat oyunları (`g40`–`g42`):**
+  - `g41_kankalar`: `kankalar.css` → `styles.css`, tanımsız CSS değişkenleri düzeltildi, global SVG büyümesini engelleyen boyut kuralları (`46×46`, `118×92`, `20×20`), sağ el parmak sayım yönü (soldan sağa), `useResultRecorder` / `useSafeTimeout`, çift `<ConfettiOverlay>` temizliği ve `cancelTurkishSpeech()`.
+  - `g42_yirmi_icinde_islemler`: `yirmi.css` → `styles.css`, `TR_GEN`/`TR_ACC`/`TR_ABL` ek tabloları, cevap sızdırmayan `getKankaBridgeHint`, benzersiz `generateMath20Deck`, `Nokta Desteği` (`showFrame`) anahtarı, `1..20` tuş takımı (mobilde 5 sütun), renk körlüğü `×` işareti, konuşma iptali ve birim testleri.
+  - `g40_uzayda_sayi_ziplama`: `styles.css` değişken düzeltmesi, `useResultRecorder` / `useSafeTimeout`, `stateRef` ile yan etkilerin `setState` dışına alınması, CSS `transform`, `score: 100`.
+- **Kapak, görsel, klavye ve yumuşak kilitler:**
+  - `g37_kurbaga`: yeni 16:9 diorama kapak görseli üretilip `src/assets/covers/g37_kurbaga.webp` (720×405, 24.84 KB) olarak `GameCoverArt.tsx` içine eklendi; kırık JSX bloğu ve ölü `.frog-cover` CSS temizlendi.
+  - `g30_farki_bul`: ASCII güvenli `sky-${scene.id}-${panelKey}` gradyan kimlikleri, `onPointerCancel`, `relaxedTimer` (`∞`, ceza yok), `baseSeed` karıştırma + test, `useResultRecorder` / `useSafeTimeout`.
+  - `g29_hafiza_boya`: `baseSeed` karıştırma + 4 tur benzersizlik testi, `settings.colorblindPatterns` eşzamanlaması.
+  - `g39_resimli_sozler`: `disableFullscreenShortcut`, dialog açıkken klavye koruması, `#50` noktalama (`rs-punct`), `useResultRecorder`, `btn btn-icon` arşiv düğmeleri, son ampul kaybı ve Öğretmen Modu `revealAnswer(state, awardPoints)` + testler.
+  - `g25_hizli_goz`, `g27_tek_ortak`, `g28_hizli_dizilim`: `relaxedTimer` için `∞ Süresiz` göstergesi, `"Turu Bitir"` düğmesi ve otomatik bitiş/tik koruması.
+- **Geri alma, zamanlama, düzen ve oyun kuralları:**
+  - `g08`, `g09`, `g23`: `findUndoIndex` ile bot hamlesi tekrarını engelleyen geri alma.
+  - `g38_carpisan_sayilar`: çift `recordedRef` / `<ConfettiOverlay>` temizliği (ve kullanılmayan `useRef` içe aktarımı kaldırıldı), `winner` durumunda `canUndo` kilidi, `useSafeTimeout`, berabere alt başlığı ve `<SparkleBurst>` SVG içine kullanıcı koordinatlarıyla taşındı.
+  - `g13_doner_bolme`: `280 ms` dönüş gecikmesi, bot gecikmesi `850 ms` / Öğretmen Modu `1100 ms`.
+  - `g26_dongu_esle`: `startTimeRef` başlatması ve `132 px` hedef minyatüründe satır içi meşe çerçeve (masaüstünde sol sütuna yerleşim).
+  - `g10_dama` (60. sessiz hamlede hareketsiz kalan rakip için beraberlik yerine galibiyet + test tahtası düzeltmesi), `g11_go` (2. pasta sıra değişimi + test), `g19_yigin_dagit` (eşzamanlı 4'lü beraberlik + test), `g20_capraz_yaris` (`P2_OUT_SPEEDS`/`P2_BACK_SPEEDS` asimetrik hızlar + test), `g35_dusen_bilye` (`inventory.length === 0` galibiyet şartı ve `getSmartHint` + test), `g43_peynir_pesinde/StagePeynir.tsx` (`lastPointerTypeRef` erken dönüş üstüne alındı + `pointer: coarse` yedeği).
+- **Canlı tarayıcıda yakalanıp düzeltilen mobil üst çubuk hatası:**
+  - `390×844` mobil QA'da koşulsuz SFX düğmesi sonrası `#26 Döngü Eşle` (toplam 8 düğme) üst çubuğunun `279 px` yüksekliğe genişleyip başlığı ezdiği ve `#30 Farkı Bul` başlığının 3 satıra sarıldığı yakalandı.
+  - Çözüm: `src/index.css` içine `<= 520px` için `.game-topbar:has(.game-actions-row > :nth-child(6))` 2 satırlı ızgara düzeni ve `<= 460px` için `40×40 px` `.btn-icon` eklendi; `g41`/`g42` mobil bölüm etiketlerine (`kanka-label`, `yirmi-label`) okunaklı açık zemin eklendi.
+  - Yeniden doğrulamada `#26` üst çubuğu `279 px → 100 px`, `#30` üst çubuğu `100 px` (tek satır başlık + tam alt başlık) olarak sıfır yatay taşmayla doğrulandı.
+- **Doğrulama ve dokümantasyon:**
+  - Komutlar: `npm run typecheck` (temiz), `npm run lint` (`0 warnings, 0 errors`, 167 dosya), `npm test` (`46 dosya, 242 test` geçti), `npm run build` (`2.20s`, PWA precache `203` girdi, `7668.79 KiB`).
+  - Not: İlk `npm test` çalıştırmasında `g10_dama/rules.test.ts` yeni test tahtası `(0,0)` taşının atlayarak yemesine izin verdiği için başarısız oldu; tahta kurgusu düzeltilip tüm testler geçirildi.
+  - Tarayıcı QA: `vite preview` (`127.0.0.1:4173`), öykünülmüş başsız Chromium (`1366×768` ve `390×844`), katalog (43 oyun, `#37` 720×405 WebP kapağı, 0 kırık görsel), `#41`, `#42`, `#40`, `#39` (fiziksel `F` tam ekran tetiklemiyor), `#30`, `#26`, `#25` (Öğretmen Modu + Süresiz), `#38` doğrulandı; güncel derlemede `0` konsol/sayfa hatası. (İlk yeniden yüklemede `?v=2` önceki SW önbelleğini gösterdi; `?v=3` ile yeni paket temiz yüklendi.)
+  - Ekran görüntüleri: `test-artifacts/screenshots/p0-duzeltmeleri/` (`g41-kankalar-desktop-1366x768.png`, `g26-dongu-esle-desktop-1366x768.png`, `g42-yirmi-mobile-390x844.png`, `g26-dongu-esle-mobile-390x844.png`).
+  - Açık küçük görsel notlar (engelleyici değil): `#26` mobilde `"Karoya Dokunuş:"` etiketi su arka planında düşük kontrastlı; `#25` masaüstünde sol panelde yatay kaydırma çubuğu ve sonuç rozetinde sola hizalı `Skor 0`.
+  - `README.md` oyun sayısı `40 → 43` güncellendi. Gerçek Android Chrome / iPhone Safari cihaz testi **beklemede**.
 
 ### 2026-12-17 · #43 Peynir Peşinde — 3B Mutfak Dioramalı Strateji Oyunu
 

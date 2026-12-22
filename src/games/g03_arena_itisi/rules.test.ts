@@ -120,4 +120,26 @@ describe('g03_arena_itisi (Weighted Arena) rules', () => {
     expect(botMove).not.toBeNull()
     expect(validateArenaMove(state, botMove!.cells, botMove!.dirIndex)).not.toBeNull()
   })
+
+  it('takes immediate winning ejection move on kolay and orta difficulties', () => {
+    const stateEject: ArenaState = {
+      board: {
+        [hexKey(3, 0)]: { owner: 1, weight: 3 },
+        [hexKey(4, 0)]: { owner: 2, weight: 2 },
+        [hexKey(-2, 0)]: { owner: 1, weight: 1 },
+        [hexKey(-1, 0)]: { owner: 1, weight: 1 },
+      },
+      currentPlayer: 1,
+      ejected: { 1: 3, 2: 0 },
+      arenaPoints: { 1: 0, 2: 0 },
+      winner: null,
+      winReason: null,
+      moveCount: 10,
+    }
+    for (const diff of ['kolay', 'orta', 'zor'] as const) {
+      const m = pickArenaBotMove(stateEject, diff)
+      expect(m).not.toBeNull()
+      expect(applyArenaMove(stateEject, m!).winner).toBe(1)
+    }
+  })
 })

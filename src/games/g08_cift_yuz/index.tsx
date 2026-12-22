@@ -6,6 +6,7 @@ import { clearGameState, loadGameState, saveGameState } from '../../core/storage
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import {
   BOARD_SIZE,
   applyMove,
@@ -18,6 +19,7 @@ import {
 } from './rules'
 import type { ReversiState } from './rules'
 import { useResultRecorder } from '../../core/useResultRecorder'
+import { findUndoIndex } from '../../core/undo'
 
 interface SavedReversi {
   state: ReversiState
@@ -102,8 +104,13 @@ export default function CiftYuzGame({
     return map
   }, [state.lastFlipped, state.lastMove])
 
-  const p1Name = mode === 'bot' ? 'Sen (Fildişi)' : 'Fildişi'
-  const p2Name = mode === 'bot' ? 'Bot (Mercan)' : 'Mercan'
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Fildişi',
+    p2: 'Mercan',
+    bot: 'Bot',
+  })
+  const p1Name = mode === 'bot' && !(settings.teacherMode && settings.teacherP1Name.trim()) ? 'Sen (Fildişi)' : names.p1
+  const p2Name = mode === 'bot' ? 'Bot (Mercan)' : names.p2
 
   // Record game result
   useEffect(() => {
@@ -114,7 +121,7 @@ export default function CiftYuzGame({
     if (recordedRef.current) return
     recordedRef.current = true
 
-    const scoreSummary = `Fildişi ${counts.p1} – ${counts.p2} Mercan`
+    const scoreSummary = `${names.p1} ${counts.p1} – ${counts.p2} ${names.p2}`
     let payload: GameResultPayload
     if (state.winner === 'draw') {
       sfx.turn()
@@ -127,7 +134,7 @@ export default function CiftYuzGame({
     } else if (state.winner === 1) {
       sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Kazandın!' : 'Fildişi Kazandı!',
+        title: mode === 'bot' ? 'Kazandın!' : `${names.p1} Kazandı!`,
         subtitle: scoreSummary,
         winner: 'p1',
         score: counts.p1,
@@ -136,9 +143,9 @@ export default function CiftYuzGame({
       if (mode === 'bot') sfx.lose()
       else sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Bot Kazandı' : 'Mercan Kazandı!',
+        title: mode === 'bot' ? 'Bot Kazandı' : `${names.p2} Kazandı!`,
         subtitle: scoreSummary,
-        winner: 'p2',
+        winner: mode === 'bot' ? 'lose' : 'p2',
         score: counts.p1,
       }
     }
@@ -192,14 +199,8 @@ export default function CiftYuzGame({
   }
 
   const handleUndo = () => {
-    if (history.length === 0 || isBotTurn) return
-    let targetIdx = history.length - 1
-    if (mode === 'bot') {
-      // Roll back to the most recent state where it was Player 1's turn
-      while (targetIdx > 0 && history[targetIdx].currentPlayer !== 1) {
-        targetIdx--
-      }
-    }
+    const targetIdx = findUndoIndex(history, mode === 'bot', (s) => s.currentPlayer === 1)
+    if (targetIdx < 0 || isBotTurn) return
     setState(history[targetIdx])
     setHistory(history.slice(0, targetIdx))
     setResultModal(null)

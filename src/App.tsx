@@ -11,7 +11,7 @@ import {
   unlockMusic,
 } from './core/music'
 import type { MusicMood } from './core/music'
-import { getDailySeed } from './core/daily'
+import { getDailySeed, getTodayKey } from './core/daily'
 import { SettingsUpdateContext } from './core/settingsContext'
 import { clearGameState, loadAllStats, loadSettings, recordGameResult, saveSettings } from './core/storage'
 import type { AppSettings, GameCategory, GameMeta, GameResultPayload, GameStats } from './core/types'
@@ -71,9 +71,14 @@ export default function App() {
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
   const [stats, setStats] = useState<Record<string, GameStats>>(() => loadAllStats())
-  // dailySeed is fixed when the game opens, so crossing midnight mid-game
-  // does not swap the daily puzzle under the player.
-  const [active, setActive] = useState<{ meta: GameMeta; isDaily: boolean; dailySeed?: number } | null>(null)
+  // dailySeed and dailyKey are fixed when the game opens, so crossing midnight
+  // mid-game does not swap the daily puzzle or mark the wrong day completed.
+  const [active, setActive] = useState<{
+    meta: GameMeta
+    isDaily: boolean
+    dailySeed?: number
+    dailyKey?: string
+  } | null>(null)
   const catalogScroll = useRef(0)
 
   useLayoutEffect(() => {
@@ -116,7 +121,6 @@ export default function App() {
 
   const viewportClasses = [
     'app-viewport',
-    active?.meta.id === 'g37_kurbaga' ? 'frog-viewport' : '',
     gameSettings.reducedMotion ? 'reduced-motion' : '',
     settings.grayscaleTest ? 'grayscale-test' : '',
     settings.teacherMode ? 'teacher-mode' : '',
@@ -127,7 +131,7 @@ export default function App() {
 
   const handleRecordResult = (result: GameResultPayload) => {
     if (!active) return
-    const updated = recordGameResult(active.meta.id, result, active.isDaily)
+    const updated = recordGameResult(active.meta.id, result, active.isDaily, active.dailyKey)
     setStats(updated)
   }
 
@@ -140,7 +144,13 @@ export default function App() {
           onUpdateSettings={setSettings}
           onSelectGame={(meta, isDaily = false) => {
             catalogScroll.current = window.scrollY
-            setActive({ meta, isDaily, dailySeed: isDaily ? getDailySeed(meta.id) : undefined })
+            const today = isDaily ? getTodayKey() : undefined
+            setActive({
+              meta,
+              isDaily,
+              dailySeed: today ? getDailySeed(meta.id, today) : undefined,
+              dailyKey: today,
+            })
           }}
         />
       ) : (

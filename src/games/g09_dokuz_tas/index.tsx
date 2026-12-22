@@ -5,6 +5,8 @@ import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { findUndoIndex } from '../../core/undo'
+import { getPlayerNames } from '../../core/playerNames'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
 import {
   BOARD_EDGES,
@@ -115,6 +117,12 @@ export default function DokuzTasGame({
     }
   }, [state, history, mode, difficulty, meta.id])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: '1. Oyuncu',
+    p2: '2. Oyuncu',
+    bot: 'Bot',
+  })
+
   const resultPayload = useMemo<GameResultPayload | null>(() => {
     if (state.winner === null) return null
     const isP1 = state.winner === 1
@@ -125,12 +133,12 @@ export default function DokuzTasGame({
             ? 'Zafer! Değirmen Ustası Sensin'
             : 'Bot Oyunu Kazandı'
           : isP1
-            ? '1. Oyuncu (Fildişi) Kazandı!'
-            : '2. Oyuncu (Mercan) Kazandı!',
-      subtitle: `Kalan taşlar — Fildişi: ${countStones(state.board, 1)}, Mercan: ${countStones(state.board, 2)}`,
-      winner: isP1 ? 'p1' : 'p2',
+            ? `${names.p1} Kazandı!`
+            : `${names.p2} Kazandı!`,
+      subtitle: `Kalan taşlar — ${names.p1}: ${countStones(state.board, 1)}, ${names.p2}: ${countStones(state.board, 2)}`,
+      winner: isP1 ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
     }
-  }, [state.winner, state.board, mode])
+  }, [state.winner, state.board, mode, names.p1, names.p2])
 
   useEffect(() => {
     if (resultPayload && !recordedRef.current) {
@@ -247,12 +255,8 @@ export default function DokuzTasGame({
   }
 
   const handleUndo = () => {
-    if (history.length === 0) return
-    let idx = history.length - 1
-    if (mode === 'bot' && state.turn === 1) {
-      while (idx > 0 && history[idx].turn !== 1) idx--
-      if (idx > 0 && history[idx].pendingCapture) idx--
-    }
+    const idx = findUndoIndex(history, mode === 'bot', (s) => s.turn === 1 && !s.pendingCapture)
+    if (idx < 0) return
     setState(history[idx])
     setHistory((h) => h.slice(0, idx))
     setSelectedNode(null)
@@ -343,7 +347,7 @@ export default function DokuzTasGame({
           <div className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[0].hex }} />
             <span>
-              {mode === 'bot' ? 'Sen' : '1. Oyuncu'} {settings.colorblindPatterns ? TEAM_COLORS[0].symbol : ''}
+              {mode === 'bot' && !(settings.teacherMode && settings.teacherP1Name.trim()) ? 'Sen' : names.p1} {settings.colorblindPatterns ? TEAM_COLORS[0].symbol : ''}
             </span>
           </div>
           <div style={{ textAlign: 'right' }}>
@@ -358,7 +362,7 @@ export default function DokuzTasGame({
           <div className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[1].hex }} />
             <span>
-              {mode === 'bot' ? 'Bot' : '2. Oyuncu'} {settings.colorblindPatterns ? TEAM_COLORS[1].symbol : ''}
+              {mode === 'bot' ? 'Bot' : names.p2} {settings.colorblindPatterns ? TEAM_COLORS[1].symbol : ''}
             </span>
           </div>
           <div style={{ textAlign: 'right' }}>
@@ -574,8 +578,8 @@ export default function DokuzTasGame({
           />
           {state.winner
             ? state.winner === 1
-              ? '1. Oyuncu kazandı!'
-              : '2. Oyuncu kazandı!'
+              ? `${names.p1} kazandı!`
+              : `${names.p2} kazandı!`
             : isBotTurn
               ? 'Bot hamlesini hesaplıyor...'
               : state.pendingCapture

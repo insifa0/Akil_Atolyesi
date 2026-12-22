@@ -284,11 +284,12 @@ export interface ColoringRound {
 }
 
 export function generateColoringRound(baseSeed: number, roundIndex: number): ColoringRound {
-  const rng = mulberry32((baseSeed ^ Math.imul(roundIndex + 43, 2654435761)) >>> 0)
-  const order = seededShuffle(ILLUSTRATIONS, rng)
+  const orderRng = mulberry32(baseSeed >>> 0)
+  const order = seededShuffle(ILLUSTRATIONS, orderRng)
   const illustration = order[roundIndex % order.length]
+  const colorRng = mulberry32((baseSeed ^ Math.imul(roundIndex + 43, 2654435761)) >>> 0)
   const paletteIds = PAINT_PALETTE.map((p) => p.id)
-  const shuffledColors = seededShuffle(paletteIds, rng)
+  const shuffledColors = seededShuffle(paletteIds, colorRng)
 
   const targetColors: Record<string, PaintColorId> = {}
   let prevColor: PaintColorId | null = null

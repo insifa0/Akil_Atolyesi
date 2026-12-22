@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
@@ -21,8 +21,6 @@ const MODEL_URLS = {
   greenJump: `${BASE}models/kurbaga-yesil-jump.glb`,
   gold: `${BASE}models/kurbaga-altin.glb`,
 } as const
-
-preloadModels(Object.values(MODEL_URLS))
 
 const PAD_STEP = 1.18
 
@@ -148,6 +146,10 @@ export function KurbagaStage25D({
 }: KurbagaStage25DProps) {
   const textures = useTabletopTextures()
   const [hoveredPad, setHoveredPad] = useState<number | null>(null)
+
+  useEffect(() => {
+    preloadModels(Object.values(MODEL_URLS))
+  }, [])
 
   const targetSet = useMemo(() => new Set(legalTargets), [legalTargets])
 

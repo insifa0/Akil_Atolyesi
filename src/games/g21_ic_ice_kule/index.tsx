@@ -4,6 +4,7 @@ import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { scheduleBotMove } from '../../core/geometry'
+import { getPlayerNames } from '../../core/playerNames'
 import { TEAM_COLORS } from '../../core/types'
 import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from '../../core/types'
 import {
@@ -115,7 +116,13 @@ export default function IcIceKuleGame({
       const m = chooseBotMove(state, difficulty)
       if (m) commitMove(m.from, m.to.r, m.to.c)
     }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
-  }, [isBotTurn, state, difficulty, commitMove])
+  }, [isBotTurn, state, difficulty, commitMove, settings.reducedMotion, settings.teacherMode])
+
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Fildişi',
+    p2: 'Mercan',
+    bot: 'Bot',
+  })
 
   useEffect(() => {
     if (state.winner && !recordedRef.current) {
@@ -133,15 +140,15 @@ export default function IcIceKuleGame({
             }
           : state.winner === 'p1'
             ? {
-                title: mode === 'bot' ? 'Kazandın!' : 'Fildişi Kazandı!',
+                title: mode === 'bot' ? 'Kazandın!' : `${names.p1} Kazandı!`,
                 subtitle: sub,
                 winner: 'p1',
                 score: 25,
               }
             : {
-                title: mode === 'bot' ? 'Bot Kazandı' : 'Mercan Kazandı!',
+                title: mode === 'bot' ? 'Bot Kazandı' : `${names.p2} Kazandı!`,
                 subtitle: sub,
-                winner: 'p2',
+                winner: mode === 'bot' ? 'lose' : 'p2',
                 score: 5,
               }
       if (state.winner === 'p1') sfx.win()
@@ -430,7 +437,7 @@ export default function IcIceKuleGame({
       </div>
 
       {/* Top Reserve (P2 / Bot) */}
-      {renderReserveRow('p2', mode === 'bot' ? 'Bot Rezervi' : 'Mercan Rezervi')}
+      {renderReserveRow('p2', mode === 'bot' ? 'Bot Rezervi' : `${names.p2} Rezervi`)}
 
       {/* 4x4 Gobblet Board SVG */}
       <div className="oak-frame">
@@ -611,7 +618,7 @@ export default function IcIceKuleGame({
       </div>
 
       {/* Bottom Reserve (P1) */}
-      {renderReserveRow('p1', 'Fildişi Rezervi')}
+      {renderReserveRow('p1', `${names.p1} Rezervi`)}
 
       {/* Neutral Memory Legend */}
       <div className="status-bar" style={{ padding: '7px 12px', fontSize: '0.76rem' }}>
@@ -624,8 +631,8 @@ export default function IcIceKuleGame({
             : isBotTurn
               ? 'Bot düşünüyor...'
               : state.turn === 'p1'
-                ? 'Sıra: Fildişi'
-                : 'Sıra: Mercan'}
+                ? `Sıra: ${names.p1}`
+                : `Sıra: ${names.p2}`}
         </span>
       </div>
     </GameFrame>

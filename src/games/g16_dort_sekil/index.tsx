@@ -6,6 +6,7 @@ import { clearGameState, loadGameState, saveGameState } from '../../core/storage
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import {
   BOARD_SIZE,
   SHAPES,
@@ -217,6 +218,12 @@ export default function DortSekilGame({
     }
   }, [state, history, mode, meta.id])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Fildişi',
+    p2: 'Mercan',
+    bot: 'Bot',
+  })
+
   // Record finish
   useEffect(() => {
     if (state.winner === null) {
@@ -235,7 +242,7 @@ export default function DortSekilGame({
     if (state.winner === 1) {
       sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Kazandın!' : 'Fildişi Kazandı!',
+        title: mode === 'bot' ? 'Kazandın!' : `${names.p1} Kazandı!`,
         subtitle: reasonText,
         winner: 'p1',
       }
@@ -243,15 +250,15 @@ export default function DortSekilGame({
       if (mode === 'bot') sfx.lose()
       else sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Bot Kazandı' : 'Mercan Kazandı!',
+        title: mode === 'bot' ? 'Bot Kazandı' : `${names.p2} Kazandı!`,
         subtitle: reasonText,
-        winner: 'p2',
+        winner: mode === 'bot' ? 'lose' : 'p2',
       }
     }
 
     setResultModal(payload)
     recordResult(payload)
-  }, [state.winner, state.winReason, mode, recordResult])
+  }, [state.winner, state.winReason, mode, names.p1, names.p2, recordResult])
 
   const commitMove = useCallback((index: number, shape: QuantikShape) => {
     if (!isValidMove(state, index, shape)) return
@@ -338,8 +345,8 @@ export default function DortSekilGame({
   const winSet = useMemo(() => new Set(state.winningGroup), [state.winningGroup])
   const conflictSet = useMemo(() => new Set(conflictCells), [conflictCells])
 
-  const p1Name = mode === 'bot' ? 'Sen (Fildişi)' : 'Fildişi'
-  const p2Name = mode === 'bot' ? 'Bot (Mercan)' : 'Mercan'
+  const p1Name = mode === 'bot' && !(settings.teacherMode && settings.teacherP1Name.trim()) ? 'Sen (Fildişi)' : names.p1
+  const p2Name = mode === 'bot' ? 'Bot (Mercan)' : names.p2
 
   return (
     <GameFrame

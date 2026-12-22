@@ -5,6 +5,7 @@ import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { scheduleBotMove } from '../../core/geometry'
+import { getPlayerNames } from '../../core/playerNames'
 import { TEAM_COLORS } from '../../core/types'
 import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from '../../core/types'
 import {
@@ -114,6 +115,11 @@ export default function YorungeYiginiGame({
     [state, selectedPit],
   )
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Fildişi',
+    p2: 'Mercan',
+    bot: 'Bot',
+  })
   const isBotTurn = mode === 'bot' && state.turn === 'p2' && state.winner === null
 
   const commitMove = useCallback(
@@ -140,10 +146,10 @@ export default function YorungeYiginiGame({
         sfx.capture()
         const who =
           next.lastMove.player === 'p1'
-            ? 'Fildişi'
+            ? names.p1
             : mode === 'bot'
               ? 'Bot'
-              : 'Mercan'
+              : names.p2
         const colorName =
           next.lastMove.capturedColor !== null ? DISK_META[next.lastMove.capturedColor].name : ''
         setCallout({
@@ -186,15 +192,15 @@ export default function YorungeYiginiGame({
             }
           : state.winner === 'p1'
             ? {
-                title: mode === 'bot' ? 'Kazandın!' : 'Fildişi Kazandı!',
+                title: mode === 'bot' ? 'Kazandın!' : `${names.p1} Kazandı!`,
                 subtitle: `Skor: ${p1Score} – ${p2Score}`,
                 winner: 'p1',
                 score: p1Score,
               }
             : {
-                title: mode === 'bot' ? 'Bot Kazandı' : 'Mercan Kazandı!',
+                title: mode === 'bot' ? 'Bot Kazandı' : `${names.p2} Kazandı!`,
                 subtitle: `Skor: ${p2Score} – ${p1Score}`,
-                winner: 'p2',
+                winner: mode === 'bot' ? 'lose' : 'p2',
                 score: p1Score,
               }
       if (state.winner === 'p1') sfx.win()
@@ -269,8 +275,8 @@ export default function YorungeYiginiGame({
   const getDiskFill = (color: DiskColor) =>
     settings.colorblindPatterns ? DISK_META[color].pattern : DISK_META[color].grad
 
-  const p2Label = mode === 'bot' ? 'Bot (Üst)' : 'Mercan (Üst)'
-  const p1Label = 'Fildişi (Alt)'
+  const p2Label = mode === 'bot' ? 'Bot (Üst)' : `${names.p2} (Üst)`
+  const p1Label = `${names.p1} (Alt)`
 
   return (
     <GameFrame
@@ -575,8 +581,8 @@ export default function YorungeYiginiGame({
                     : isBotTurn
                       ? 'Bot Düşünüyor'
                       : state.turn === 'p1'
-                        ? 'Sıra: Fildişi'
-                        : 'Sıra: Mercan'}
+                        ? `Sıra: ${names.p1}`
+                        : `Sıra: ${names.p2}`}
                 </text>
                 <text
                   x={CX}

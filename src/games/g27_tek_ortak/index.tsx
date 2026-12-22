@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GameFrame } from '../../components/GameFrame'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import type { Difficulty, GameComponentProps, GameResultPayload } from '../../core/types'
 import {
   DOBBLE_SYMBOLS,
@@ -616,6 +617,10 @@ export default function TekOrtakGame({
     [isDaily, dailySeed],
   )
 
+  const names = getPlayerNames(settings, false, {
+    p1: 'Alt Oyuncu (P1)',
+    p2: 'Üst Oyuncu (P2)',
+  })
   const relaxedTimer = settings.teacherMode && settings.teacherRelaxedTimer
   useEffect(() => {
     if (mode !== 'solo' || paused || result || relaxedTimer) return
@@ -633,8 +638,8 @@ export default function TekOrtakGame({
 
   // Last-seconds tick sound lives outside the state updater (StrictMode-safe).
   useEffect(() => {
-    if (mode === 'solo' && !result && timeLeft > 0 && timeLeft <= 5) sfx.tick()
-  }, [timeLeft, mode, result])
+    if (mode === 'solo' && !result && !relaxedTimer && timeLeft > 0 && timeLeft <= 5) sfx.tick()
+  }, [timeLeft, mode, result, relaxedTimer])
 
   useEffect(() => {
     if (mode !== 'split' || result) return
@@ -642,19 +647,27 @@ export default function TekOrtakGame({
     return () => window.clearInterval(id)
   }, [mode, result])
 
+  const finishSoloSession = useCallback(
+    (manual = false) => {
+      if (mode !== 'solo' || result || recordedRef.current) return
+      recordedRef.current = true
+      const payload: GameResultPayload = {
+        title: hits >= 15 ? 'Şimşek Refleks!' : manual ? 'Tur Tamamlandı!' : 'Süre Doldu!',
+        subtitle: `${hits} eşleşme bulundu • PG(2,${order}) destesi`,
+        winner: hits >= 6 || (manual && hits > 0) ? 'win' : 'lose',
+        score,
+      }
+      sfx.win()
+      setResult(payload)
+      recordResult(payload)
+    },
+    [mode, result, hits, order, score, recordResult],
+  )
+
   useEffect(() => {
-    if (mode !== 'solo' || timeLeft > 0 || result || recordedRef.current) return
-    recordedRef.current = true
-    const payload: GameResultPayload = {
-      title: hits >= 15 ? 'Şimşek Refleks!' : 'Süre Doldu!',
-      subtitle: `${hits} eşleşme bulundu • PG(2,${order}) destesi`,
-      winner: hits >= 6 ? 'win' : 'lose',
-      score,
-    }
-    sfx.win()
-    setResult(payload)
-    recordResult(payload)
-  }, [mode, timeLeft, result, hits, order, score, recordResult])
+    if (mode !== 'solo' || relaxedTimer || timeLeft > 0 || result || recordedRef.current) return
+    finishSoloSession(false)
+  }, [mode, relaxedTimer, timeLeft, result, finishSoloSession])
 
   const handleSoloPick = (symId: number) => {
     if (paused || result || hitSymbol !== null) return
@@ -694,15 +707,15 @@ export default function TekOrtakGame({
       setP2Score(nextP2)
       triggerCallout('BULDUN! ⚡')
       setToast({
-        text: `${player === 'p1' ? 'Alt Oyuncu (P1)' : 'Üst Oyuncu (P2)'} "${DOBBLE_SYMBOLS[symId].name}" buldu!`,
+        text: `${player === 'p1' ? names.p1 : names.p2} "${DOBBLE_SYMBOLS[symId].name}" buldu!`,
         kind: 'success',
       })
 
       if (nextP1 >= SPLIT_TARGET || nextP2 >= SPLIT_TARGET) {
         const winner = nextP1 > nextP2 ? 'p1' : 'p2'
         const payload: GameResultPayload = {
-          title: winner === 'p1' ? 'Alt Oyuncu (P1) Kazandı!' : 'Üst Oyuncu (P2) Kazandı!',
-          subtitle: `P1 ${nextP1} — P2 ${nextP2} • PG(2,${order})`,
+          title: winner === 'p1' ? `${names.p1} Kazandı!` : `${names.p2} Kazandı!`,
+          subtitle: `${names.p1} ${nextP1} — ${names.p2} ${nextP2} • PG(2,${order})`,
           winner,
           score: Math.max(nextP1, nextP2),
         }
@@ -801,8 +814,8 @@ export default function TekOrtakGame({
           <div className="score-row">
             <div className="score-box active">
               <span className="score-label">⏱️ Süre</span>
-              <span className="score-val" style={{ color: timeLeft <= 10 ? '#EF4444' : undefined }}>
-                {timeLeft}s
+              <span className="score-val" style={{ color: !relaxedTimer && timeLeft <= 10 ? '#EF4444' : undefined }}>
+                {relaxedTimer ? '∞ Süresiz' : `${timeLeft}s`}
               </span>
             </div>
             <div className="score-box">
@@ -810,6 +823,16 @@ export default function TekOrtakGame({
               <span className="score-val">{score}</span>
             </div>
           </div>
+
+          {relaxedTimer && !result && (
+            <button
+              type="button"
+              className="btn btn-sm btn-oak"
+              onClick={() => finishSoloSession(true)}
+            >
+              Turu Bitir
+            </button>
+          )}
 
           {/* Vibrant Sunny Toybox Countdown Bar */}
           <div
@@ -915,7 +938,7 @@ export default function TekOrtakGame({
                 }}
               >
                 <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0369A1' }}>
-                  {p2Locked ? '❄️ Kilitli (1 sn)...' : 'Üst Oyuncu (P2) Kartı'}
+                  {p2Locked ? '❄️ Kilitli (1 sn)...' : `${names.p2} Kartı`}
                 </span>
                 <span className="font-mono" style={{ color: '#0284C7', fontWeight: 800 }}>
                   {p2Score}/{SPLIT_TARGET}
@@ -968,7 +991,7 @@ export default function TekOrtakGame({
                 }}
               >
                 <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#9F1239' }}>
-                  {p1Locked ? '❄️ Kilitli (1 sn)...' : 'Alt Oyuncu (P1) Kartı'}
+                  {p1Locked ? '❄️ Kilitli (1 sn)...' : `${names.p1} Kartı`}
                 </span>
                 <span className="font-mono" style={{ color: '#E11D48', fontWeight: 800 }}>
                   {p1Score}/{SPLIT_TARGET}

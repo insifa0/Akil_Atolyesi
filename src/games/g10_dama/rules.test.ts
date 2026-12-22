@@ -121,4 +121,25 @@ describe('g10_dama (Dama — Türk Daması & Klasik Çapraz Dama)', () => {
     const dest = legal[0].path[legal[0].path.length - 1]
     expect(fake.board[dest.r][dest.c]?.king).toBe(false)
   })
+
+  it('awards a win instead of a draw when opponent is immobilized on the 60th quiet move', () => {
+    const board = emptyBoard()
+    // P1 man at (1,1) slides sideways to (1,0), trapping P2 man at (0,0) with no moves or jumps
+    board[0][0] = { owner: 2, king: false }
+    board[0][1] = { owner: 1, king: false }
+    board[0][2] = { owner: 1, king: false }
+    board[2][0] = { owner: 1, king: false }
+    board[1][1] = { owner: 1, king: false }
+    const state: DamaState = {
+      ...createInitialState('turk'),
+      board,
+      turn: 1,
+      noCaptureMoves: 59,
+    }
+    const move = getLegalMoves(state).find((m) => m.from.r === 1 && m.from.c === 1 && m.path[0].r === 1 && m.path[0].c === 0)
+    expect(move).toBeDefined()
+    const next = applyMove(state, move!)
+    expect(next.noCaptureMoves).toBe(60)
+    expect(next.winner).toBe(1)
+  })
 })

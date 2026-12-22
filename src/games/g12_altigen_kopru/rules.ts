@@ -306,11 +306,11 @@ function bridgeHeuristicBonus(board: readonly (readonly Cell[])[], r: number, c:
 
   // 3. Edge-bridge connection bonus (distance 1 from own edge with 2 empty carriers)
   if (player === 2) {
-    if (c === 1 && r > 0 && board[r][0] === 0 && board[r - 1][0] === 0) bonus += 14
-    if (c === size - 2 && r < size - 1 && board[r][size - 1] === 0 && board[r + 1][size - 1] === 0) bonus += 14
+    if (c === 1 && r < size - 1 && board[r][0] === 0 && board[r + 1][0] === 0) bonus += 14
+    if (c === size - 2 && r > 0 && board[r][size - 1] === 0 && board[r - 1][size - 1] === 0) bonus += 14
   } else {
-    if (r === 1 && c > 0 && board[0][c] === 0 && board[0][c - 1] === 0) bonus += 14
-    if (r === size - 2 && c < size - 1 && board[size - 1][c] === 0 && board[size - 1][c + 1] === 0) bonus += 14
+    if (r === 1 && c < size - 1 && board[0][c] === 0 && board[0][c + 1] === 0) bonus += 14
+    if (r === size - 2 && c > 0 && board[size - 1][c] === 0 && board[size - 1][c - 1] === 0) bonus += 14
   }
 
   return bonus
@@ -366,6 +366,13 @@ export function pickHexBotAction(state: HexState, difficulty: Difficulty): HexAc
   })
 
   scored.sort((a, b) => b.val - a.val)
+
+  if (scored[0].val >= 100000) {
+    return { type: 'place', r: scored[0].cell.r, c: scored[0].cell.c }
+  }
+  if (difficulty === 'orta' && scored[0].val >= 5000) {
+    return { type: 'place', r: scored[0].cell.r, c: scored[0].cell.c }
+  }
 
   if (difficulty === 'kolay') {
     const pool = scored.slice(0, Math.min(10, scored.length))

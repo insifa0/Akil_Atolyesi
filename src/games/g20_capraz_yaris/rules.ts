@@ -32,6 +32,8 @@ export interface SquadroState {
 
 export const OUT_SPEEDS: readonly number[] = [1, 3, 2, 3, 1]
 export const BACK_SPEEDS: readonly number[] = [3, 1, 2, 1, 3]
+export const P2_OUT_SPEEDS: readonly number[] = [3, 1, 2, 1, 3]
+export const P2_BACK_SPEEDS: readonly number[] = [1, 3, 2, 3, 1]
 export const WIN_FINISHED_TARGET = 4
 
 export function createInitialSquadroState(): SquadroState {
@@ -55,8 +57,10 @@ export function createInitialSquadroState(): SquadroState {
   }
 }
 
-export function getPieceSpeed(piece: SquadroPiece): number {
-  return piece.dir === 'out' ? OUT_SPEEDS[piece.lane] : BACK_SPEEDS[piece.lane]
+export function getPieceSpeed(piece: SquadroPiece, player: Player = 1): number {
+  const outSpeeds = player === 1 ? OUT_SPEEDS : P2_OUT_SPEEDS
+  const backSpeeds = player === 1 ? BACK_SPEEDS : P2_BACK_SPEEDS
+  return piece.dir === 'out' ? outSpeeds[piece.lane] : backSpeeds[piece.lane]
 }
 
 /**
@@ -101,7 +105,7 @@ export function previewSquadroMove(state: SquadroState, lane: number): SquadroPr
   const piece = state.pieces[player][lane]
   if (piece.finished) return null
 
-  const speed = getPieceSpeed(piece)
+  const speed = getPieceSpeed(piece, player)
   const delta = piece.dir === 'out' ? 1 : -1
   let curPos = piece.pos
   let nextDir: Direction = piece.dir
@@ -210,10 +214,10 @@ export function applySquadroMove(state: SquadroState, lane: number): SquadroStat
 /**
  * Estimates turns remaining for a single piece to finish its round trip.
  */
-function turnsRemaining(piece: SquadroPiece): number {
+function turnsRemaining(piece: SquadroPiece, player: Player): number {
   if (piece.finished) return 0
-  const outSpeed = OUT_SPEEDS[piece.lane]
-  const backSpeed = BACK_SPEEDS[piece.lane]
+  const outSpeed = (player === 1 ? OUT_SPEEDS : P2_OUT_SPEEDS)[piece.lane]
+  const backSpeed = (player === 1 ? BACK_SPEEDS : P2_BACK_SPEEDS)[piece.lane]
   if (piece.dir === 'out') {
     const outTurns = Math.ceil((6 - piece.pos) / outSpeed)
     const backTurns = Math.ceil(6 / backSpeed)
@@ -228,8 +232,8 @@ function evaluateSquadro(state: SquadroState, perspective: Player): number {
   if (state.winner === opp) return -100000
 
   // Sort pieces by turns remaining and sum the best 4 (since only 4 need to finish!)
-  const myRem = state.pieces[perspective].map(turnsRemaining).sort((a, b) => a - b)
-  const oppRem = state.pieces[opp].map(turnsRemaining).sort((a, b) => a - b)
+  const myRem = state.pieces[perspective].map((p) => turnsRemaining(p, perspective)).sort((a, b) => a - b)
+  const oppRem = state.pieces[opp].map((p) => turnsRemaining(p, opp)).sort((a, b) => a - b)
 
   const myTop4 = myRem[0] + myRem[1] + myRem[2] + myRem[3]
   const oppTop4 = oppRem[0] + oppRem[1] + oppRem[2] + oppRem[3]

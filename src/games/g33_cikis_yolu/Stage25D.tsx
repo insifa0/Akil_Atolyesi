@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { ThreeEvent } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
@@ -29,8 +29,6 @@ const MODEL_URLS = {
   barrier: `${BASE}models/bariyer.glb`,
   cone: `${BASE}models/duba.glb`,
 } as const
-
-preloadModels(Object.values(MODEL_URLS))
 
 const CELL = 1.0
 const HALF_BOARD = (GRID_SIZE * CELL) / 2 // 3.0
@@ -371,6 +369,10 @@ export function CikisYoluStage25D({
 }: CikisYoluStage25DProps) {
   const textures = useTabletopTextures()
   const [drag, setDrag] = useState<Drag3DState | null>(null)
+
+  useEffect(() => {
+    preloadModels(Object.values(MODEL_URLS))
+  }, [])
 
   const selectedVehicle = level.vehicles[selectedIdx]
   const selectedRange = useMemo(

@@ -514,6 +514,40 @@ export function getHint(
   return missing ?? fromClean[0] ?? null
 }
 
+export type SmartGravityHint =
+  | { action: 'place'; placement: GravityPlacement }
+  | { action: 'remove'; tower: PlacedTower }
+
+export function getSmartHint(
+  level: GravityLevel,
+  currentTowers: readonly PlacedTower[],
+  remainingInventory: readonly TowerKind[],
+): SmartGravityHint | null {
+  const fromCur = solveGravityMaze(level, currentTowers, remainingInventory)
+  if (fromCur && fromCur.length > 0) {
+    return { action: 'place', placement: fromCur[0] }
+  }
+  const fromClean = solveGravityMaze(level)
+  if (!fromClean) return null
+
+  const wrongTower = currentTowers.find(
+    (t) =>
+      !t.fixed &&
+      !fromClean.some(
+        (p) => p.kind === t.kind && p.x === t.x && p.y === t.y && p.rot === t.rot,
+      ),
+  )
+  if (wrongTower) {
+    return { action: 'remove', tower: wrongTower }
+  }
+
+  const missing = fromClean.find(
+    (p) => !currentTowers.some((t) => !t.fixed && t.kind === p.kind && t.x === p.x && t.y === p.y && t.rot === p.rot),
+  )
+  const fallback = missing ?? fromClean[0]
+  return fallback ? { action: 'place', placement: fallback } : null
+}
+
 export function getDailyLevelIndex(seed: number): number {
   const rng = mulberry32(seed)
   return Math.floor(rng() * GRAVITY_LEVELS.length)

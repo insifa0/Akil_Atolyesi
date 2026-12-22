@@ -4,7 +4,12 @@ import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
+import { findUndoIndex } from '../../core/undo'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { ChessPieceGroup, ChessPieceIcon } from './ChessPiecesSvg'
+import type { BotWorkerRequest, BotWorkerResponse } from './bot.worker'
 import {
   applyMove,
   chooseBotMove,
@@ -13,8 +18,7 @@ import {
   getLegalMoves,
   rcToSq,
 } from './rules'
-import type { ChessMove, ChessPiece, ChessState, PieceType, PromoType } from './rules'
-import { useResultRecorder } from '../../core/useResultRecorder'
+import type { ChessMove, ChessState, PromoType } from './rules'
 
 interface SavedData {
   state: ChessState
@@ -27,80 +31,14 @@ const CELL = 44
 const PAD = 18
 const SVG_SIZE = PAD * 2 + 8 * CELL
 
-const PIECE_GLYPHS: Record<PieceType, string> = {
-  k: '♚',
-  q: '♛',
-  r: '♜',
-  b: '♝',
-  n: '♞',
-  p: '♟',
-}
-
-const PROMO_OPTIONS: readonly { type: PromoType; label: string; glyph: string }[] = [
-  { type: 'q', label: 'Vezir', glyph: '♛' },
-  { type: 'r', label: 'Kale', glyph: '♜' },
-  { type: 'b', label: 'Fil', glyph: '♝' },
-  { type: 'n', label: 'At', glyph: '♞' },
+const PROMO_OPTIONS: readonly { type: PromoType; label: string }[] = [
+  { type: 'q', label: 'Vezir' },
+  { type: 'r', label: 'Kale' },
+  { type: 'b', label: 'Fil' },
+  { type: 'n', label: 'At' },
 ]
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const
-
-function renderPieceIcon(
-  piece: ChessPiece,
-  cx: number,
-  cy: number,
-  colorblind: boolean,
-  animClass?: string,
-  animKey?: string,
-) {
-  const isWhite = piece.color === 'w'
-  const fill = colorblind
-    ? isWhite
-      ? 'url(#pat-ivory)'
-      : 'url(#pat-coral)'
-    : isWhite
-      ? '#FFFDF5'
-      : '#231D1A'
-  const stroke = isWhite ? '#5B4021' : '#F3E8D0'
-
-  return (
-    <g
-      key={animKey}
-      className={animClass}
-      style={{
-        pointerEvents: 'none',
-        transformBox: 'fill-box',
-        transformOrigin: 'center',
-      }}
-      filter="url(#piece-shadow)"
-    >
-      {colorblind && (
-        <circle
-          cx={cx}
-          cy={cy}
-          r={17.5}
-          fill={isWhite ? 'rgba(243, 232, 208, 0.25)' : 'rgba(219, 104, 88, 0.28)'}
-          stroke={isWhite ? '#F3E8D0' : '#DB6858'}
-          strokeWidth={1.6}
-          strokeDasharray={isWhite ? undefined : '3 2'}
-        />
-      )}
-      <text
-        x={cx}
-        y={cy + 11.5}
-        textAnchor="middle"
-        fontSize="31"
-        fontWeight="700"
-        fill={isWhite ? (colorblind ? '#FFF8E8' : fill) : colorblind ? '#DB6858' : fill}
-        stroke={stroke}
-        strokeWidth={isWhite ? 1.15 : 0.95}
-        paintOrder="stroke"
-      >
-        {PIECE_GLYPHS[piece.type]}
-      </text>
-    </g>
-  )
-}
 
 export default function SatrancGame({
   meta,
@@ -119,10 +57,16 @@ export default function SatrancGame({
   const [sparkle, setSparkle] = useState<{ x: number; y: number; color: string; key: number } | null>(null)
   const [callout, setCallout] = useState<{ text: string; tone: 'bonus' | 'win' | 'error'; key: number } | null>(null)
   const [resultDismissed, setResultDismissed] = useState(false)
-  const recordedRef = useRef(false)
   const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
   const fxIdRef = useRef(0)
   const prevStateRef = useRef(state)
+  const workerRef = useRef<Worker | null>(null)
+  const workerReqIdRef = useRef(0)
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Beyaz',
+    p2: 'Siyah',
+    bot: 'Bot',
+  })
 
   useEffect(() => {
     if (!sparkle) return
@@ -174,6 +118,13 @@ export default function SatrancGame({
     }
   }, [state, history, mode, difficulty, meta.id])
 
+  useEffect(() => {
+    return () => {
+      workerRef.current?.terminate()
+      workerRef.current = null
+    }
+  }, [])
+
   const resultPayload = useMemo<GameResultPayload | null>(() => {
     if (state.winner === null) return null
     const drawSubtitle =
@@ -181,7 +132,9 @@ export default function SatrancGame({
         ? 'Pat! Yasal hamle kalmadı.'
         : state.status === 'draw_insufficient'
           ? 'Yetersiz materyal nedeniyle beraberlik.'
-          : '50 hamle kuralı nedeniyle beraberlik.'
+          : state.status === 'draw_repetition'
+            ? 'Üç kez konum tekrarı nedeniyle beraberlik.'
+            : '50 hamle kuralı nedeniyle beraberlik.'
     return {
       title:
         state.winner === 'draw'
@@ -191,30 +144,31 @@ export default function SatrancGame({
               ? 'Şah Mat! Oyunu Kazandın'
               : 'Şah Mat! Bot Kazandı'
             : state.winner === 'w'
-              ? 'Şah Mat! Beyaz Kazandı'
-              : 'Şah Mat! Siyah Kazandı',
+              ? `Şah Mat! ${names.p1} Kazandı`
+              : `Şah Mat! ${names.p2} Kazandı`,
       subtitle:
         state.winner === 'draw'
           ? drawSubtitle
           : `${state.fullMoveNumber} hamlede şah-mat ile sonuçlandı.`,
-      winner: state.winner === 'draw' ? 'draw' : state.winner === 'w' ? 'p1' : 'p2',
+      winner: state.winner === 'draw' ? 'draw' : state.winner === 'w' ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
     }
-  }, [state.winner, state.status, state.fullMoveNumber, mode])
+  }, [state.winner, state.status, state.fullMoveNumber, mode, names.p1, names.p2])
 
+  const prevWinnerRef = useRef<ChessState['winner']>(null)
   useEffect(() => {
-    if (resultPayload && !recordedRef.current) {
-      recordedRef.current = true
-      if (resultPayload.winner === 'draw') {
-        sfx.turn()
-      } else if (mode === 'bot') {
-        if (resultPayload.winner === 'p1') sfx.win()
-        else sfx.lose()
-      } else {
-        sfx.win()
-      }
-      recordResult(resultPayload)
+    const prevWinner = prevWinnerRef.current
+    prevWinnerRef.current = state.winner
+    if (!resultPayload || prevWinner !== null) return
+    if (resultPayload.winner === 'draw') {
+      sfx.turn()
+    } else if (mode === 'bot') {
+      if (resultPayload.winner === 'p1') sfx.win()
+      else sfx.lose()
+    } else {
+      sfx.win()
     }
-  }, [resultPayload, mode, recordResult])
+    recordResult(resultPayload)
+  }, [resultPayload, state.winner, mode, recordResult])
 
   const isBotTurn = mode === 'bot' && state.turn === 'b' && state.winner === null
 
@@ -251,13 +205,74 @@ export default function SatrancGame({
 
   useEffect(() => {
     if (!isBotTurn) return
-    const delay = settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850
-    const timer = window.setTimeout(() => {
-      const botMove = chooseBotMove(state, difficulty)
-      if (botMove) commitMove(botMove)
-    }, delay)
-    return () => window.clearTimeout(timer)
-  }, [isBotTurn, state, difficulty, settings.reducedMotion, commitMove])
+    const reqId = ++workerReqIdRef.current
+    const minDelay = settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850
+    const startedAt = Date.now()
+    let cancelled = false
+    let applyTimer: number | null = null
+
+    const deliver = (botMove: ChessMove | null) => {
+      if (cancelled || reqId !== workerReqIdRef.current || !botMove) return
+      const wait = Math.max(0, minDelay - (Date.now() - startedAt))
+      applyTimer = window.setTimeout(() => {
+        if (!cancelled && reqId === workerReqIdRef.current) {
+          commitMove(botMove)
+        }
+      }, wait)
+    }
+
+    const runSyncFallback = () => {
+      applyTimer = window.setTimeout(() => {
+        if (cancelled || reqId !== workerReqIdRef.current) return
+        const botMove = chooseBotMove(state, difficulty)
+        if (botMove) commitMove(botMove)
+      }, minDelay)
+    }
+
+    try {
+      if (typeof Worker === 'undefined') {
+        runSyncFallback()
+      } else {
+        if (!workerRef.current) {
+          workerRef.current = new Worker(new URL('./bot.worker.ts', import.meta.url), {
+            type: 'module',
+          })
+        }
+        const worker = workerRef.current
+        const onMessage = (event: MessageEvent<BotWorkerResponse>) => {
+          if (event.data.id !== reqId) return
+          deliver(event.data.move)
+        }
+        const onError = () => {
+          worker.removeEventListener('message', onMessage)
+          worker.removeEventListener('error', onError)
+          worker.terminate()
+          workerRef.current = null
+          runSyncFallback()
+        }
+        worker.addEventListener('message', onMessage)
+        worker.addEventListener('error', onError)
+        const payload: BotWorkerRequest = { id: reqId, state, difficulty }
+        worker.postMessage(payload)
+
+        return () => {
+          cancelled = true
+          workerReqIdRef.current++
+          if (applyTimer !== null) window.clearTimeout(applyTimer)
+          worker.removeEventListener('message', onMessage)
+          worker.removeEventListener('error', onError)
+        }
+      }
+    } catch {
+      runSyncFallback()
+    }
+
+    return () => {
+      cancelled = true
+      workerReqIdRef.current++
+      if (applyTimer !== null) window.clearTimeout(applyTimer)
+    }
+  }, [isBotTurn, state, difficulty, settings.reducedMotion, settings.teacherMode, commitMove])
 
   const handleSquareClick = (sq: number) => {
     if (isBotTurn || state.winner !== null || pendingPromo !== null) return
@@ -290,30 +305,31 @@ export default function SatrancGame({
   }
 
   const handleUndo = () => {
-    if (history.length === 0) return
-    const stepsBack = mode === 'bot' && state.turn === 'w' && history.length >= 2 ? 2 : 1
-    const idx = Math.max(0, history.length - stepsBack)
+    if (history.length === 0 || state.winner !== null || isBotTurn) return
+    const idx = findUndoIndex(history, mode === 'bot', (s) => s.turn === 'w')
+    if (idx < 0) return
+    workerReqIdRef.current++
     setState(history[idx])
     setHistory((h) => h.slice(0, idx))
     setSelectedSq(null)
     setPendingPromo(null)
     setResultDismissed(false)
-    recordedRef.current = false
   }
 
   const handleRestart = () => {
+    workerReqIdRef.current++
     clearGameState(meta.id)
     setState(createInitialState())
     setHistory([])
     setSelectedSq(null)
     setPendingPromo(null)
     setResultDismissed(false)
-    recordedRef.current = false
     resetRecord()
   }
 
   const handleModeChange = (nextMode: PlayMode) => {
     if (nextMode === mode) return
+    workerReqIdRef.current++
     sfx.tap()
     setMode(nextMode)
     clearGameState(meta.id)
@@ -322,7 +338,6 @@ export default function SatrancGame({
     setSelectedSq(null)
     setPendingPromo(null)
     setResultDismissed(false)
-    recordedRef.current = false
     resetRecord()
   }
 
@@ -336,7 +351,7 @@ export default function SatrancGame({
       meta={meta}
       settings={settings}
       subtitle={`FIDE Satranç • ${mode === 'bot' ? 'Bot' : '2 Kişi'}`}
-      canUndo={history.length > 0 && !isBotTurn}
+      canUndo={history.length > 0 && !isBotTurn && state.winner === null}
       onUndo={handleUndo}
       onRestart={handleRestart}
       onBack={onBack}
@@ -386,19 +401,22 @@ export default function SatrancGame({
         <div className={`score-box ${state.turn === 'w' && !state.winner ? 'active' : ''}`}>
           <div className="score-label">
             <span className="turn-dot" style={{ background: '#F3E8D0' }} />
-            <span>{mode === 'bot' ? 'Beyaz (Sen)' : 'Beyaz'}</span>
+            <span>{mode === 'bot' ? `${names.p1} (Sen)` : names.p1}</span>
           </div>
           <div
             style={{
-              fontSize: '0.9rem',
-              letterSpacing: '-0.05em',
-              color: '#5B4021',
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 1,
+              minHeight: 18,
               overflow: 'hidden',
-              whiteSpace: 'nowrap',
             }}
           >
             {state.captured.w.length > 0
-              ? state.captured.w.map((t) => PIECE_GLYPHS[t]).join('')
+              ? state.captured.w.map((t, i) => (
+                  <ChessPieceIcon key={`cw-${i}`} type={t} color="b" size={16} />
+                ))
               : '—'}
           </div>
         </div>
@@ -406,19 +424,22 @@ export default function SatrancGame({
         <div className={`score-box ${state.turn === 'b' && !state.winner ? 'active' : ''}`}>
           <div className="score-label">
             <span className="turn-dot" style={{ background: '#231D1A' }} />
-            <span>{mode === 'bot' ? 'Siyah (Bot)' : 'Siyah'}</span>
+            <span>{mode === 'bot' ? `Siyah (${names.p2})` : names.p2}</span>
           </div>
           <div
             style={{
-              fontSize: '0.9rem',
-              letterSpacing: '-0.05em',
-              color: '#5B4021',
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 1,
+              minHeight: 18,
               overflow: 'hidden',
-              whiteSpace: 'nowrap',
             }}
           >
             {state.captured.b.length > 0
-              ? state.captured.b.map((t) => PIECE_GLYPHS[t]).join('')
+              ? state.captured.b.map((t, i) => (
+                  <ChessPieceIcon key={`cb-${i}`} type={t} color="w" size={16} />
+                ))
               : '—'}
           </div>
         </div>
@@ -515,16 +536,17 @@ export default function SatrancGame({
                       />
                     )}
 
-                    {/* Piece */}
-                    {piece &&
-                      renderPieceIcon(
-                        piece,
-                        x + CELL / 2,
-                        y + CELL / 2,
-                        settings.colorblindPatterns,
-                        isSelected ? 'piece-selected' : isLastDest ? 'anim-pop' : undefined,
-                        isLastDest ? `pc-${sq}-${halfMoveKey}` : `pc-${sq}`,
-                      )}
+                    {/* Vector Staunton Piece */}
+                    {piece && (
+                      <ChessPieceGroup
+                        piece={piece}
+                        cx={x + CELL / 2}
+                        cy={y + CELL / 2}
+                        colorblind={settings.colorblindPatterns}
+                        animClass={isSelected ? 'piece-selected' : isLastDest ? 'anim-pop' : undefined}
+                        animKey={isLastDest ? `pc-${sq}-${halfMoveKey}` : `pc-${sq}`}
+                      />
+                    )}
 
                     {/* Legal Move Dot or Capture Ring */}
                     {isTarget &&
@@ -584,7 +606,7 @@ export default function SatrancGame({
                   style={{ flexDirection: 'column', height: 74, gap: 4, padding: 8 }}
                   onClick={() => handleChoosePromotion(opt.type)}
                 >
-                  <span style={{ fontSize: '1.75rem', lineHeight: 1 }}>{opt.glyph}</span>
+                  <ChessPieceIcon type={opt.type} color={state.turn} size={32} />
                   <span style={{ fontSize: '0.76rem' }}>{opt.label}</span>
                 </button>
               ))}
@@ -618,12 +640,12 @@ export default function SatrancGame({
           {state.winner
             ? state.winner === 'draw'
               ? 'Oyun berabere sonuçlandı.'
-              : `Şah Mat! ${state.winner === 'w' ? 'Beyaz' : 'Siyah'} kazandı.`
+              : `Şah Mat! ${state.winner === 'w' ? names.p1 : names.p2} kazandı.`
             : isBotTurn
               ? 'Bot hamle hesaplıyor...'
               : state.status === 'check'
                 ? 'ŞAH! Şahını koruyan bir hamle yapmalısın.'
-                : `${state.turn === 'w' ? 'Beyaz' : 'Siyah'} hamle sırası • Hamle #${state.fullMoveNumber}`}
+                : `${state.turn === 'w' ? names.p1 : names.p2} hamle sırası • Hamle #${state.fullMoveNumber}`}
         </span>
       </div>
     </GameFrame>

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
+import { getPlayerNames } from '../../core/playerNames'
 import { sfx } from '../../core/audio'
 import { SparkleBurst } from '../../core/fx'
 import { flipCellsX, rotateCells90, scheduleBotMove } from '../../core/geometry'
@@ -120,6 +121,12 @@ export default function KoseBloklariGame({
     return validatePlacement(state, activePlayer, selectedPieceId, shapeCells, anchor.x, anchor.y)
   }, [state, activePlayer, selectedPieceId, shapeCells, anchor, isBotTurn])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Fildişi',
+    p2: 'Mercan',
+    bot: 'Bot',
+  })
+
   const commitMove = useCallback(
     (pieceId: string, cells: readonly Cell2D[], ox: number, oy: number) => {
       const prev = state
@@ -139,7 +146,7 @@ export default function KoseBloklariGame({
       // Notify auto-pass if opponent couldn't move
       const opp = prev.turn === 'p1' ? 'p2' : 'p1'
       if (next.winner === null && next.passed[opp] && !prev.passed[opp]) {
-        const oppLabel = opp === 'p1' ? 'Fildişi' : mode === 'bot' ? 'Bot' : 'Mercan'
+        const oppLabel = opp === 'p1' ? names.p1 : mode === 'bot' ? 'Bot' : names.p2
         setToast({ text: `${oppLabel} hamle bulamadı — otomatik pas!`, kind: 'info' })
       } else {
         setToast(null)
@@ -178,15 +185,15 @@ export default function KoseBloklariGame({
             }
           : state.winner === 'p1'
             ? {
-                title: mode === 'bot' ? 'Kazandın!' : 'Fildişi Kazandı!',
+                title: mode === 'bot' ? 'Kazandın!' : `${names.p1} Kazandı!`,
                 subtitle: `Skor: ${s1} – ${s2} kare`,
                 winner: 'p1',
                 score: s1,
               }
             : {
-                title: mode === 'bot' ? 'Bot Kazandı' : 'Mercan Kazandı!',
+                title: mode === 'bot' ? 'Bot Kazandı' : `${names.p2} Kazandı!`,
                 subtitle: `Skor: ${s2} – ${s1} kare`,
-                winner: 'p2',
+                winner: mode === 'bot' ? 'lose' : 'p2',
                 score: s1,
               }
       if (state.winner === 'p1') sfx.win()
@@ -396,14 +403,14 @@ export default function KoseBloklariGame({
         <div className={`score-box ${state.turn === 'p1' && !state.winner ? 'active' : ''}`}>
           <span className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[0].hex }} />
-            Fildişi ({state.remaining.p1.length} parça)
+            {names.p1} ({state.remaining.p1.length} parça)
           </span>
           <span className="score-val">{state.placedSquares.p1}</span>
         </div>
         <div className={`score-box ${state.turn === 'p2' && !state.winner ? 'active' : ''}`}>
           <span className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[1].hex }} />
-            {mode === 'bot' ? 'Bot' : 'Mercan'} ({state.remaining.p2.length})
+            {mode === 'bot' ? 'Bot' : names.p2} ({state.remaining.p2.length})
           </span>
           <span className="score-val">{state.placedSquares.p2}</span>
         </div>

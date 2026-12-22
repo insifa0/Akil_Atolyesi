@@ -5,11 +5,14 @@ import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { scheduleBotMove } from '../../core/geometry'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
+import { getPlayerNames } from '../../core/playerNames'
 import { TEAM_COLORS } from '../../core/types'
 import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from '../../core/types'
 import {
   BACK_SPEEDS,
   OUT_SPEEDS,
+  P2_BACK_SPEEDS,
+  P2_OUT_SPEEDS,
   WIN_FINISHED_TARGET,
   applySquadroMove,
   countFinished,
@@ -137,6 +140,12 @@ export default function CaprazYarisGame({
     [],
   )
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: TEAM_COLORS[0].name,
+    p2: TEAM_COLORS[1].name,
+    bot: 'Bot',
+  })
+
   const finishGame = useCallback(
     (next: SquadroState) => {
       if (next.winner === null || recordedRef.current) return
@@ -148,12 +157,12 @@ export default function CaprazYarisGame({
             ? 'Zafer! 4 Taşın Geri Döndü'
             : 'Bot Yarışı Kazandı'
           : p1Won
-            ? 'Fildişi Kazandı!'
-            : 'Mercan Kazandı!'
+            ? `${names.p1} Kazandı!`
+            : `${names.p2} Kazandı!`
       const payload: GameResultPayload = {
         title,
-        subtitle: `Tamamlanan taşlar: Fildişi ${countFinished(next, 1)} – ${countFinished(next, 2)} Mercan`,
-        winner: p1Won ? 'p1' : 'p2',
+        subtitle: `Tamamlanan taşlar: ${names.p1} ${countFinished(next, 1)} – ${countFinished(next, 2)} ${names.p2}`,
+        winner: p1Won ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
         score: Math.max(150, 950 - next.moveCount * 10),
       }
       if (p1Won || mode === 'pvp') sfx.win()
@@ -161,7 +170,7 @@ export default function CaprazYarisGame({
       setResult(payload)
       recordResult(payload)
     },
-    [mode, recordResult],
+    [mode, names.p1, names.p2, recordResult],
   )
 
   const preview = useMemo(() => {
@@ -283,8 +292,8 @@ export default function CaprazYarisGame({
 
   const p1Finished = countFinished(state, 1)
   const p2Finished = countFinished(state, 2)
-  const team1 = TEAM_COLORS[0]
-  const team2 = TEAM_COLORS[1]
+  const team1 = { ...TEAM_COLORS[0], name: names.p1 }
+  const team2 = { ...TEAM_COLORS[1], name: names.p2 }
 
   const previewCoord = preview ? getPieceGridCoord(state.currentPlayer, preview.lane, preview.toPos) : null
   const previewCenter = previewCoord ? cellCenter(previewCoord.r, previewCoord.c) : null
@@ -423,10 +432,10 @@ export default function CaprazYarisGame({
                   dockSpeed = BACK_SPEEDS[r - 1]
                   dockColor = '#F3E8D0'
                 } else if (r === 6 && c >= 1 && c <= 5) {
-                  dockSpeed = OUT_SPEEDS[c - 1]
+                  dockSpeed = P2_OUT_SPEEDS[c - 1]
                   dockColor = '#F29487'
                 } else if (r === 0 && c >= 1 && c <= 5) {
-                  dockSpeed = BACK_SPEEDS[c - 1]
+                  dockSpeed = P2_BACK_SPEEDS[c - 1]
                   dockColor = '#F29487'
                 }
 
@@ -514,7 +523,7 @@ export default function CaprazYarisGame({
               state.pieces[owner].map((piece) => {
                 const { r, c } = getPieceGridCoord(owner, piece.lane, piece.pos)
                 const { x, y } = cellCenter(r, c)
-                const speed = getPieceSpeed(piece)
+                const speed = getPieceSpeed(piece, owner)
                 const isSelected = owner === state.currentPlayer && selectedLane === piece.lane
                 const isJumped = owner !== state.currentPlayer && jumpedSet.has(piece.lane)
                 const angle =
@@ -625,7 +634,7 @@ export default function CaprazYarisGame({
             >
               <span style={{ fontSize: '0.72rem', opacity: 0.8 }}>#{piece.lane + 1}</span>
               <span style={{ fontSize: '0.88rem', fontWeight: 800 }}>
-                {piece.finished ? '✓' : `${arrow}${getPieceSpeed(piece)}`}
+                {piece.finished ? '✓' : `${arrow}${getPieceSpeed(piece, state.currentPlayer)}`}
               </span>
             </button>
           )

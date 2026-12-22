@@ -244,8 +244,8 @@ export default function HizliDizilimGame({
 
   // Last-seconds tick sound lives outside the state updater (StrictMode-safe).
   useEffect(() => {
-    if (!result && timeLeft > 0 && timeLeft <= 5) sfx.tick()
-  }, [timeLeft, result])
+    if (!result && !relaxedTimer && timeLeft > 0 && timeLeft <= 5) sfx.tick()
+  }, [timeLeft, result, relaxedTimer])
 
   // Memory mode hide curtain after 3s on each card
   useEffect(() => {
@@ -257,20 +257,28 @@ export default function HizliDizilimGame({
     return () => window.clearTimeout(id)
   }, [memoryMode, roundIndex, paused, result, cardHidden])
 
+  const finishSoloSession = useCallback(
+    (manual = false) => {
+      if (result || recordedRef.current) return
+      recordedRef.current = true
+      const payload: GameResultPayload = {
+        title: completedCards >= 8 ? 'Usta Dizilimci!' : manual ? 'Tur Tamamlandı!' : 'Süre Doldu!',
+        subtitle: `${completedCards} görev kartı tamamlandı${memoryMode ? ' (Hafıza Modu)' : ''}`,
+        winner: completedCards >= 3 || (manual && completedCards > 0) ? 'win' : 'lose',
+        score,
+      }
+      sfx.win()
+      setResult(payload)
+      recordResult(payload)
+    },
+    [result, completedCards, memoryMode, score, recordResult],
+  )
+
   // End sprint when timer hits 0
   useEffect(() => {
-    if (timeLeft > 0 || result || recordedRef.current) return
-    recordedRef.current = true
-    const payload: GameResultPayload = {
-      title: completedCards >= 8 ? 'Usta Dizilimci!' : 'Süre Doldu!',
-      subtitle: `${completedCards} görev kartı tamamlandı${memoryMode ? ' (Hafıza Modu)' : ''}`,
-      winner: completedCards >= 3 ? 'win' : 'lose',
-      score,
-    }
-    sfx.win()
-    setResult(payload)
-    recordResult(payload)
-  }, [timeLeft, result, completedCards, memoryMode, score, recordResult])
+    if (relaxedTimer || timeLeft > 0 || result || recordedRef.current) return
+    finishSoloSession(false)
+  }, [relaxedTimer, timeLeft, result, finishSoloSession])
 
   const placedSet = new Set(slots.filter((s): s is CupId => s !== null))
   const allFilled = slots.every((s) => s !== null)
@@ -356,8 +364,8 @@ export default function HizliDizilimGame({
       <div className="score-row">
         <div className="score-box active">
           <span className="score-label">⏱️ Süre</span>
-          <span className="score-val" style={{ color: timeLeft <= 10 ? '#EF4444' : undefined }}>
-            {timeLeft}s
+          <span className="score-val" style={{ color: !relaxedTimer && timeLeft <= 10 ? '#EF4444' : undefined }}>
+            {relaxedTimer ? '∞ Süresiz' : `${timeLeft}s`}
           </span>
         </div>
         <div className="score-box">
@@ -365,6 +373,16 @@ export default function HizliDizilimGame({
           <span className="score-val">{score}</span>
         </div>
       </div>
+
+      {relaxedTimer && !result && (
+        <button
+          type="button"
+          className="btn btn-sm btn-oak"
+          onClick={() => finishSoloSession(true)}
+        >
+          Turu Bitir
+        </button>
+      )}
 
       {/* Vibrant Sunny Toybox Countdown Bar */}
       <div

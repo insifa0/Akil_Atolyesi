@@ -125,4 +125,20 @@ describe('g43_peynir_pesinde rules', () => {
     expect(hint).not.toBeNull()
     expect(hint?.path.length).toBeGreaterThan(1)
   })
+
+  it('caddy and getHintMove block an opponent 1 step from goal with a wall', () => {
+    const danger: PeynirState = {
+      ...createInitialState(),
+      pawns: { 1: { r: 1, c: 4 }, 2: { r: 5, c: 4 } },
+      turn: 2,
+    }
+    const caddyMove = chooseOpponentMove(danger, 'caddy')
+    expect(caddyMove?.type).toBe('wall')
+    if (caddyMove) {
+      const next = applyMove(danger, caddyMove)
+      expect(bfsShortestDistance(next.pawns[1], 0, next.walls)).toBeGreaterThan(1)
+    }
+    const hint = getHintMove(danger)
+    expect(hint?.move.type).toBe('wall')
+  })
 })

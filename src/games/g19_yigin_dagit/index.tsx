@@ -5,6 +5,7 @@ import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { SparkleBurst } from '../../core/fx'
 import { scheduleBotMove } from '../../core/geometry'
+import { getPlayerNames } from '../../core/playerNames'
 import { TEAM_COLORS } from '../../core/types'
 import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from '../../core/types'
 import {
@@ -112,6 +113,12 @@ export default function YiginDagitGame({
     }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
   }, [isBotTurn, state, difficulty, commitMove, settings.reducedMotion, settings.teacherMode])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Fildişi',
+    p2: 'Mercan',
+    bot: 'Bot',
+  })
+
   useEffect(() => {
     if (state.winner && !recordedRef.current) {
       recordedRef.current = true
@@ -125,15 +132,15 @@ export default function YiginDagitGame({
             }
           : state.winner === 'p1'
             ? {
-                title: mode === 'bot' ? 'Kazandın!' : 'Fildişi Kazandı!',
+                title: mode === 'bot' ? 'Kazandın!' : `${names.p1} Kazandı!`,
                 subtitle: 'Üstten bakıldığında 4’lü hat tamamlandı!',
                 winner: 'p1',
                 score: 20 + state.reserves.p1,
               }
             : {
-                title: mode === 'bot' ? 'Bot Kazandı' : 'Mercan Kazandı!',
+                title: mode === 'bot' ? 'Bot Kazandı' : `${names.p2} Kazandı!`,
                 subtitle: 'Üstten bakıldığında 4’lü hat tamamlandı!',
-                winner: 'p2',
+                winner: mode === 'bot' ? 'lose' : 'p2',
                 score: 5,
               }
       if (state.winner === 'p1') sfx.win()
@@ -319,7 +326,7 @@ export default function YiginDagitGame({
         <div className={`score-box ${state.turn === 'p1' && !state.winner ? 'active' : ''}`}>
           <span className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[0].hex }} />
-            Fildişi Taşları
+            {names.p1} Taşları
           </span>
           <span className="score-val">
             {draft && state.turn === 'p1' ? state.reserves.p1 - 1 : state.reserves.p1}
@@ -328,7 +335,7 @@ export default function YiginDagitGame({
         <div className={`score-box ${state.turn === 'p2' && !state.winner ? 'active' : ''}`}>
           <span className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[1].hex }} />
-            {mode === 'bot' ? 'Bot' : 'Mercan'} Taşları
+            {mode === 'bot' ? 'Bot' : names.p2} Taşları
           </span>
           <span className="score-val">
             {draft && state.turn === 'p2' ? state.reserves.p2 - 1 : state.reserves.p2}
@@ -639,8 +646,8 @@ export default function YiginDagitGame({
                 : draft
                   ? `Kalan taş: ${draft.hand.length - draft.path.length}`
                   : state.turn === 'p1'
-                    ? 'Fildişi: Dolu yığın seç'
-                    : 'Mercan: Dolu yığın seç'}
+                    ? `${names.p1}: Dolu yığın seç`
+                    : `${names.p2}: Dolu yığın seç`}
           </span>
         </div>
         <span style={{ fontSize: '0.74rem', color: 'var(--text-soft)' }}>

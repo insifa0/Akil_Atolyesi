@@ -7,6 +7,7 @@ import { clearGameState, loadGameState, saveGameState } from '../../core/storage
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import {
   canPlace,
   chooseBotRotation,
@@ -98,9 +99,9 @@ export default function DonerBolmeGame({
         spinTimerRef.current = null
         setSpinningQuad(null)
         setState((prev) => rotateQuadrant(prev, quadrant, direction))
-      }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
+      }, 280)
     },
-    [state, settings.reducedMotion, settings.teacherMode],
+    [state, settings.reducedMotion],
   )
 
   // Persist active match
@@ -111,6 +112,12 @@ export default function DonerBolmeGame({
       saveGameState<SavedPentago>(meta.id, { state, history: history.slice(-24), mode })
     }
   }, [state, history, mode, meta.id])
+
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Fildişi',
+    p2: 'Mercan',
+    bot: 'Bot',
+  })
 
   // Record finish
   useEffect(() => {
@@ -135,7 +142,7 @@ export default function DonerBolmeGame({
     } else if (state.winner === 1) {
       sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Kazandın!' : 'Fildişi Kazandı!',
+        title: mode === 'bot' ? 'Kazandın!' : `${names.p1} Kazandı!`,
         subtitle: '5 taşlık kesintisiz hat oluşturuldu.',
         winner: 'p1',
       }
@@ -143,16 +150,16 @@ export default function DonerBolmeGame({
       if (mode === 'bot') sfx.lose()
       else sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Bot Kazandı' : 'Mercan Kazandı!',
+        title: mode === 'bot' ? 'Bot Kazandı' : `${names.p2} Kazandı!`,
         subtitle:
-          mode === 'bot' ? 'Bot dönen bölmelerle beşli kurdu.' : 'Mercan takım beşli kurdu.',
-        winner: 'p2',
+          mode === 'bot' ? 'Bot dönen bölmelerle beşli kurdu.' : `${names.p2} beşli kurdu.`,
+        winner: mode === 'bot' ? 'lose' : 'p2',
       }
     }
 
     setResultModal(payload)
     recordResult(payload)
-  }, [state.winner, state.winningCells.length, mode, recordResult])
+  }, [state.winner, state.winningCells.length, mode, names.p1, names.p2, recordResult])
 
   const isBotTurn = mode === 'bot' && state.winner === null && state.currentPlayer === 2
 
@@ -165,7 +172,7 @@ export default function DonerBolmeGame({
       return
     }
     if (spinningQuad !== null) return
-    const delay = settings.reducedMotion ? 160 : 340
+    const delay = settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850
 
     if (state.phase === 'place') {
       const timer = window.setTimeout(() => {
@@ -189,7 +196,7 @@ export default function DonerBolmeGame({
       triggerRotate(plan.quadrant, plan.direction)
     }, delay)
     return () => window.clearTimeout(timer)
-  }, [isBotTurn, state, settings.reducedMotion, spinningQuad, triggerRotate])
+  }, [isBotTurn, state, settings.reducedMotion, settings.teacherMode, spinningQuad, triggerRotate])
 
   const handleCellClick = (index: number, quad: Quadrant) => {
     if (isBotTurn || state.winner !== null || spinningQuad !== null) return
@@ -248,8 +255,8 @@ export default function DonerBolmeGame({
   }
 
   const winSet = useMemo(() => new Set(state.winningCells), [state.winningCells])
-  const p1Name = mode === 'bot' ? 'Sen (Fildişi)' : 'Fildişi'
-  const p2Name = mode === 'bot' ? 'Bot (Mercan)' : 'Mercan'
+  const p1Name = mode === 'bot' && !(settings.teacherMode && settings.teacherP1Name.trim()) ? 'Sen (Fildişi)' : names.p1
+  const p2Name = mode === 'bot' ? 'Bot (Mercan)' : names.p2
   const activeName = state.currentPlayer === 1 ? p1Name : p2Name
 
   return (

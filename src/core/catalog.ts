@@ -60,7 +60,7 @@ export const GAME_CATALOG: readonly GameMeta[] = [
     complexity: 4,
     icon: '⛩️',
     accent: '#CBA675',
-    supportsDaily: true,
+    supportsDaily: false,
     tutorialSteps: [
       'Sıranda piyonunu bir komşu kareye ilerlet ya da iki geçişi kapatan bir duvar koy.',
       'Koyduğun duvar hiçbir oyuncunun hedef kenara ulaşan son yolunu kapatamaz.',
@@ -840,7 +840,7 @@ export const GAME_CATALOG: readonly GameMeta[] = [
     complexity: 4,
     icon: '🧀',
     accent: '#F59E0B',
-    supportsDaily: true,
+    supportsDaily: false,
     tutorialSteps: [
       'Sıranda fareni bir komşu kareye ilerlet ya da iki karelik aralığa tahta bir engel koy.',
       'Koyduğun engel hiçbir farenin karşıdaki peynire ulaşan son yolunu tamamen kapatamaz.',

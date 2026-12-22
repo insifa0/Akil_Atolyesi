@@ -141,4 +141,35 @@ describe('g15_dort_ozellik (Dört Özellik / Quarto)', () => {
     }
     expect(chooseBotGivePiece(giveState)).toBe(15)
   })
+
+  it('chooses giveaway piece that forces opponent into fewer safe replies', () => {
+    const board: (PieceId | null)[] = Array<PieceId | null>(16).fill(null)
+    board[0] = 0
+    board[1] = 1
+    const available: PieceId[] = [2, 3, 12]
+    for (let i = 4; i < 16; i++) {
+      board[i] = i as PieceId
+    }
+    board[2] = null
+    board[3] = null
+    board[12] = null
+    board[13] = 13
+    const state: QuartoState = {
+      board,
+      available,
+      activePiece: null,
+      currentPlayer: 1,
+      phase: 'give',
+      winner: null,
+      winningLine: [],
+      winningAttrMask: 0,
+      lastPlaced: 1,
+      moveCount: 13,
+    }
+    const chosen = chooseBotGivePiece(state)
+    expect(chosen).not.toBeNull()
+    expect(available).toContain(chosen)
+    // Giving 2 or 3 creates a 3-piece threat on row 0, minimizing the opponent's safe giveaway count
+    expect(chosen === 2 || chosen === 3).toBe(true)
+  })
 })

@@ -3,6 +3,7 @@ import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import {
   HEX_DIRS,
   axialToPixelPointy,
@@ -126,6 +127,12 @@ export default function AgirlikItisiGame({
     }
   }, [])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: TEAM_COLORS[0].name,
+    p2: TEAM_COLORS[1].name,
+    bot: 'Bot',
+  })
+
   const finishGame = useCallback(
     (next: AbaloneState) => {
       if (next.winner === null || recordedRef.current) return
@@ -134,15 +141,15 @@ export default function AgirlikItisiGame({
       const title =
         mode === 'bot'
           ? p1Won
-            ? 'Zafer! Fildişi Kazandı'
+            ? `Zafer! ${names.p1} Kazandı`
             : 'Bot Kazandı'
           : p1Won
-            ? 'Fildişi Kazandı!'
-            : 'Mercan Kazandı!'
+            ? `${names.p1} Kazandı!`
+            : `${names.p2} Kazandı!`
       const payload: GameResultPayload = {
         title,
-        subtitle: `Dışarı itilen toplar: Fildişi ${next.pushedOut[1]} – ${next.pushedOut[2]} Mercan`,
-        winner: p1Won ? 'p1' : 'p2',
+        subtitle: `Dışarı itilen toplar: ${names.p1} ${next.pushedOut[1]} – ${next.pushedOut[2]} ${names.p2}`,
+        winner: p1Won ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
         score: next.pushedOut[1] * 100 - next.pushedOut[2] * 30,
       }
       if (p1Won || mode === 'pvp') sfx.win()
@@ -150,7 +157,7 @@ export default function AgirlikItisiGame({
       setResult(payload)
       recordResult(payload)
     },
-    [mode, recordResult],
+    [mode, names.p1, names.p2, recordResult],
   )
 
   // Valid moves for current selection indexed by direction 0..5
@@ -355,8 +362,8 @@ export default function AgirlikItisiGame({
     return { x: sx / selected.length, y: sy / selected.length }
   }, [selected])
 
-  const team1 = TEAM_COLORS[0]
-  const team2 = TEAM_COLORS[1]
+  const team1 = { ...TEAM_COLORS[0], name: names.p1 }
+  const team2 = { ...TEAM_COLORS[1], name: names.p2 }
   const currentTeam = state.currentPlayer === 1 ? team1 : team2
 
   const renderPips = (count: number, ejectedColor: string) => (

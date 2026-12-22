@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   BACK_SPEEDS,
   OUT_SPEEDS,
+  P2_BACK_SPEEDS,
+  P2_OUT_SPEEDS,
   applySquadroMove,
   countFinished,
   createInitialSquadroState,
@@ -14,9 +16,11 @@ describe('g20_capraz_yaris (Squadro) rules', () => {
   it('initializes 5 pieces per player with correct outbound and return speed tables', () => {
     expect(OUT_SPEEDS).toEqual([1, 3, 2, 3, 1])
     expect(BACK_SPEEDS).toEqual([3, 1, 2, 1, 3])
+    expect(P2_OUT_SPEEDS).toEqual([3, 1, 2, 1, 3])
+    expect(P2_BACK_SPEEDS).toEqual([1, 3, 2, 3, 1])
     const state = createInitialSquadroState()
-    expect(state.pieces[1].map(getPieceSpeed)).toEqual([1, 3, 2, 3, 1])
-    expect(state.pieces[2].map(getPieceSpeed)).toEqual([1, 3, 2, 3, 1])
+    expect(state.pieces[1].map((p) => getPieceSpeed(p, 1))).toEqual([1, 3, 2, 3, 1])
+    expect(state.pieces[2].map((p) => getPieceSpeed(p, 2))).toEqual([3, 1, 2, 1, 3])
   })
 
   it('turns around at turnaround dock (pos=6) and switches to return speed', () => {

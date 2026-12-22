@@ -318,10 +318,11 @@ export const SCENES: readonly SceneTemplate[] = [
 ]
 
 export function generateSpotPuzzle(baseSeed: number, sceneIndex: number): SpotPuzzle {
-  const rng = mulberry32((baseSeed ^ Math.imul(sceneIndex + 71, 2246822519)) >>> 0)
-  const sceneOrder = seededShuffle(SCENES, rng)
+  const orderRng = mulberry32(baseSeed >>> 0)
+  const sceneOrder = seededShuffle(SCENES, orderRng)
   const scene = sceneOrder[sceneIndex % sceneOrder.length]
-  const chosenDiffs = seededShuffle(scene.candidateDiffs, rng).slice(0, DIFFERENCES_PER_SCENE)
+  const diffRng = mulberry32((baseSeed ^ Math.imul(sceneIndex + 71, 2246822519)) >>> 0)
+  const chosenDiffs = seededShuffle(scene.candidateDiffs, diffRng).slice(0, DIFFERENCES_PER_SCENE)
 
   const topProps: SceneProp[] = scene.props.map((p) => ({ ...p }))
   const bottomProps: SceneProp[] = scene.props.map((p) => ({ ...p }))

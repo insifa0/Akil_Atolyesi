@@ -6,6 +6,7 @@ import { clearGameState, loadGameState, saveGameState } from '../../core/storage
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import {
   BOARD_SIZE,
   applyMove,
@@ -81,6 +82,12 @@ export default function BesliKesisimGame({
     }
   }, [state, history, mode, meta.id])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Fildişi',
+    p2: 'Mercan',
+    bot: 'Bot',
+  })
+
   // Record game result once on finish
   useEffect(() => {
     if (state.winner === null) {
@@ -101,7 +108,7 @@ export default function BesliKesisimGame({
     } else if (state.winner === 1) {
       sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Kazandın!' : 'Fildişi Kazandı!',
+        title: mode === 'bot' ? 'Kazandın!' : `${names.p1} Kazandı!`,
         subtitle:
           state.ruleMode === 'exactFive'
             ? 'Tam 5 taşlık hat tamamlandı.'
@@ -112,12 +119,12 @@ export default function BesliKesisimGame({
       if (mode === 'bot') sfx.lose()
       else sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Bot Kazandı' : 'Mercan Kazandı!',
+        title: mode === 'bot' ? 'Bot Kazandı' : `${names.p2} Kazandı!`,
         subtitle:
           mode === 'bot'
             ? 'Bot beşli hattı tamamladı. Tekrar dene!'
-            : 'Mercan takım beşli hattı tamamladı.',
-        winner: 'p2',
+            : `${names.p2} beşli hattı tamamladı.`,
+        winner: mode === 'bot' ? 'lose' : 'p2',
       }
     }
 
@@ -215,8 +222,8 @@ export default function BesliKesisimGame({
     }
   }, [state.winningLine])
 
-  const p1Name = mode === 'bot' ? 'Sen (Fildişi)' : 'Fildişi'
-  const p2Name = mode === 'bot' ? 'Bot (Mercan)' : 'Mercan'
+  const p1Name = mode === 'bot' && !(settings.teacherMode && settings.teacherP1Name.trim()) ? 'Sen (Fildişi)' : names.p1
+  const p2Name = mode === 'bot' ? 'Bot (Mercan)' : names.p2
 
   return (
     <GameFrame

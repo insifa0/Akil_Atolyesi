@@ -20,6 +20,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   teacherLargeText: false,
 }
 
+const VALID_MUSIC_TRACKS = new Set<AppSettings['musicTrack']>(['auto', 'atolye', 'bulmaca', 'yaris'])
+
 export function loadSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY)
@@ -29,7 +31,34 @@ export function loadSettings(): AppSettings {
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       return { ...DEFAULT_SETTINGS, reducedMotion: Boolean(prefersReduced) }
     }
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<AppSettings>) }
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ...DEFAULT_SETTINGS }
+    }
+    const v = parsed as Record<string, unknown>
+    const bool = (key: keyof AppSettings): boolean =>
+      typeof v[key] === 'boolean' ? (v[key] as boolean) : (DEFAULT_SETTINGS[key] as boolean)
+    const str = (key: 'teacherP1Name' | 'teacherP2Name'): string =>
+      typeof v[key] === 'string' ? (v[key] as string) : DEFAULT_SETTINGS[key]
+    const track =
+      typeof v.musicTrack === 'string' &&
+      VALID_MUSIC_TRACKS.has(v.musicTrack as AppSettings['musicTrack'])
+        ? (v.musicTrack as AppSettings['musicTrack'])
+        : DEFAULT_SETTINGS.musicTrack
+
+    return {
+      soundEnabled: bool('soundEnabled'),
+      musicEnabled: bool('musicEnabled'),
+      musicTrack: track,
+      reducedMotion: bool('reducedMotion'),
+      colorblindPatterns: bool('colorblindPatterns'),
+      grayscaleTest: bool('grayscaleTest'),
+      teacherMode: bool('teacherMode'),
+      teacherP1Name: str('teacherP1Name'),
+      teacherP2Name: str('teacherP2Name'),
+      teacherRelaxedTimer: bool('teacherRelaxedTimer'),
+      teacherLargeText: bool('teacherLargeText'),
+    }
   } catch {
     return { ...DEFAULT_SETTINGS }
   }
@@ -74,6 +103,7 @@ export function recordGameResult(
   gameId: string,
   result: GameResultPayload,
   isDaily = false,
+  dailyDateKey?: string,
 ): Record<string, GameStats> {
   const all = loadAllStats()
   const cur: GameStats = all[gameId] ?? { played: 0, wins: 0 }
@@ -82,18 +112,18 @@ export function recordGameResult(
     played: cur.played + 1,
     wins: cur.wins + (result.winner === 'p1' || result.winner === 'win' ? 1 : 0),
   }
-  if (typeof result.score === 'number') {
+  if (typeof result.score === 'number' && Number.isFinite(result.score)) {
     next.bestScore = cur.bestScore === undefined ? result.score : Math.max(cur.bestScore, result.score)
   }
-  if (typeof result.timeSec === 'number' && result.timeSec > 0) {
+  if (typeof result.timeSec === 'number' && Number.isFinite(result.timeSec) && result.timeSec > 0) {
     next.bestTimeSec =
       cur.bestTimeSec === undefined ? result.timeSec : Math.min(cur.bestTimeSec, result.timeSec)
   }
-  if (typeof result.levelCompleted === 'number') {
+  if (typeof result.levelCompleted === 'number' && Number.isFinite(result.levelCompleted)) {
     next.highestLevel = Math.max(cur.highestLevel ?? 0, result.levelCompleted)
   }
   if (isDaily && (result.winner === 'win' || result.winner === 'p1')) {
-    next.dailyCompletedDate = getTodayKey()
+    next.dailyCompletedDate = dailyDateKey ?? getTodayKey()
   }
   const updated = { ...all, [gameId]: next }
   try {

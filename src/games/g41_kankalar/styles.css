@@ -11,7 +11,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--ink-muted);
+  color: var(--text-soft);
   margin: 0 0 5px;
 }
 
@@ -24,9 +24,9 @@
 .kanka-tab-btn {
   padding: 8px 10px;
   border-radius: 12px;
-  border: 2px solid var(--wood-border);
+  border: 2px solid rgba(181, 137, 61, 0.35);
   background: rgba(255, 255, 255, 0.85);
-  color: var(--ink);
+  color: var(--text-main);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 0.86rem;
@@ -76,9 +76,9 @@
 .kanka-toggle-btn {
   padding: 9px 12px;
   border-radius: 12px;
-  border: 2px solid var(--wood-border);
+  border: 2px solid rgba(181, 137, 61, 0.35);
   background: rgba(255, 255, 255, 0.88);
-  color: var(--ink);
+  color: var(--text-main);
   font-weight: 700;
   font-size: 0.84rem;
   cursor: pointer;
@@ -91,6 +91,27 @@
   background: #ecfdf5;
   border-color: #10b981;
   color: #065f46;
+}
+
+.game-shell .board-stage .kanka-board svg {
+  width: auto;
+  height: auto;
+  margin-inline: 0;
+}
+
+.game-shell .board-stage .kanka-animal-svg {
+  width: 46px;
+  height: 46px;
+}
+
+.game-shell .board-stage .kanka-hand-svg {
+  width: 118px;
+  height: 92px;
+}
+
+.game-shell .board-stage .kanka-target-icon {
+  width: 20px;
+  height: 20px;
 }
 
 .kanka-board {
@@ -243,4 +264,14 @@
   background: #fee2e2;
   border-color: #ef4444;
   color: #991b1b;
+}
+
+@media (max-width: 767px) {
+  .kanka-label {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background: rgba(255, 250, 240, 0.9);
+    color: var(--text-main);
+  }
 }

@@ -159,7 +159,7 @@ export default function DonguEsleGame({
   } | null>(null)
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const [paused, setPaused] = useState(false)
-  const startTimeRef = useRef<number>(0)
+  const startTimeRef = useRef<number>(Date.now())
   const fxSeqRef = useRef(0)
 
   const getElapsedSec = () =>
@@ -334,8 +334,17 @@ export default function DonguEsleGame({
 
         {/* Target Pattern Card */}
         <div
-          className="oak-frame"
-          style={{ width: 132, padding: 6, display: 'flex', flexDirection: 'column', gap: 4 }}
+          style={{
+            width: 132,
+            padding: 6,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            background: 'linear-gradient(180deg, #E5C18A 0%, #C69354 100%)',
+            borderRadius: 14,
+            border: '2px solid #A47138',
+            boxShadow: '0 4px 10px rgba(84, 52, 18, 0.2)',
+          }}
         >
           <span
             style={{
@@ -369,7 +378,18 @@ export default function DonguEsleGame({
 
       {/* Tap mode toggle */}
       <div className="control-bar">
-        <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-soft)' }}>Karoya Dokunuş:</span>
+        <span
+          style={{
+            fontSize: '0.82rem',
+            fontWeight: 700,
+            padding: '2px 8px',
+            borderRadius: 8,
+            background: 'rgba(255, 250, 240, 0.9)',
+            color: 'var(--text-main)',
+          }}
+        >
+          Karoya Dokunuş:
+        </span>
         <div className="seg-group">
           <button
             type="button"

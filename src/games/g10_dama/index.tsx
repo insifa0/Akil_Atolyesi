@@ -5,6 +5,7 @@ import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
 import {
   BOARD_SIZE,
@@ -106,6 +107,12 @@ export default function DamaGame({
     }
   }, [state, history, mode, difficulty, meta.id])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: '1. Oyuncu',
+    p2: '2. Oyuncu',
+    bot: 'Bot',
+  })
+
   const resultPayload = useMemo<GameResultPayload | null>(() => {
     if (state.winner === null) return null
     return {
@@ -117,12 +124,12 @@ export default function DamaGame({
               ? 'Zafer! Dama Ustası Sensin'
               : 'Bot Oyunu Kazandı'
             : state.winner === 1
-              ? '1. Oyuncu (Fildişi) Kazandı!'
-              : '2. Oyuncu (Mercan) Kazandı!',
+              ? `${names.p1} Kazandı!`
+              : `${names.p2} Kazandı!`,
       subtitle: `${state.variant === 'turk' ? 'Türk Daması' : 'Çapraz Dama'} • ${state.moveCount} hamle`,
-      winner: state.winner === 'draw' ? 'draw' : state.winner === 1 ? 'p1' : 'p2',
+      winner: state.winner === 'draw' ? 'draw' : state.winner === 1 ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
     }
-  }, [state.winner, state.variant, state.moveCount, mode])
+  }, [state.winner, state.variant, state.moveCount, mode, names.p1, names.p2])
 
   useEffect(() => {
     if (resultPayload && !recordedRef.current) {
@@ -400,7 +407,7 @@ export default function DamaGame({
           <div className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[0].hex }} />
             <span>
-              {mode === 'bot' ? 'Sen' : '1. Oyuncu'} {settings.colorblindPatterns ? TEAM_COLORS[0].symbol : ''}
+              {mode === 'bot' && !(settings.teacherMode && settings.teacherP1Name.trim()) ? 'Sen' : names.p1} {settings.colorblindPatterns ? TEAM_COLORS[0].symbol : ''}
             </span>
           </div>
           <div style={{ textAlign: 'right' }}>
@@ -413,7 +420,7 @@ export default function DamaGame({
           <div className="score-label">
             <span className="turn-dot" style={{ background: TEAM_COLORS[1].hex }} />
             <span>
-              {mode === 'bot' ? 'Bot' : '2. Oyuncu'} {settings.colorblindPatterns ? TEAM_COLORS[1].symbol : ''}
+              {mode === 'bot' ? 'Bot' : names.p2} {settings.colorblindPatterns ? TEAM_COLORS[1].symbol : ''}
             </span>
           </div>
           <div style={{ textAlign: 'right' }}>
@@ -666,7 +673,7 @@ export default function DamaGame({
           {state.winner
             ? state.winner === 'draw'
               ? 'Oyun berabere bitti.'
-              : `${state.winner === 1 ? '1. Oyuncu' : '2. Oyuncu'} kazandı!`
+              : `${state.winner === 1 ? names.p1 : names.p2} kazandı!`
             : isBotTurn
               ? 'Bot hamlesini düşünüyor...'
               : chainSteps.length > 0

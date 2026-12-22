@@ -6,6 +6,7 @@ import { clearGameState, loadGameState, saveGameState } from '../../core/storage
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { SparkleBurst } from '../../core/fx'
+import { getPlayerNames } from '../../core/playerNames'
 import {
   BIT_COLOR,
   BIT_HOLLOW,
@@ -176,6 +177,12 @@ export default function DortOzellikGame({
     }
   }, [state, history, mode, meta.id])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: 'Oyuncu 1',
+    p2: 'Oyuncu 2',
+    bot: 'Bot',
+  })
+
   // Record finish
   useEffect(() => {
     if (state.winner === null) {
@@ -199,7 +206,7 @@ export default function DortOzellikGame({
     } else if (state.winner === 1) {
       sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Quarto! Kazandın!' : 'Oyuncu 1 Kazandı!',
+        title: mode === 'bot' ? 'Quarto! Kazandın!' : `${names.p1} Kazandı!`,
         subtitle: attrText,
         winner: 'p1',
       }
@@ -207,15 +214,15 @@ export default function DortOzellikGame({
       if (mode === 'bot') sfx.lose()
       else sfx.win()
       payload = {
-        title: mode === 'bot' ? 'Bot Quarto Yaptı' : 'Oyuncu 2 Kazandı!',
+        title: mode === 'bot' ? 'Bot Quarto Yaptı' : `${names.p2} Kazandı!`,
         subtitle: attrText,
-        winner: 'p2',
+        winner: mode === 'bot' ? 'lose' : 'p2',
       }
     }
 
     setResultModal(payload)
     recordResult(payload)
-  }, [state.winner, state.board, state.winningLine, state.winningAttrMask, mode, recordResult])
+  }, [state.winner, state.board, state.winningLine, state.winningAttrMask, mode, names.p1, names.p2, recordResult])
 
   const isBotTurn = mode === 'bot' && state.winner === null && state.currentPlayer === 2
 
@@ -306,8 +313,8 @@ export default function DortOzellikGame({
   }
 
   const winSet = useMemo(() => new Set(state.winningLine), [state.winningLine])
-  const p1Name = mode === 'bot' ? 'Sen' : 'Oyuncu 1'
-  const p2Name = mode === 'bot' ? 'Bot' : 'Oyuncu 2'
+  const p1Name = mode === 'bot' && !(settings.teacherMode && settings.teacherP1Name.trim()) ? 'Sen' : names.p1
+  const p2Name = mode === 'bot' ? 'Bot' : names.p2
   const curName = state.currentPlayer === 1 ? p1Name : p2Name
 
   return (

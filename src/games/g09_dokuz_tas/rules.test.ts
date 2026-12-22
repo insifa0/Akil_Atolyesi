@@ -118,4 +118,24 @@ describe('g09_dokuz_tas (Dokuz Taş / Nine Men’s Morris)', () => {
       expect(next.moveCount).toBe(1)
     }
   })
+
+  it('finds mill-forming move with the 3rd stone during flying phase', () => {
+    const board = Array<Cell>(24).fill(0)
+    // P1 stones at 0, 1 (needs node 2 for mill) and node 20 (3rd stone, highest index)
+    board[0] = 1
+    board[1] = 1
+    board[20] = 1
+    // P2 has 3 stones outside mill
+    board[8] = 2
+    board[10] = 2
+    board[12] = 2
+    const state: MorrisState = {
+      ...createInitialState(),
+      board,
+      inHand: { 1: 0, 2: 0 },
+      turn: 1,
+    }
+    const act = chooseBotAction(state, 'zor')
+    expect(act).toEqual({ type: 'move', from: 20, to: 2 })
+  })
 })

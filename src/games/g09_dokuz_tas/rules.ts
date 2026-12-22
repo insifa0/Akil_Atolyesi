@@ -413,6 +413,25 @@ function evaluateBoard(state: MorrisState, bot: Player): number {
   return score
 }
 
+function orderMorrisActions(state: MorrisState, actions: MorrisAction[]): MorrisAction[] {
+  if (actions.length <= 1 || state.pendingCapture) return actions
+  const player = state.turn
+  const opp = opponentOf(player)
+
+  const scoreAct = (act: MorrisAction): number => {
+    if (act.type === 'capture') return 200
+    const nextBoard = state.board.slice()
+    if (act.type === 'move') nextBoard[act.from] = 0
+    nextBoard[act.to] = player
+    if (findMillContaining(nextBoard, act.to, player)) return 150
+    nextBoard[act.to] = opp
+    if (findMillContaining(nextBoard, act.to, opp)) return 80
+    return ADJACENCY[act.to].length
+  }
+
+  return [...actions].sort((a, b) => scoreAct(b) - scoreAct(a))
+}
+
 function alphaBeta(
   state: MorrisState,
   depth: number,
@@ -427,8 +446,9 @@ function alphaBeta(
   if (actions.length === 0) return evaluateBoard(state, bot)
 
   const maximizing = state.turn === bot
-  // Cap branching in flying phase for smooth responsiveness
-  const limited = actions.length > 26 ? actions.slice(0, 26) : actions
+  // Order mill-forming/blocking moves before capping branching in flying phase
+  const ordered = orderMorrisActions(state, actions)
+  const limited = ordered.length > 26 ? ordered.slice(0, 26) : ordered
 
   if (maximizing) {
     let best = -Infinity
@@ -463,15 +483,23 @@ export function chooseBotAction(state: MorrisState, difficulty: Difficulty = 'or
 
   const bot = state.turn
   const depth = difficulty === 'kolay' ? 1 : difficulty === 'orta' ? 2 : 3
+  const ordered = orderMorrisActions(state, actions)
+  const useRootAlpha = difficulty !== 'kolay'
+  let alpha = -Infinity
 
-  // Prioritize mill-forming moves in ordering
-  const scored = actions.map((action) => {
+  const scored: { action: MorrisAction; val: number }[] = []
+  for (const action of ordered) {
     const next = applyAction(state, action)
-    const val = alphaBeta(next, Math.max(0, depth - 1), -Infinity, Infinity, bot)
-    return { action, val }
-  })
+    const val = alphaBeta(next, Math.max(0, depth - 1), useRootAlpha ? alpha : -Infinity, Infinity, bot)
+    scored.push({ action, val })
+    if (useRootAlpha && val > alpha) alpha = val
+  }
 
   scored.sort((a, b) => b.val - a.val)
+
+  if (scored[0].val >= 10000) {
+    return scored[0].action
+  }
 
   if (difficulty === 'kolay' && scored.length > 1) {
     const pool = scored.slice(0, Math.min(3, scored.length))

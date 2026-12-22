@@ -80,4 +80,15 @@ describe('g12_altigen_kopru (Hex) rules', () => {
     const action = pickHexBotAction(state, 'zor')
     expect(action).toEqual({ type: 'place', r: 4, c: 3 })
   })
+
+  it('takes immediate winning move on kolay and orta difficulties', () => {
+    const state = createInitialHexState()
+    for (let r = 0; r < 9; r++) {
+      if (r !== 4) state.board[r][3] = 1
+    }
+    state.currentPlayer = 1
+    state.moveCount = 16
+    expect(pickHexBotAction(state, 'kolay')).toEqual({ type: 'place', r: 4, c: 3 })
+    expect(pickHexBotAction(state, 'orta')).toEqual({ type: 'place', r: 4, c: 3 })
+  })
 })

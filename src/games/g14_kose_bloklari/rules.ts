@@ -373,21 +373,37 @@ export function chooseBotMove(state: BlokusState, difficulty: Difficulty): Bloku
   const anchors = getCornerAnchors(state, player)
   if (anchors.length === 0) return null
 
-  const oppAnchorsSet = new Set(getCornerAnchors(state, opp).map((a) => `${a.x},${a.y}`))
+  const oppAnchors = getCornerAnchors(state, opp)
+  const oppAnchorsSet = new Set(oppAnchors.map((a) => `${a.x},${a.y}`))
   const center = (state.size - 1) / 2
+  const orderedAnchors = [...anchors].sort((a, b) => {
+    const distScore = (pt: { x: number; y: number }) => {
+      let minOpp = 99
+      for (const oa of oppAnchors) {
+        const d = Math.abs(pt.x - oa.x) + Math.abs(pt.y - oa.y)
+        if (d < minOpp) minOpp = d
+      }
+      const cd = Math.abs(pt.x - center) + Math.abs(pt.y - center)
+      return minOpp * 1.4 + cd * 0.6
+    }
+    return distScore(a) - distScore(b)
+  })
+
   const seen = new Set<string>()
   const candidates: { move: BlokusMove; score: number }[] = []
 
-  // Prioritize larger pieces first; cap search if huge on 20x20 to remain snappy (<25ms)
+  // Prioritize larger pieces first; distribute evaluation budget across remaining pieces
   const rem = state.remaining[player]
   const maxEval = difficulty === 'kolay' ? 160 : difficulty === 'orta' ? 420 : 900
+  const perPieceCap = Math.max(8, Math.ceil(maxEval / Math.max(1, rem.length)))
   let evaluated = 0
 
   for (const pieceId of rem) {
     const orients = PIECE_ORIENTATIONS[pieceId]
     const pieceSize = POLYOMINO_MAP[pieceId].size
+    let pieceEvaluated = 0
 
-    for (const anchor of anchors) {
+    for (const anchor of orderedAnchors) {
       for (let oi = 0; oi < orients.length; oi++) {
         const orient = orients[oi]
         for (const c of orient) {
@@ -450,11 +466,12 @@ export function chooseBotMove(state: BlokusState, difficulty: Difficulty): Bloku
 
           candidates.push({ move: { pieceId, cells: orient, ox, oy }, score })
           evaluated++
-          if (evaluated >= maxEval) break
+          pieceEvaluated++
+          if (pieceEvaluated >= perPieceCap || evaluated >= maxEval) break
         }
-        if (evaluated >= maxEval) break
+        if (pieceEvaluated >= perPieceCap || evaluated >= maxEval) break
       }
-      if (evaluated >= maxEval) break
+      if (pieceEvaluated >= perPieceCap || evaluated >= maxEval) break
     }
     if (evaluated >= maxEval && candidates.length > 0) break
   }

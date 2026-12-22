@@ -415,11 +415,14 @@ function alphaBeta(
   if (moves.length === 0) return evaluateState(state, bot)
 
   // Move ordering: captures & temple moves first
+  const oppTemple = state.turn === 1 ? { r: 0, c: 2 } : { r: 4, c: 2 }
   const ordered = [...moves].sort((a, b) => {
     const scoreOf = (m: OnitamaMove) => {
       if (m.type === 'pass') return -10
       const target = state.board[m.to.r][m.to.c]
       if (target?.role === 'master') return 100
+      const mover = state.board[m.from.r][m.from.c]
+      if (mover?.role === 'master' && m.to.r === oppTemple.r && m.to.c === oppTemple.c) return 95
       if (target) return 40
       return 0
     }
@@ -455,12 +458,34 @@ export function chooseBotMove(state: OnitamaState, difficulty: Difficulty = 'ort
 
   const bot = state.turn
   const depth = difficulty === 'kolay' ? 2 : difficulty === 'orta' ? 3 : 4
+  const oppTemple = bot === 1 ? { r: 0, c: 2 } : { r: 4, c: 2 }
 
-  const scored = moves.map((move) => ({
-    move,
-    score: alphaBeta(applyMove(state, move), depth - 1, -Infinity, Infinity, bot),
-  }))
+  const ordered = [...moves].sort((a, b) => {
+    const scoreOf = (m: OnitamaMove) => {
+      if (m.type === 'pass') return -10
+      const target = state.board[m.to.r][m.to.c]
+      if (target?.role === 'master') return 100
+      const mover = state.board[m.from.r][m.from.c]
+      if (mover?.role === 'master' && m.to.r === oppTemple.r && m.to.c === oppTemple.c) return 95
+      if (target) return 40
+      return 0
+    }
+    return scoreOf(b) - scoreOf(a)
+  })
+
+  const scored: { move: OnitamaMove; score: number }[] = []
+  let alpha = -Infinity
+  const useRootAlpha = difficulty !== 'kolay'
+  for (const move of ordered) {
+    const score = alphaBeta(applyMove(state, move), depth - 1, useRootAlpha ? alpha : -Infinity, Infinity, bot)
+    scored.push({ move, score })
+    if (useRootAlpha && score > alpha) alpha = score
+  }
   scored.sort((a, b) => b.score - a.score)
+
+  if (scored[0].score >= 9000) {
+    return scored[0].move
+  }
 
   if (difficulty === 'kolay' && scored.length > 1) {
     const pool = scored.slice(0, Math.min(3, scored.length))

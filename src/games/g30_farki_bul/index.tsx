@@ -4,6 +4,8 @@ import { ZoomIn, ZoomOut, Move, ArrowRight } from 'lucide-react'
 import { GameFrame } from '../../components/GameFrame'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
+import { useResultRecorder } from '../../core/useResultRecorder'
+import { useSafeTimeout } from '../../core/useSafeTimeout'
 import type { GameComponentProps, GameResultPayload } from '../../core/types'
 import {
   DIFFERENCES_PER_SCENE,
@@ -282,6 +284,7 @@ function ScenePropSvg({ prop }: { prop: SceneProp }) {
 
 function SceneViewport({
   label,
+  panelKey,
   scene,
   props,
   differences,
@@ -294,6 +297,7 @@ function SceneViewport({
   onTapScene,
 }: {
   label: string
+  panelKey: 'top' | 'bottom'
   scene: SceneTemplate
   props: readonly SceneProp[]
   differences: readonly ActiveDifference[]
@@ -359,7 +363,7 @@ function SceneViewport({
     onTapScene(svgX, svgY)
   }
 
-  const gradId = `sky-${scene.id}-${label}`
+  const gradId = `sky-${scene.id}-${panelKey}`
 
   return (
     <div style={{ position: 'relative' }}>
@@ -388,6 +392,9 @@ function SceneViewport({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={() => {
+          dragRef.current = null
+        }}
         style={{
           width: '100%',
           height: 'auto',
@@ -480,26 +487,33 @@ export default function FarkiBulGame({
   const [toast, setToast] = useState<{ text: string; kind?: 'info' | 'error' | 'success' } | null>(null)
   const [result, setResult] = useState<GameResultPayload | null>(null)
   const fxSeqRef = useRef(0)
+  const { recordResult, resetRecord } = useResultRecorder(onRecordResult)
+  const { schedule, clearAll } = useSafeTimeout()
 
   const puzzle = useMemo(() => generateSpotPuzzle(seed, sceneIndex), [seed, sceneIndex])
   const foundSet = useMemo(() => new Set(foundIds), [foundIds])
 
-  const loadScene = useCallback((nextSeed: number, nextIndex: number) => {
-    setSeed(nextSeed)
-    setSceneIndex(nextIndex)
-    setFoundIds([])
-    setElapsedSec(0)
-    setPenaltySec(0)
-    setMistakes(0)
-    setZoom(1)
-    setPan({ panX: 0, panY: 0 })
-    setWrongTap(null)
-    setRecentFound(null)
-    setCallout(null)
-    setPaused(false)
-    setToast(null)
-    setResult(null)
-  }, [])
+  const loadScene = useCallback(
+    (nextSeed: number, nextIndex: number) => {
+      clearAll()
+      resetRecord()
+      setSeed(nextSeed)
+      setSceneIndex(nextIndex)
+      setFoundIds([])
+      setElapsedSec(0)
+      setPenaltySec(0)
+      setMistakes(0)
+      setZoom(1)
+      setPan({ panX: 0, panY: 0 })
+      setWrongTap(null)
+      setRecentFound(null)
+      setCallout(null)
+      setPaused(false)
+      setToast(null)
+      setResult(null)
+    },
+    [clearAll, resetRecord],
+  )
 
   const relaxedTimer = settings.teacherMode && settings.teacherRelaxedTimer
   useEffect(() => {
@@ -560,18 +574,25 @@ export default function FarkiBulGame({
         }
         sfx.win()
         setResult(payload)
-        onRecordResult(payload)
+        recordResult(payload)
       }
       return
     }
 
-    // Wrong tap => time penalty
+    // Wrong tap => time penalty (skip penalty in teacher relaxed mode)
     sfx.invalid()
     setMistakes((m) => m + 1)
-    setPenaltySec((p) => p + PENALTY_SEC)
+    if (!relaxedTimer) {
+      setPenaltySec((p) => p + PENALTY_SEC)
+    }
     setWrongTap({ x: svgX, y: svgY })
-    setToast({ text: `Burada fark yok! (+${PENALTY_SEC} sn ceza)`, kind: 'error' })
-    window.setTimeout(() => setWrongTap(null), 460)
+    setToast({
+      text: relaxedTimer
+        ? 'Burada fark yok! Tekrar incele.'
+        : `Burada fark yok! (+${PENALTY_SEC} sn ceza)`,
+      kind: 'error',
+    })
+    schedule(() => setWrongTap(null), 460)
   }
 
   const totalTime = elapsedSec + penaltySec
@@ -602,7 +623,7 @@ export default function FarkiBulGame({
         <div className="score-box">
           <span className="score-label">⏱️ Toplam Süre</span>
           <span className="score-val">
-            {totalTime}s{penaltySec > 0 ? ` (+${penaltySec})` : ''}
+            {relaxedTimer ? '∞' : `${totalTime}s${penaltySec > 0 ? ` (+${penaltySec})` : ''}`}
           </span>
         </div>
       </div>
@@ -642,6 +663,7 @@ export default function FarkiBulGame({
       >
         <SceneViewport
           label="Üst Sahne (Orijinal)"
+          panelKey="top"
           scene={puzzle.scene}
           props={puzzle.topProps}
           differences={puzzle.differences}
@@ -656,6 +678,7 @@ export default function FarkiBulGame({
 
         <SceneViewport
           label="Alt Sahne (5 Farklı)"
+          panelKey="bottom"
           scene={puzzle.scene}
           props={puzzle.bottomProps}
           differences={puzzle.differences}

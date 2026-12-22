@@ -125,4 +125,29 @@ describe('g06_besli_kesisim (Beşli Kesişim / Gomoku)', () => {
     expect(move).toBe(toIndex(5, 7))
     expect(isValidMove(state, move!)).toBe(true)
   })
+
+  it('prefers genuine double open-3 fork over single-axis broken-4', () => {
+    const board: Cell[] = Array<Cell>(CELL_COUNT).fill(0)
+    // Candidate A at (2,5): single-axis broken-4 (2,1) _ (2,3)(2,4) _
+    // Block (2,0) so (2,2) is only a closed-4 instead of an unstoppable open-4
+    board[toIndex(2, 0)] = 2
+    board[toIndex(2, 1)] = 1
+    board[toIndex(2, 3)] = 1
+    board[toIndex(2, 4)] = 1
+    // Candidate B at (8,8): real double open-3 fork (horiz (8,6),(8,7) and vert (6,8),(7,8))
+    board[toIndex(8, 6)] = 1
+    board[toIndex(8, 7)] = 1
+    board[toIndex(6, 8)] = 1
+    board[toIndex(7, 8)] = 1
+    const state: GomokuState = {
+      board,
+      currentPlayer: 1,
+      ruleMode: 'atLeastFive',
+      winner: null,
+      winningLine: [],
+      lastMove: toIndex(7, 8),
+      moveCount: 7,
+    }
+    expect(chooseBotMove(state)).toBe(toIndex(8, 8))
+  })
 })

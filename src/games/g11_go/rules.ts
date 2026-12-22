@@ -217,6 +217,7 @@ export function applyPass(state: GoState): GoState {
   if (passes >= 2) {
     return {
       ...state,
+      turn: opponentOf(state.turn),
       consecutivePasses: passes,
       phase: 'scoring',
       deadIndices: [],

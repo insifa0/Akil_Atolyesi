@@ -420,6 +420,16 @@ export function chooseBotMove(state: QuoridorState, difficulty: Difficulty = 'or
     const move: QuoridorMove = { type: 'pawn', to }
     const next = applyMove(state, move)
     let score = evaluateState(next, bot)
+    if (difficulty === 'zor') {
+      const oppReplies = getLegalPawnMoves(next, opp)
+      let worstReply = oppReplies.length === 0 ? score : Infinity
+      for (const oppTo of oppReplies) {
+        const afterOpp = applyMove(next, { type: 'pawn', to: oppTo })
+        const s = evaluateState(afterOpp, bot)
+        if (s < worstReply) worstReply = s
+      }
+      score = worstReply
+    }
     // Slight preference to stay centered when tied
     score -= Math.abs(to.c - 4) * 0.08
     scoredMoves.push({ move, score })
@@ -448,7 +458,7 @@ export function chooseBotMove(state: QuoridorState, difficulty: Difficulty = 'or
       if (difficulty === 'zor') {
         // 1-ply opponent reply lookahead (best pawn move for opponent)
         const oppReplies = getLegalPawnMoves(next, opp)
-        let worstReply = score
+        let worstReply = oppReplies.length === 0 ? score : Infinity
         for (const oppTo of oppReplies) {
           const afterOpp = applyMove(next, { type: 'pawn', to: oppTo })
           const s = evaluateState(afterOpp, bot)

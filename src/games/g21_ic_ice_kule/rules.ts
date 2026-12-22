@@ -225,9 +225,7 @@ export function getLegalMoves(state: GobbletState): GobbletMove[] {
   return moves
 }
 
-export function applyMove(state: GobbletState, move: GobbletMove): GobbletState {
-  if (!validateMove(state, move).ok) return state
-
+function applyMoveUnchecked(state: GobbletState, move: GobbletMove): GobbletState {
   const player = state.turn
   const opp: Player = player === 'p1' ? 'p2' : 'p1'
 
@@ -292,6 +290,11 @@ export function applyMove(state: GobbletState, move: GobbletMove): GobbletState 
   }
 }
 
+export function applyMove(state: GobbletState, move: GobbletMove): GobbletState {
+  if (!validateMove(state, move).ok) return state
+  return applyMoveUnchecked(state, move)
+}
+
 function evaluate(state: GobbletState, perspective: Player): number {
   const opp: Player = perspective === 'p1' ? 'p2' : 'p1'
   if (state.winner === perspective) return 10000
@@ -352,14 +355,32 @@ function alphaBeta(
   const moves = getLegalMoves(state)
   if (moves.length === 0) return evaluate(state, perspective)
 
+  const maximizing = state.turn === perspective
+
+  // At depth === 1 evaluate lazily inside alpha-beta loop without cloning/sorting all moves
+  if (depth === 1) {
+    let best = maximizing ? -Infinity : Infinity
+    for (const m of moves) {
+      const val = evaluate(applyMoveUnchecked(state, m), perspective)
+      if (maximizing) {
+        if (val > best) best = val
+        if (best > alpha) alpha = best
+      } else {
+        if (val < best) best = val
+        if (best < beta) beta = best
+      }
+      if (beta <= alpha) break
+    }
+    return best
+  }
+
   // Cap branch width slightly on deep nodes so bot stays ultra-snappy on mobile
   const scoredMoves = moves.map((m) => {
-    const next = applyMove(state, m)
+    const next = applyMoveUnchecked(state, m)
     return { next, quick: evaluate(next, perspective) }
   })
-  const maximizing = state.turn === perspective
   scoredMoves.sort((a, b) => (maximizing ? b.quick - a.quick : a.quick - b.quick))
-  const limited = scoredMoves.slice(0, depth >= 2 ? 14 : 20)
+  const limited = scoredMoves.slice(0, 14)
 
   if (maximizing) {
     let best = -Infinity
@@ -389,18 +410,26 @@ export function chooseBotMove(state: GobbletState, difficulty: Difficulty): Gobb
 
   const perspective = state.turn
 
-  // Always take immediate winning move!
+  // Always take immediate winning move and pre-score for root ordering
+  const preScored: { move: GobbletMove; next: GobbletState; quick: number }[] = []
   for (const m of moves) {
-    const next = applyMove(state, m)
+    const next = applyMoveUnchecked(state, m)
     if (next.winner === perspective) return m
+    preScored.push({ move: m, next, quick: evaluate(next, perspective) })
   }
+  preScored.sort((a, b) => b.quick - a.quick)
 
   const depth = difficulty === 'kolay' ? 1 : difficulty === 'orta' ? 2 : 3
-  const scored = moves.map((m) => {
-    const next = applyMove(state, m)
-    const val = alphaBeta(next, depth - 1, -Infinity, Infinity, perspective)
-    return { move: m, score: val }
-  })
+  const rootSlice = depth >= 3 ? preScored.slice(0, 24) : preScored
+  const useRootAlpha = difficulty !== 'kolay'
+  let alpha = -Infinity
+
+  const scored: { move: GobbletMove; score: number }[] = []
+  for (const item of rootSlice) {
+    const val = alphaBeta(item.next, depth - 1, useRootAlpha ? alpha : -Infinity, Infinity, perspective)
+    scored.push({ move: item.move, score: val })
+    if (useRootAlpha && val > alpha) alpha = val
+  }
 
   scored.sort((a, b) => b.score - a.score)
 

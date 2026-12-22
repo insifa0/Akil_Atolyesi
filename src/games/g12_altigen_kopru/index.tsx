@@ -5,6 +5,7 @@ import { sfx } from '../../core/audio'
 import { SparkleBurst } from '../../core/fx'
 import { axialToPixelPointy, hexPolygonPoints, scheduleBotMove } from '../../core/geometry'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
+import { getPlayerNames } from '../../core/playerNames'
 import { TEAM_COLORS } from '../../core/types'
 import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from '../../core/types'
 import {
@@ -90,6 +91,12 @@ export default function AltigenKopruGame({
     })
   }, [])
 
+  const names = getPlayerNames(settings, mode === 'bot', {
+    p1: TEAM_COLORS[0].name,
+    p2: TEAM_COLORS[1].name,
+    bot: 'Bot',
+  })
+
   const finishGame = useCallback(
     (next: HexState) => {
       if (next.winner === null || recordedRef.current) return
@@ -98,15 +105,15 @@ export default function AltigenKopruGame({
       const title =
         mode === 'bot'
           ? p1Won
-            ? 'Zafer! Fildişi Köprüsü Kuruldu'
+            ? `Zafer! ${names.p1} Köprüsü Kuruldu`
             : 'Bot Köprüyü Tamamladı'
           : p1Won
-            ? 'Fildişi Kazandı!'
-            : 'Mercan Kazandı!'
+            ? `${names.p1} Kazandı!`
+            : `${names.p2} Kazandı!`
       const payload: GameResultPayload = {
         title,
         subtitle: `${p1Won ? 'Üst–Alt' : 'Sol–Sağ'} kesintisiz bağlantı ${next.winningPath.length} taşla tamamlandı!`,
-        winner: p1Won ? 'p1' : 'p2',
+        winner: p1Won ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
         score: Math.max(100, 1000 - next.moveCount * 12),
       }
       if (p1Won || mode === 'pvp') sfx.win()
@@ -114,7 +121,7 @@ export default function AltigenKopruGame({
       setResult(payload)
       recordResult(payload)
     },
-    [mode, recordResult],
+    [mode, names.p1, names.p2, recordResult],
   )
 
   const commitAction = useCallback(
@@ -235,8 +242,8 @@ export default function AltigenKopruGame({
       .join(' ')
   }, [state.winningPath])
 
-  const team1 = TEAM_COLORS[0]
-  const team2 = TEAM_COLORS[1]
+  const team1 = { ...TEAM_COLORS[0], name: names.p1 }
+  const team2 = { ...TEAM_COLORS[1], name: names.p2 }
   const swapAvailable = canSwap(state) && !(mode === 'bot' && state.currentPlayer === 2)
 
   return (

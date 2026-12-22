@@ -507,16 +507,24 @@ export function chooseOpponentMove(
     state.wallsLeft[bot] > 0 &&
     (opponentId !== 'spark' || (baseOppDist <= baseMyDist && state.moveCount >= 3 && state.wallsLeft[bot] > 6))
 
+  const wallCandidatesScored: Array<{ move: PeynirMove; next: PeynirState; baseScore: number }> = []
+
   if (allowWalls) {
     const maxOppSteps = opponentId === 'anatoli' ? 9 : opponentId === 'caddy' ? 6 : 4
     const candidateWalls = collectCandidateWalls(state, bot, maxOppSteps)
-    const wallCandidatesScored: Array<{ move: PeynirMove; next: PeynirState; baseScore: number }> = []
 
     for (const wall of candidateWalls) {
       const check = validateWallPlacement(state, wall, bot)
       if (!check.ok) continue
       const move: PeynirMove = { type: 'wall', wall }
-      const next = applyMove(state, move)
+      const next: PeynirState = {
+        ...state,
+        walls: [...state.walls, wall],
+        wallsLeft: { ...state.wallsLeft, [bot]: state.wallsLeft[bot] - 1 },
+        turn: opp,
+        moveCount: state.moveCount + 1,
+        lastMove: move,
+      }
       const nextOppDist = bfsShortestDistance(next.pawns[opp], goalRowFor(opp), next.walls) ?? 99
       const nextMyDist = bfsShortestDistance(next.pawns[bot], goalRowFor(bot), next.walls) ?? 99
       const netGain = (nextOppDist - baseOppDist) - (nextMyDist - baseMyDist)
@@ -526,62 +534,76 @@ export function chooseOpponentMove(
       if (opponentId === 'caddy' && netGain <= 0) continue
       if (opponentId === 'anatoli' && netGain <= 0 && nextOppDist > 3) continue
 
-      wallCandidatesScored.push({ move, next, baseScore: evaluateState(next, bot) })
+      const baseScore = (nextOppDist - nextMyDist) * 10 + (next.wallsLeft[bot] - next.wallsLeft[opp]) * 0.42
+      wallCandidatesScored.push({ move, next, baseScore })
+    }
+  }
+
+  if (opponentId === 'anatoli') {
+    // Prune to top 10 strongest wall candidates + all pawn moves for 2-ply minimax (even when wallsLeft === 0)
+    wallCandidatesScored.sort((a, b) => b.baseScore - a.baseScore)
+    const topWalls = wallCandidatesScored.slice(0, 10)
+
+    scoredMoves.length = 0
+    const evalReply = (afterBot: PeynirState): number => {
+      if (afterBot.winner === bot) return 10000
+      let worst = bestPawnScore(afterBot, bot)
+      if (afterBot.wallsLeft[opp] > 0) {
+        const botBaseDist = bfsShortestDistance(afterBot.pawns[bot], goalRowFor(bot), afterBot.walls) ?? 99
+        const oppWalls = collectCandidateWalls(afterBot, opp, 4)
+        let checked = 0
+        for (const ow of oppWalls) {
+          if (checked >= 8) break
+          const chk = validateWallPlacement(afterBot, ow, opp)
+          if (!chk.ok) continue
+          const afterWalls = [...afterBot.walls, ow]
+          const botNextDist = bfsShortestDistance(afterBot.pawns[bot], goalRowFor(bot), afterWalls) ?? 99
+          if (botNextDist - botBaseDist <= 0) continue
+          const oppNextDist = bfsShortestDistance(afterBot.pawns[opp], goalRowFor(opp), afterWalls) ?? 99
+          checked++
+          const s =
+            (botNextDist - oppNextDist) * 10 +
+            (afterBot.wallsLeft[bot] - (afterBot.wallsLeft[opp] - 1)) * 0.42
+          if (s < worst) worst = s
+        }
+      }
+      return worst
     }
 
-    if (opponentId === 'anatoli') {
-      // Prune to top 10 strongest wall candidates + all pawn moves for 2-ply minimax
-      wallCandidatesScored.sort((a, b) => b.baseScore - a.baseScore)
-      const topWalls = wallCandidatesScored.slice(0, 10)
+    for (const to of pawnMoves) {
+      const move: PeynirMove = { type: 'pawn', to }
+      const next = applyMove(state, move)
+      scoredMoves.push({ move, score: evalReply(next) - Math.abs(to.c - 4) * 0.05 })
+    }
+    for (const wc of topWalls) {
+      scoredMoves.push({ move: wc.move, score: evalReply(wc.next) })
+    }
+  } else if (opponentId === 'caddy') {
+    const scoreWithOppPawnReply = (afterBot: PeynirState, fallback: number): number => {
+      if (afterBot.winner === bot) return 10000
+      const oppReplies = getLegalPawnMoves(afterBot, opp)
+      let worstReply = oppReplies.length === 0 ? fallback : Infinity
+      for (const oppTo of oppReplies) {
+        const afterOpp = applyMove(afterBot, { type: 'pawn', to: oppTo })
+        const s = evaluateState(afterOpp, bot)
+        if (s < worstReply) worstReply = s
+      }
+      return worstReply
+    }
 
-      // Re-score pawn moves with 1-ply opponent reply (best pawn OR top counter-wall)
-      scoredMoves.length = 0
-      const evalReply = (afterBot: PeynirState): number => {
-        if (afterBot.winner === bot) return 10000
-        let worst = bestPawnScore(afterBot, bot)
-        if (afterBot.wallsLeft[opp] > 0) {
-          const oppWalls = collectCandidateWalls(afterBot, opp, 4)
-          let checked = 0
-          for (const ow of oppWalls) {
-            if (checked >= 8) break
-            const chk = validateWallPlacement(afterBot, ow, opp)
-            if (!chk.ok) continue
-            const afterOpp = applyMove(afterBot, { type: 'wall', wall: ow })
-            const oppGain =
-              (bfsShortestDistance(afterOpp.pawns[bot], goalRowFor(bot), afterOpp.walls) ?? 99) -
-              (bfsShortestDistance(afterBot.pawns[bot], goalRowFor(bot), afterBot.walls) ?? 99)
-            if (oppGain <= 0) continue
-            checked++
-            const s = evaluateState(afterOpp, bot)
-            if (s < worst) worst = s
-          }
-        }
-        return worst
-      }
-
-      for (const to of pawnMoves) {
-        const move: PeynirMove = { type: 'pawn', to }
-        const next = applyMove(state, move)
-        scoredMoves.push({ move, score: evalReply(next) - Math.abs(to.c - 4) * 0.05 })
-      }
-      for (const wc of topWalls) {
-        scoredMoves.push({ move: wc.move, score: evalReply(wc.next) })
-      }
-    } else if (opponentId === 'caddy') {
-      for (const wc of wallCandidatesScored) {
-        const oppReplies = getLegalPawnMoves(wc.next, opp)
-        let worstReply = wc.baseScore
-        for (const oppTo of oppReplies) {
-          const afterOpp = applyMove(wc.next, { type: 'pawn', to: oppTo })
-          const s = evaluateState(afterOpp, bot)
-          if (s < worstReply) worstReply = s
-        }
-        scoredMoves.push({ move: wc.move, score: worstReply })
-      }
-    } else {
-      for (const wc of wallCandidatesScored) {
-        scoredMoves.push({ move: wc.move, score: wc.baseScore })
-      }
+    scoredMoves.length = 0
+    for (const to of pawnMoves) {
+      const move: PeynirMove = { type: 'pawn', to }
+      const next = applyMove(state, move)
+      const fallback = evaluateState(next, bot)
+      scoredMoves.push({ move, score: scoreWithOppPawnReply(next, fallback) - Math.abs(to.c - 4) * 0.08 })
+    }
+    for (const wc of wallCandidatesScored) {
+      scoredMoves.push({ move: wc.move, score: scoreWithOppPawnReply(wc.next, wc.baseScore) })
+    }
+  } else {
+    for (const wc of wallCandidatesScored) {
+      scoredMoves.push({ move: wc.move, score: wc.baseScore })
     }
   }
 

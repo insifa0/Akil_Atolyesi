@@ -182,21 +182,24 @@ export function useLetterHint(state: ResimliSozlerState): ResimliSozlerState {
   const bulbsLeft = Math.max(0, state.bulbsLeft - 1)
   const potentialScore = Math.max(MIN_QUESTION_SCORE, state.potentialScore - HINT_PENALTY)
   const solved = isPhraseFullyRevealed(item.text, revealedLetters)
+  const lost = !solved && bulbsLeft === 0
   const earned = solved ? potentialScore : 0
 
   return {
     ...state,
-    revealedLetters,
+    revealedLetters: lost ? extractUniqueLetters(item.text) : revealedLetters,
     hintsUsed,
     bulbsLeft,
     potentialScore,
-    questionStatus: solved ? 'won' : 'playing',
+    questionStatus: solved ? 'won' : lost ? 'lost' : 'playing',
     lastEarned: earned,
     totalScore: state.totalScore + earned,
     solvedCount: solved ? state.solvedCount + 1 : state.solvedCount,
     feedback: solved
       ? `Tamamlandı! İpucu sonrası +${earned} puan.`
-      : `İpucu açıldı: "${nextLetter}" (Olası puan: ${potentialScore})`,
+      : lost
+        ? `Ampuller tükendi! Doğru söz: "${item.text}"`
+        : `İpucu açıldı: "${nextLetter}" (Olası puan: ${potentialScore})`,
   }
 }
 
@@ -255,18 +258,20 @@ export function skipQuestion(state: ResimliSozlerState): ResimliSozlerState {
   }
 }
 
-export function revealAnswer(state: ResimliSozlerState): ResimliSozlerState {
+export function revealAnswer(state: ResimliSozlerState, awardPoints = true): ResimliSozlerState {
   if (state.questionStatus !== 'playing' || state.finished) return state
   const item = getCurrentItem(state)
-  const earned = state.potentialScore
+  const earned = awardPoints ? state.potentialScore : 0
   return {
     ...state,
     revealedLetters: extractUniqueLetters(item.text),
-    questionStatus: 'won',
+    questionStatus: awardPoints ? 'won' : 'skipped',
     lastEarned: earned,
     totalScore: state.totalScore + earned,
-    solvedCount: state.solvedCount + 1,
-    feedback: `Buldun! +${earned} puan kazandın.`,
+    solvedCount: awardPoints ? state.solvedCount + 1 : state.solvedCount,
+    feedback: awardPoints
+      ? `Buldun! +${earned} puan kazandın.`
+      : `Cevap gösterildi: "${item.text}" (Öğretmen Modu dışında puan eklenmez).`,
   }
 }
 
