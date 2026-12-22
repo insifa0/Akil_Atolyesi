@@ -10,25 +10,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2,webmanifest}'],
         globIgnores: ['sozler/**'],
-        // Google Fonts: cached after the first online visit so later offline
-        // sessions keep Baloo 2 / Nunito instead of falling back to system fonts.
+        // Fonts are bundled locally via @fontsource/* so first load works fully offline.
         runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'google-fonts-css' },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-files',
-              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
           {
             urlPattern: /\/sozler\/.*\.jpg$/i,
             handler: 'CacheFirst',

@@ -1,5 +1,7 @@
 // 100% Royalty-Free, 0 KB Offline Web Audio API Polyphonic Background Music Engine
 // 3 warm, kid-friendly looping moods: 'atolye' (C maj 108 BPM), 'bulmaca' (F maj 88 BPM), 'yaris' (G maj 126 BPM)
+import { isSoundEnabled } from './audio'
+import { getMusicGain, suspendSharedAudio } from './audioContext'
 
 export type MusicMood = 'atolye' | 'bulmaca' | 'yaris'
 export type MusicTrackPref = 'auto' | MusicMood
@@ -219,11 +221,9 @@ function notifyEnabled(): void {
 function ensureContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
   if (!ctx) {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!AudioCtx) return null
-    ctx = new AudioCtx()
+    const bus = getMusicGain()
+    if (!bus) return null
+    ctx = bus.ctx
 
     masterGain = ctx.createGain()
     masterGain.gain.setValueAtTime(0, ctx.currentTime)
@@ -234,7 +234,7 @@ function ensureContext(): AudioContext | null {
     masterFilter.Q.setValueAtTime(0.5, ctx.currentTime)
 
     masterGain.connect(masterFilter)
-    masterFilter.connect(ctx.destination)
+    masterFilter.connect(bus.node)
 
     // Pre-generate 50ms soft white-noise buffer for shaker/maracas
     const sampleCount = Math.floor(ctx.sampleRate * 0.05)
@@ -582,9 +582,9 @@ function pausePlayback(fadeSec = 0.3): void {
       window.clearInterval(schedulerTimer)
       schedulerTimer = null
     }
-    // Let the audio hardware idle (battery on mobile); startPlayback() resumes.
-    if (ctx && ctx.state === 'running') {
-      void ctx.suspend().catch(() => {})
+    // Only suspend the shared AudioContext when hidden or when both music and SFX are off.
+    if (document.hidden || (!enabled && !isSoundEnabled())) {
+      suspendSharedAudio()
     }
   }, Math.round(fadeSec * 1000) + 40)
 }

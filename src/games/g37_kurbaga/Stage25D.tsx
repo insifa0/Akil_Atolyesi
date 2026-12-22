@@ -147,6 +147,21 @@ export function KurbagaStage25D({
   const textures = useTabletopTextures()
   const [hoveredPad, setHoveredPad] = useState<number | null>(null)
 
+  const frameWoodTex = useMemo(() => {
+    const tex = textures.wood.clone()
+    tex.wrapS = THREE.RepeatWrapping
+    tex.wrapT = THREE.RepeatWrapping
+    tex.repeat.set(0.22, 0.22)
+    tex.needsUpdate = true
+    return tex
+  }, [textures.wood])
+
+  useEffect(() => {
+    return () => {
+      frameWoodTex.dispose()
+    }
+  }, [frameWoodTex])
+
   useEffect(() => {
     preloadModels(Object.values(MODEL_URLS))
   }, [])
@@ -203,14 +218,14 @@ export function KurbagaStage25D({
       {/* Carved Oak Pond Frame */}
       <RoundedBox
         args={[6.68, 0.36, 6.68]}
-        radius={0.28}
+        radius={0.14}
         smoothness={4}
         position={[0, -0.18, 0]}
         castShadow
         receiveShadow
       >
         <meshStandardMaterial
-          map={textures.wood}
+          map={frameWoodTex}
           color={PALETTE_3D.honeyOak}
           roughness={0.48}
           metalness={0.04}
@@ -220,8 +235,8 @@ export function KurbagaStage25D({
       {/* Deep Lagoon Bed */}
       <RoundedBox
         args={[6.12, 0.06, 6.12]}
-        radius={0.18}
-        smoothness={3}
+        radius={0.02}
+        smoothness={2}
         position={[0, -0.02, 0]}
         receiveShadow
       >

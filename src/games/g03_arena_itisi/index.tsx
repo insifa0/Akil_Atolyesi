@@ -4,6 +4,7 @@ import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { getPlayerNames } from '../../core/playerNames'
+import { useAutoClear } from '../../core/useAutoClear'
 import {
   HEX_DIRS,
   axialToPixelPointy,
@@ -75,23 +76,9 @@ export default function ArenaItisiGame({
     setToast({ text, kind })
   }, [])
 
-  useEffect(() => {
-    if (!toast) return
-    const t = window.setTimeout(() => setToast(null), 2300)
-    return () => window.clearTimeout(t)
-  }, [toast])
-
-  useEffect(() => {
-    if (!callout) return
-    const t = window.setTimeout(() => setCallout(null), 1050)
-    return () => window.clearTimeout(t)
-  }, [callout])
-
-  useEffect(() => {
-    if (sparkles.length === 0) return
-    const t = window.setTimeout(() => setSparkles([]), 500)
-    return () => window.clearTimeout(t)
-  }, [sparkles])
+  useAutoClear(toast, () => setToast(null), 2300)
+  useAutoClear(callout, () => setCallout(null), 1050)
+  useAutoClear(sparkles, () => setSparkles([]), 500)
 
   const triggerMoveFx = useCallback((prev: ArenaState, next: ArenaState, move: ArenaMove, gainedPoint: boolean) => {
     const d = HEX_DIRS[move.dirIndex]

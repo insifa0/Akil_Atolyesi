@@ -1,26 +1,53 @@
-export type Player = 1 | 2
-export type WallOrientation = 'h' | 'v'
+import {
+  BOARD_SIZE,
+  INITIAL_WALLS,
+  applyMove,
+  bfsShortestDistance,
+  bfsShortestPath,
+  collectCandidateWalls,
+  createInitialState,
+  getLegalPawnMoves,
+  goalRowFor,
+  inBounds,
+  isEdgeBlocked,
+  opponentOf,
+  validateWallPlacement as validateQuoridorWall,
+  wallsCollide,
+} from '../../core/quoridor'
+import type {
+  Player,
+  Pos,
+  QuoridorMove,
+  QuoridorState,
+  Wall,
+  WallOrientation,
+  WallValidation,
+  WallValidationMessages,
+} from '../../core/quoridor'
 
-export interface Pos {
-  r: number
-  c: number
+export {
+  BOARD_SIZE,
+  INITIAL_WALLS,
+  applyMove,
+  bfsShortestDistance,
+  bfsShortestPath,
+  createInitialState,
+  getLegalPawnMoves,
+  goalRowFor,
+  inBounds,
+  isEdgeBlocked,
+  opponentOf,
+  wallsCollide,
 }
-
-export interface Wall {
-  r: number
-  c: number
-  orientation: WallOrientation
+export type {
+  Player,
+  Pos,
+  Wall,
+  WallOrientation,
+  WallValidation,
 }
-
-export type PeynirMove =
-  | { type: 'pawn'; to: Pos }
-  | { type: 'wall'; wall: Wall }
-
-export interface WallValidation {
-  ok: boolean
-  reason?: 'no_walls' | 'out_of_bounds' | 'overlap' | 'blocks_path'
-  message?: string
-}
+export type PeynirMove = QuoridorMove
+export type PeynirState = QuoridorState
 
 export type OpponentId = 'spark' | 'eddie' | 'caddy' | 'anatoli'
 
@@ -34,24 +61,20 @@ export interface OpponentProfile {
   accent: string
 }
 
-export interface PeynirState {
-  pawns: Record<Player, Pos>
-  wallsLeft: Record<Player, number>
-  walls: Wall[]
-  turn: Player
-  winner: Player | null
-  moveCount: number
-  lastMove: PeynirMove | null
-}
-
 export interface HintSuggestion {
   move: PeynirMove
   path: Pos[]
   reason: string
 }
 
-export const BOARD_SIZE = 9
-export const INITIAL_WALLS = 10
+const PEYNIR_WALL_MESSAGES: WallValidationMessages = {
+  gameOver: 'Oyun sona erdi.',
+  noWalls: 'Kalan engelin yok!',
+  outOfBounds: 'Engel tahta sınırları dışında.',
+  overlap: 'Bu konumda başka bir engelle çakışıyor.',
+  blocksPlayer1: '1. farenin peynire giden son yolunu kapatıyor!',
+  blocksPlayer2: '2. farenin peynire giden son yolunu kapatıyor!',
+}
 
 export const OPPONENTS: readonly OpponentProfile[] = [
   {
@@ -89,239 +112,8 @@ export const OPPONENTS: readonly OpponentProfile[] = [
   },
 ] as const
 
-const DIRS: readonly Pos[] = [
-  { r: -1, c: 0 },
-  { r: 1, c: 0 },
-  { r: 0, c: -1 },
-  { r: 0, c: 1 },
-]
-
 export function getOpponentProfile(id: OpponentId): OpponentProfile {
   return OPPONENTS.find((o) => o.id === id) ?? OPPONENTS[0]
-}
-
-export function inBounds(r: number, c: number): boolean {
-  return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE
-}
-
-export function goalRowFor(player: Player): number {
-  return player === 1 ? 0 : BOARD_SIZE - 1
-}
-
-export function opponentOf(player: Player): Player {
-  return player === 1 ? 2 : 1
-}
-
-export function createInitialState(): PeynirState {
-  return {
-    pawns: {
-      1: { r: 8, c: 4 },
-      2: { r: 0, c: 4 },
-    },
-    wallsLeft: {
-      1: INITIAL_WALLS,
-      2: INITIAL_WALLS,
-    },
-    walls: [],
-    turn: 1,
-    winner: null,
-    moveCount: 0,
-    lastMove: null,
-  }
-}
-
-export function isEdgeBlocked(
-  r1: number,
-  c1: number,
-  r2: number,
-  c2: number,
-  walls: readonly Wall[],
-): boolean {
-  if (c1 === c2) {
-    const topR = Math.min(r1, r2)
-    for (let i = 0; i < walls.length; i++) {
-      const w = walls[i]
-      if (w.orientation === 'h' && w.r === topR && (w.c === c1 || w.c === c1 - 1)) {
-        return true
-      }
-    }
-    return false
-  }
-  if (r1 === r2) {
-    const leftC = Math.min(c1, c2)
-    for (let i = 0; i < walls.length; i++) {
-      const w = walls[i]
-      if (w.orientation === 'v' && w.c === leftC && (w.r === r1 || w.r === r1 - 1)) {
-        return true
-      }
-    }
-    return false
-  }
-  return true
-}
-
-/**
- * BFS shortest path distance from `start` to `goalRow`.
- * Returns `null` if no path exists.
- */
-export function bfsShortestDistance(
-  start: Pos,
-  goalRow: number,
-  walls: readonly Wall[],
-): number | null {
-  if (start.r === goalRow) return 0
-  const visited = new Uint8Array(BOARD_SIZE * BOARD_SIZE)
-  const queueR = new Int8Array(BOARD_SIZE * BOARD_SIZE)
-  const queueC = new Int8Array(BOARD_SIZE * BOARD_SIZE)
-  const dist = new Int16Array(BOARD_SIZE * BOARD_SIZE)
-
-  let head = 0
-  let tail = 0
-  visited[start.r * BOARD_SIZE + start.c] = 1
-  queueR[tail] = start.r
-  queueC[tail] = start.c
-  dist[tail] = 0
-  tail++
-
-  while (head < tail) {
-    const cr = queueR[head]
-    const cc = queueC[head]
-    const cd = dist[head]
-    head++
-
-    for (let d = 0; d < 4; d++) {
-      const nr = cr + DIRS[d].r
-      const nc = cc + DIRS[d].c
-      if (!inBounds(nr, nc)) continue
-      const idx = nr * BOARD_SIZE + nc
-      if (visited[idx]) continue
-      if (isEdgeBlocked(cr, cc, nr, nc, walls)) continue
-      if (nr === goalRow) return cd + 1
-      visited[idx] = 1
-      queueR[tail] = nr
-      queueC[tail] = nc
-      dist[tail] = cd + 1
-      tail++
-    }
-  }
-  return null
-}
-
-/**
- * Returns one shortest path (sequence of cells from start to goalRow) or null.
- */
-export function bfsShortestPath(
-  start: Pos,
-  goalRow: number,
-  walls: readonly Wall[],
-): Pos[] | null {
-  if (start.r === goalRow) return [start]
-  const visited = new Uint8Array(BOARD_SIZE * BOARD_SIZE)
-  const parent = new Int16Array(BOARD_SIZE * BOARD_SIZE).fill(-1)
-  const queue = new Int16Array(BOARD_SIZE * BOARD_SIZE)
-
-  let head = 0
-  let tail = 0
-  const startIdx = start.r * BOARD_SIZE + start.c
-  visited[startIdx] = 1
-  queue[tail++] = startIdx
-
-  let targetIdx = -1
-  while (head < tail) {
-    const idx = queue[head++]
-    const cr = Math.floor(idx / BOARD_SIZE)
-    const cc = idx % BOARD_SIZE
-    for (let d = 0; d < 4; d++) {
-      const nr = cr + DIRS[d].r
-      const nc = cc + DIRS[d].c
-      if (!inBounds(nr, nc)) continue
-      const nIdx = nr * BOARD_SIZE + nc
-      if (visited[nIdx]) continue
-      if (isEdgeBlocked(cr, cc, nr, nc, walls)) continue
-      visited[nIdx] = 1
-      parent[nIdx] = idx
-      if (nr === goalRow) {
-        targetIdx = nIdx
-        head = tail
-        break
-      }
-      queue[tail++] = nIdx
-    }
-  }
-
-  if (targetIdx === -1) return null
-  const path: Pos[] = []
-  let cur = targetIdx
-  while (cur !== -1) {
-    path.push({ r: Math.floor(cur / BOARD_SIZE), c: cur % BOARD_SIZE })
-    cur = parent[cur]
-  }
-  path.reverse()
-  return path
-}
-
-export function getLegalPawnMoves(state: PeynirState, player: Player = state.turn): Pos[] {
-  if (state.winner !== null) return []
-  const me = state.pawns[player]
-  const opp = state.pawns[opponentOf(player)]
-  const moves: Pos[] = []
-  const seen = new Set<number>()
-
-  const pushUnique = (r: number, c: number) => {
-    const key = r * BOARD_SIZE + c
-    if (!seen.has(key)) {
-      seen.add(key)
-      moves.push({ r, c })
-    }
-  }
-
-  for (const d of DIRS) {
-    const nr = me.r + d.r
-    const nc = me.c + d.c
-    if (!inBounds(nr, nc)) continue
-    if (isEdgeBlocked(me.r, me.c, nr, nc, state.walls)) continue
-
-    if (nr !== opp.r || nc !== opp.c) {
-      pushUnique(nr, nc)
-    } else {
-      const jr = nr + d.r
-      const jc = nc + d.c
-      if (inBounds(jr, jc) && !isEdgeBlocked(nr, nc, jr, jc, state.walls)) {
-        pushUnique(jr, jc)
-      } else {
-        const sideDirs: Pos[] =
-          d.r !== 0
-            ? [
-                { r: 0, c: -1 },
-                { r: 0, c: 1 },
-              ]
-            : [
-                { r: -1, c: 0 },
-                { r: 1, c: 0 },
-              ]
-        for (const sd of sideDirs) {
-          const sr = nr + sd.r
-          const sc = nc + sd.c
-          if (inBounds(sr, sc) && !isEdgeBlocked(nr, nc, sr, sc, state.walls)) {
-            pushUnique(sr, sc)
-          }
-        }
-      }
-    }
-  }
-
-  return moves
-}
-
-export function wallsCollide(a: Wall, b: Wall): boolean {
-  if (a.r === b.r && a.c === b.c) return true
-  if (a.orientation === 'h' && b.orientation === 'h' && a.r === b.r && Math.abs(a.c - b.c) === 1) {
-    return true
-  }
-  if (a.orientation === 'v' && b.orientation === 'v' && a.c === b.c && Math.abs(a.r - b.r) === 1) {
-    return true
-  }
-  return false
 }
 
 export function validateWallPlacement(
@@ -329,81 +121,7 @@ export function validateWallPlacement(
   wall: Wall,
   player: Player = state.turn,
 ): WallValidation {
-  if (state.winner !== null) {
-    return { ok: false, reason: 'no_walls', message: 'Oyun sona erdi.' }
-  }
-  if (state.wallsLeft[player] <= 0) {
-    return { ok: false, reason: 'no_walls', message: 'Kalan engel hakkın kalmadı!' }
-  }
-  if (wall.r < 0 || wall.r >= BOARD_SIZE - 1 || wall.c < 0 || wall.c >= BOARD_SIZE - 1) {
-    return { ok: false, reason: 'out_of_bounds', message: 'Engel tahta sınırları dışında.' }
-  }
-  for (const existing of state.walls) {
-    if (wallsCollide(existing, wall)) {
-      return {
-        ok: false,
-        reason: 'overlap',
-        message: 'Bu engel mevcut bir engelle çakışıyor veya kesişiyor.',
-      }
-    }
-  }
-  const nextWalls = [...state.walls, wall]
-  const d1 = bfsShortestDistance(state.pawns[1], goalRowFor(1), nextWalls)
-  if (d1 === null) {
-    return {
-      ok: false,
-      reason: 'blocks_path',
-      message: 'Bu engel 1. farenin peynire giden son yolunu kapatıyor!',
-    }
-  }
-  const d2 = bfsShortestDistance(state.pawns[2], goalRowFor(2), nextWalls)
-  if (d2 === null) {
-    return {
-      ok: false,
-      reason: 'blocks_path',
-      message: 'Bu engel 2. farenin peynire giden son yolunu kapatıyor!',
-    }
-  }
-  return { ok: true }
-}
-
-export function applyMove(state: PeynirState, move: PeynirMove): PeynirState {
-  if (state.winner !== null) return state
-
-  if (move.type === 'pawn') {
-    const legal = getLegalPawnMoves(state, state.turn)
-    const ok = legal.some((p) => p.r === move.to.r && p.c === move.to.c)
-    if (!ok) return state
-
-    const nextPawns: Record<Player, Pos> = {
-      1: state.turn === 1 ? { ...move.to } : { ...state.pawns[1] },
-      2: state.turn === 2 ? { ...move.to } : { ...state.pawns[2] },
-    }
-    const winner: Player | null = move.to.r === goalRowFor(state.turn) ? state.turn : null
-    return {
-      ...state,
-      pawns: nextPawns,
-      turn: winner ? state.turn : opponentOf(state.turn),
-      winner,
-      moveCount: state.moveCount + 1,
-      lastMove: move,
-    }
-  }
-
-  const check = validateWallPlacement(state, move.wall, state.turn)
-  if (!check.ok) return state
-  const nextWallsLeft: Record<Player, number> = {
-    1: state.wallsLeft[1] - (state.turn === 1 ? 1 : 0),
-    2: state.wallsLeft[2] - (state.turn === 2 ? 1 : 0),
-  }
-  return {
-    ...state,
-    walls: [...state.walls, { ...move.wall }],
-    wallsLeft: nextWallsLeft,
-    turn: opponentOf(state.turn),
-    moveCount: state.moveCount + 1,
-    lastMove: move,
-  }
+  return validateQuoridorWall(state, wall, player, PEYNIR_WALL_MESSAGES)
 }
 
 function evaluateState(state: PeynirState, perspective: Player): number {
@@ -415,42 +133,6 @@ function evaluateState(state: PeynirState, perspective: Player): number {
   const wallBonus = (state.wallsLeft[perspective] - state.wallsLeft[opp]) * 0.45
   const centerBias = (4 - Math.abs(state.pawns[perspective].c - 4)) * 0.05
   return (oppDist - myDist) * 10 + wallBonus + centerBias
-}
-
-function collectCandidateWalls(state: PeynirState, player: Player, maxOppSteps: number): Wall[] {
-  if (state.wallsLeft[player] <= 0) return []
-  const opp = opponentOf(player)
-  const oppPath = bfsShortestPath(state.pawns[opp], goalRowFor(opp), state.walls) ?? []
-  const myPath = bfsShortestPath(state.pawns[player], goalRowFor(player), state.walls) ?? []
-  const seen = new Set<string>()
-  const candidates: Wall[] = []
-
-  const addNear = (r: number, c: number) => {
-    for (let dr = -1; dr <= 0; dr++) {
-      for (let dc = -1; dc <= 0; dc++) {
-        const wr = r + dr
-        const wc = c + dc
-        if (wr < 0 || wr >= BOARD_SIZE - 1 || wc < 0 || wc >= BOARD_SIZE - 1) continue
-        for (const orientation of ['h', 'v'] as const) {
-          const key = `${wr},${wc},${orientation}`
-          if (seen.has(key)) continue
-          seen.add(key)
-          candidates.push({ r: wr, c: wc, orientation })
-        }
-      }
-    }
-  }
-
-  const oppLimit = Math.min(oppPath.length, maxOppSteps)
-  for (let i = 0; i < oppLimit; i++) {
-    addNear(oppPath[i].r, oppPath[i].c)
-  }
-  const myLimit = Math.min(myPath.length, 3)
-  for (let i = 0; i < myLimit; i++) {
-    addNear(myPath[i].r, myPath[i].c)
-  }
-  addNear(state.pawns[player].r, state.pawns[player].c)
-  return candidates
 }
 
 function bestPawnScore(state: PeynirState, perspective: Player): number {
@@ -511,7 +193,7 @@ export function chooseOpponentMove(
 
   if (allowWalls) {
     const maxOppSteps = opponentId === 'anatoli' ? 9 : opponentId === 'caddy' ? 6 : 4
-    const candidateWalls = collectCandidateWalls(state, bot, maxOppSteps)
+    const candidateWalls = collectCandidateWalls(state, bot, { maxOppSteps, maxSelfSteps: 3 })
 
     for (const wall of candidateWalls) {
       const check = validateWallPlacement(state, wall, bot)
@@ -550,7 +232,7 @@ export function chooseOpponentMove(
       let worst = bestPawnScore(afterBot, bot)
       if (afterBot.wallsLeft[opp] > 0) {
         const botBaseDist = bfsShortestDistance(afterBot.pawns[bot], goalRowFor(bot), afterBot.walls) ?? 99
-        const oppWalls = collectCandidateWalls(afterBot, opp, 4)
+        const oppWalls = collectCandidateWalls(afterBot, opp, { maxOppSteps: 4, maxSelfSteps: 3 })
         let checked = 0
         for (const ow of oppWalls) {
           if (checked >= 8) break
@@ -562,7 +244,7 @@ export function chooseOpponentMove(
           const oppNextDist = bfsShortestDistance(afterBot.pawns[opp], goalRowFor(opp), afterWalls) ?? 99
           checked++
           const s =
-            (botNextDist - oppNextDist) * 10 +
+            (oppNextDist - botNextDist) * 10 +
             (afterBot.wallsLeft[bot] - (afterBot.wallsLeft[opp] - 1)) * 0.42
           if (s < worst) worst = s
         }

@@ -3,12 +3,12 @@ import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { sfx } from '../../core/audio'
 import { SparkleBurst } from '../../core/fx'
-import { scheduleBotMove } from '../../core/geometry'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
 import { getPlayerNames } from '../../core/playerNames'
 import { TEAM_COLORS } from '../../core/types'
 import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from '../../core/types'
 import {
+  QUIXO_MAX_MOVES,
   QUIXO_SIZE,
   applyQuixoMove,
   canSelectCube,
@@ -18,6 +18,7 @@ import {
   pickQuixoBotMove,
 } from './rules'
 import type { GridCoord, PushSide, QuixoMove, QuixoState } from './rules'
+import { useBotTurn } from '../../core/useBotTurn'
 import { useResultRecorder } from '../../core/useResultRecorder'
 
 const CELL = 64
@@ -122,6 +123,20 @@ export default function KenarKaydirGame({
     (next: QuixoState) => {
       if (next.winner === null || recordedRef.current) return
       recordedRef.current = true
+      if (next.winner === 'draw') {
+        const payload: GameResultPayload = {
+          title: 'Berabere!',
+          subtitle:
+            next.drawReason === 'repetition'
+              ? 'Aynı konum 3 kez tekrarlandı.'
+              : `${QUIXO_MAX_MOVES} hamle sınırına ulaşıldı.`,
+          winner: 'draw',
+        }
+        sfx.turn()
+        setResult(payload)
+        recordResult(payload)
+        return
+      }
       const p1Won = next.winner === 1
       const title =
         mode === 'bot'
@@ -176,9 +191,12 @@ export default function KenarKaydirGame({
     [state, finishGame, triggerSlideFx],
   )
 
-  useEffect(() => {
-    if (!botThinking) return
-    const cancel = scheduleBotMove(() => {
+  useBotTurn({
+    active: botThinking,
+    reducedMotion: settings.reducedMotion,
+    teacherMode: settings.teacherMode,
+    turnKey: state.moveCount,
+    onTurn: () => {
       const mv = pickQuixoBotMove(state, difficulty)
       if (mv) {
         const next = applyQuixoMove(state, mv)
@@ -189,9 +207,8 @@ export default function KenarKaydirGame({
         sfx.slide()
         if (next.winner !== null) finishGame(next)
       }
-    }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
-    return cancel
-  }, [botThinking, state, difficulty, finishGame, triggerSlideFx])
+    },
+  })
 
   const handleCubeClick = (r: number, c: number) => {
     if (state.winner !== null || botThinking) return
@@ -363,7 +380,9 @@ export default function KenarKaydirGame({
             style={{ background: state.currentPlayer === 1 ? team1.hex : team2.hex }}
           />
           {state.winner
-            ? `${state.winner === 1 ? team1.name : mode === 'bot' ? 'Bot' : team2.name} Kazandı!`
+            ? state.winner === 'draw'
+              ? 'Berabere!'
+              : `${state.winner === 1 ? team1.name : mode === 'bot' ? 'Bot' : team2.name} Kazandı!`
             : botThinking
               ? 'Bot kaydırma düşünüyor...'
               : selected

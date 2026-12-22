@@ -4,6 +4,7 @@ import type { GameComponentProps, GameResultPayload, PlayMode } from '../../core
 import { GameFrame } from '../../components/GameFrame'
 import { sfx } from '../../core/audio'
 import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
+import { useBotTurn } from '../../core/useBotTurn'
 import { useResultRecorder } from '../../core/useResultRecorder'
 import { findUndoIndex } from '../../core/undo'
 import { CheeseIcon, MouseBadgeIcon, OpponentAvatar } from './Avatars'
@@ -149,18 +150,18 @@ export default function PeynirPesindeGame({
     [state],
   )
 
-  // Bot turn execution
-  useEffect(() => {
-    if (!isBotTurn) return
-    const delay = settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850
-    const timer = window.setTimeout(() => {
+  useBotTurn({
+    active: isBotTurn,
+    reducedMotion: settings.reducedMotion,
+    teacherMode: settings.teacherMode,
+    turnKey: state.moveCount,
+    onTurn: () => {
       const botMove = chooseOpponentMove(state, opponentId)
       if (botMove) {
         commitMove(botMove)
       }
-    }, delay)
-    return () => window.clearTimeout(timer)
-  }, [isBotTurn, state, opponentId, settings.reducedMotion, settings.teacherMode, commitMove])
+    },
+  })
 
   // Keyboard shortcuts: R rotates staged/wall orientation, Escape cancels staging or closes picker
   useEffect(() => {

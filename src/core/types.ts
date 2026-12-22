@@ -9,6 +9,7 @@ export type PlayMode = 'bot' | 'pvp' | 'solo'
 
 export interface AppSettings {
   soundEnabled: boolean
+  hapticsEnabled: boolean
   musicEnabled: boolean
   musicTrack: MusicTrackPref
   reducedMotion: boolean

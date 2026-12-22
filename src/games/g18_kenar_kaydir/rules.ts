@@ -20,13 +20,23 @@ export interface QuixoState {
   board: CubeCell[][] // 5x5
   currentPlayer: Player
   moveCount: number
-  winner: Player | null
+  winner: Player | 'draw' | null
+  drawReason?: 'repetition' | 'move-limit' | null
+  positionCounts?: Record<string, number>
   winningLine: GridCoord[]
   selfLoss: boolean // true if mover created opponent's 5-in-a-row
   lastMove: QuixoMove | null
 }
 
 export const QUIXO_SIZE = 5
+export const QUIXO_MAX_MOVES = 100
+
+export function getQuixoPositionKey(
+  board: readonly (readonly CubeCell[])[],
+  currentPlayer: Player,
+): string {
+  return `${board.map((row) => row.join('')).join('')}:${currentPlayer}`
+}
 
 export function createInitialQuixoState(): QuixoState {
   const board: CubeCell[][] = Array.from({ length: QUIXO_SIZE }, () =>
@@ -37,6 +47,8 @@ export function createInitialQuixoState(): QuixoState {
     currentPlayer: 1,
     moveCount: 0,
     winner: null,
+    drawReason: null,
+    positionCounts: { [getQuixoPositionKey(board, 1)]: 1 },
     winningLine: [],
     selfLoss: false,
     lastMove: null,
@@ -144,14 +156,19 @@ export function applyQuixoMove(state: QuixoState, move: QuixoMove): QuixoState {
     nextBoard[r][QUIXO_SIZE - 1] = player
   }
 
+  const nextMoveCount = state.moveCount + 1
+  const pickedWasBlank = state.board[r][c] === 0
+
   // Official Quixo rule: if mover completes opponent's 5-in-a-row, OPPONENT WINS immediately!
   const oppLine = findFiveInARow(nextBoard, opp)
   if (oppLine.length > 0) {
     return {
       board: nextBoard,
       currentPlayer: opp,
-      moveCount: state.moveCount + 1,
+      moveCount: nextMoveCount,
       winner: opp,
+      drawReason: null,
+      positionCounts: undefined,
       winningLine: oppLine,
       selfLoss: true,
       lastMove: move,
@@ -163,9 +180,49 @@ export function applyQuixoMove(state: QuixoState, move: QuixoMove): QuixoState {
     return {
       board: nextBoard,
       currentPlayer: opp,
-      moveCount: state.moveCount + 1,
+      moveCount: nextMoveCount,
       winner: player,
+      drawReason: null,
+      positionCounts: undefined,
       winningLine: myLine,
+      selfLoss: false,
+      lastMove: move,
+    }
+  }
+
+  const nextKey = getQuixoPositionKey(nextBoard, opp)
+  let nextCounts: Record<string, number>
+  if (pickedWasBlank) {
+    nextCounts = { [nextKey]: 1 }
+  } else {
+    const prevKey = getQuixoPositionKey(state.board, player)
+    const base = state.positionCounts ?? { [prevKey]: 1 }
+    nextCounts = { ...base, [nextKey]: (base[nextKey] ?? 0) + 1 }
+  }
+
+  if (nextCounts[nextKey] >= 3) {
+    return {
+      board: nextBoard,
+      currentPlayer: opp,
+      moveCount: nextMoveCount,
+      winner: 'draw',
+      drawReason: 'repetition',
+      positionCounts: nextCounts,
+      winningLine: [],
+      selfLoss: false,
+      lastMove: move,
+    }
+  }
+
+  if (nextMoveCount >= QUIXO_MAX_MOVES) {
+    return {
+      board: nextBoard,
+      currentPlayer: opp,
+      moveCount: nextMoveCount,
+      winner: 'draw',
+      drawReason: 'move-limit',
+      positionCounts: nextCounts,
+      winningLine: [],
       selfLoss: false,
       lastMove: move,
     }
@@ -174,8 +231,10 @@ export function applyQuixoMove(state: QuixoState, move: QuixoMove): QuixoState {
   return {
     board: nextBoard,
     currentPlayer: opp,
-    moveCount: state.moveCount + 1,
+    moveCount: nextMoveCount,
     winner: null,
+    drawReason: null,
+    positionCounts: nextCounts,
     winningLine: [],
     selfLoss: false,
     lastMove: move,
@@ -186,6 +245,7 @@ function evaluateQuixo(state: QuixoState, perspective: Player): number {
   const opp: Player = perspective === 1 ? 2 : 1
   if (state.winner === perspective) return 100000
   if (state.winner === opp) return -100000
+  if (state.winner === 'draw') return 0
 
   let score = 0
   const weights = [0, 3, 18, 85, 420, 100000]
@@ -229,8 +289,8 @@ export function pickQuixoBotMove(state: QuixoState, difficulty: Difficulty): Qui
   const immediateWin = scored.find((s) => s.next.winner === bot)
   if (immediateWin) return immediateWin.move
 
-  // Filter out self-losing moves unless all moves lose
-  const safe = scored.filter((s) => s.next.winner === null)
+  // Filter out self-losing moves unless all moves lose (keep draws as safe)
+  const safe = scored.filter((s) => s.next.winner === null || s.next.winner === 'draw')
   const candidates = safe.length > 0 ? safe : scored
   candidates.sort((a, b) => b.val - a.val)
 
@@ -250,13 +310,18 @@ export function pickQuixoBotMove(state: QuixoState, difficulty: Difficulty): Qui
   let bestVal = -Infinity
 
   for (const cand of top) {
-    const oppMoves = getAllLegalQuixoMoves(cand.next)
-    let worstForBot = Infinity
-    for (const om of oppMoves) {
-      const afterOpp = applyQuixoMove(cand.next, om)
-      const v = evaluateQuixo(afterOpp, bot)
-      if (v < worstForBot) worstForBot = v
-      if (worstForBot <= -90000) break // Opponent has immediate win!
+    let worstForBot: number
+    if (cand.next.winner !== null) {
+      worstForBot = cand.val
+    } else {
+      const oppMoves = getAllLegalQuixoMoves(cand.next)
+      worstForBot = oppMoves.length === 0 ? cand.val : Infinity
+      for (const om of oppMoves) {
+        const afterOpp = applyQuixoMove(cand.next, om)
+        const v = evaluateQuixo(afterOpp, bot)
+        if (v < worstForBot) worstForBot = v
+        if (worstForBot <= -90000) break // Opponent has immediate win!
+      }
     }
     const combined = worstForBot + cand.val * 0.12 + Math.random() * 2
     if (combined > bestVal) {

@@ -1,0 +1,220 @@
+/* 3D Honey Wooden Toybox Frame & Tactile Board Surfaces */
+.oak-frame {
+  background-color: #DF9842;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 250, 232, 0.42) 0%,
+      rgba(255, 234, 184, 0.14) 18%,
+      transparent 44%
+    ),
+    linear-gradient(
+      155deg,
+      rgba(255, 224, 152, 0.38) 0%,
+      rgba(232, 154, 60, 0.24) 52%,
+      rgba(148, 78, 16, 0.4) 100%
+    ),
+    url('../assets/textures/wood_texture.jpg');
+  background-size: cover, cover, 280px 280px;
+  background-position: center, center, center;
+  background-repeat: no-repeat, no-repeat, repeat;
+  border-radius: var(--radius-lg);
+  padding: 11px;
+  box-shadow:
+    inset 0 2.5px 1px rgba(255, 252, 238, 0.88),
+    inset 0 0 0 1px rgba(255, 240, 200, 0.42),
+    inset 0 -3px 6px rgba(98, 50, 10, 0.42),
+    0 9px 0 #A86823,
+    0 11px 0 #7C4912,
+    0 22px 38px rgba(96, 54, 12, 0.36);
+  border: 2.5px solid #FFECC4;
+  transition: transform var(--anim-fast) var(--anim-spring);
+}
+
+.felt-surface {
+  background-color: #1F8B79;
+  background-image:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(220, 255, 248, 0.2) 0%,
+      transparent 56%
+    ),
+    radial-gradient(
+      circle at 24% 18%,
+      rgba(126, 244, 224, 0.22) 0%,
+      rgba(28, 138, 122, 0.14) 55%,
+      rgba(10, 66, 58, 0.4) 100%
+    ),
+    url('../assets/textures/felt_texture.jpg');
+  background-size: cover, cover, 240px 240px;
+  background-position: center, center, center;
+  background-repeat: no-repeat, no-repeat, repeat;
+  border-radius: calc(var(--radius-lg) - 8px);
+  box-shadow:
+    inset 0 4px 14px rgba(6, 46, 40, 0.52),
+    inset 0 1px 0 rgba(210, 255, 246, 0.22),
+    inset 0 -2px 6px rgba(4, 34, 29, 0.26);
+}
+
+.wood-surface {
+  background-color: #F6D49A;
+  background-image:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(255, 253, 244, 0.48) 0%,
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 22% 16%,
+      rgba(255, 250, 232, 0.56) 0%,
+      rgba(255, 236, 196, 0.36) 52%,
+      rgba(242, 198, 124, 0.42) 100%
+    ),
+    linear-gradient(
+      155deg,
+      rgba(255, 242, 210, 0.44) 0%,
+      rgba(248, 214, 152, 0.36) 55%,
+      rgba(232, 182, 102, 0.42) 100%
+    ),
+    url('../assets/textures/wood_texture.jpg');
+  background-size: cover, cover, cover, 320px 320px;
+  background-position: center, center, center, center;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  border-radius: calc(var(--radius-lg) - 8px);
+  box-shadow:
+    inset 0 3px 10px rgba(124, 70, 14, 0.3),
+    inset 0 1px 0 rgba(255, 252, 238, 0.65),
+    inset 0 -2px 5px rgba(255, 246, 220, 0.48);
+}
+
+.board-stage {
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+}
+
+.board-stage svg {
+  display: block;
+  shape-rendering: geometricPrecision;
+}
+
+/* Typography Helpers */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3D Squishy Toybox Mobile Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 2px solid #EBD7BA;
+  border-bottom: 4px solid #D3B892;
+  background: #FFFFFF;
+  color: var(--text-main);
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 110ms var(--anim-spring), background-color 120ms ease, box-shadow 110ms ease;
+  box-shadow: 0 4px 10px rgba(128, 86, 36, 0.1);
+  user-select: none;
+}
+
+.btn:hover:not(:disabled) {
+  background: #FFF9EE;
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(3px) scale(0.98);
+  border-bottom-width: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #FF7470 0%, #FF524F 100%);
+  color: #FFFFFF;
+  border-color: #FF8E8B;
+  border-bottom: 4px solid #C82F2C;
+  box-shadow: 0 6px 14px rgba(255, 82, 79, 0.3);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #FF837F 0%, #FF5E5B 100%);
+}
+
+.btn-oak {
+  background: linear-gradient(180deg, #FFD05B 0%, #FFAE19 100%);
+  color: #4A2B00;
+  border-color: #FFE18A;
+  border-bottom: 4px solid #CC7D00;
+  box-shadow: 0 6px 14px rgba(255, 174, 25, 0.28);
+}
+
+.btn-oak:hover:not(:disabled) {
+  background: linear-gradient(180deg, #FFD870 0%, #FFB833 100%);
+}
+
+.btn-icon {
+  min-width: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 14px;
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.84rem;
+  border-radius: 12px;
+}
+
+/* Segmented Controls & Pills */
+.seg-group {
+  display: inline-flex;
+  background: #F4E7D2;
+  padding: 4px;
+  border-radius: 14px;
+  border: 2px solid #E8D5B7;
+  gap: 4px;
+}
+
+.seg-btn {
+  min-height: 34px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-soft);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms var(--anim-spring);
+}
+
+.seg-btn.active {
+  background: linear-gradient(180deg, #FF9E44 0%, #FF7F24 100%);
+  color: #FFFFFF;
+  box-shadow: 0 3px 0 #C95B0C;
+}
+

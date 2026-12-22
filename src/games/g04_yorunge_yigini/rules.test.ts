@@ -84,4 +84,89 @@ describe('Yörünge Yığını (g04_yorunge_yigini) rules', () => {
       expect(getLegalMoves(state)).toContain(m)
     }
   })
+
+  it('wraps sowing around from pit 11 to pit 0', () => {
+    const custom: OrbitState = {
+      pits: [[], [], [], [], [], [], [], [], [], [], [], [0, 1, 2]],
+      turn: 'p2',
+      scores: { p1: 0, p2: 0 },
+      capturedDisks: { p1: [], p2: [] },
+      winner: null,
+      lastMove: null,
+      turnsSinceCapture: 0,
+      moveCount: 0,
+    }
+    const next = applyMove(custom, 11)
+    expect(next.pits[11]).toEqual([])
+    expect(next.pits[0]).toEqual([0])
+    expect(next.pits[1]).toEqual([1])
+    expect(next.pits[2]).toEqual([2])
+    expect(next.lastMove?.path).toEqual([0, 1, 2])
+    expect(next.lastMove?.landingPit).toBe(2)
+  })
+
+  it('ends when next player has no moves and awards p2 win or draw properly', () => {
+    // p1 plays last disk from pit 0 onto pit 6 -> wait, p2 has no disks!
+    const p2WinState: OrbitState = {
+      pits: [[0], [], [], [], [], [], [], [], [], [], [], []],
+      turn: 'p1',
+      scores: { p1: 2, p2: 5 },
+      capturedDisks: { p1: [], p2: [] },
+      winner: null,
+      lastMove: null,
+      turnsSinceCapture: 0,
+      moveCount: 10,
+    }
+    const p2Win = applyMove(p2WinState, 0)
+    expect(p2Win.winner).toBe('p2')
+    // Post-game lock
+    expect(applyMove(p2Win, 1)).toBe(p2Win)
+
+    const drawState: OrbitState = {
+      pits: [[0], [], [], [], [], [], [1], [], [], [], [], []],
+      turn: 'p1',
+      scores: { p1: 4, p2: 4 },
+      capturedDisks: { p1: [], p2: [] },
+      winner: null,
+      lastMove: null,
+      turnsSinceCapture: 0,
+      moveCount: 12,
+    }
+    const drawEnd = applyMove(drawState, 0)
+    expect(drawEnd.winner).toBe('draw')
+    expect(applyMove(drawEnd, 6)).toBe(drawEnd)
+  })
+
+  it('triggers 40-turn no-capture stalemate and resets counter on capture', () => {
+    const nearStale: OrbitState = {
+      pits: [[0], [1], [], [], [], [], [0], [1], [], [], [], []],
+      turn: 'p1',
+      scores: { p1: 3, p2: 3 },
+      capturedDisks: { p1: [], p2: [] },
+      winner: null,
+      lastMove: null,
+      turnsSinceCapture: 39,
+      moveCount: 40,
+    }
+    // Non-capture move reaches 40 -> draw
+    const staleEnd = applyMove(nearStale, 0)
+    expect(staleEnd.turnsSinceCapture).toBe(40)
+    expect(staleEnd.winner).toBe('draw')
+
+    // Capture move resets counter to 0 and continues game
+    const captureResetState: OrbitState = {
+      pits: [[0], [0], [], [], [], [], [1], [1], [], [], [], []],
+      turn: 'p1',
+      scores: { p1: 3, p2: 3 },
+      capturedDisks: { p1: [], p2: [] },
+      winner: null,
+      lastMove: null,
+      turnsSinceCapture: 39,
+      moveCount: 40,
+    }
+    const afterCapture = applyMove(captureResetState, 0)
+    expect(afterCapture.lastMove?.captured).toBe(2)
+    expect(afterCapture.turnsSinceCapture).toBe(0)
+    expect(afterCapture.winner).toBeNull()
+  })
 })

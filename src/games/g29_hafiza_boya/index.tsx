@@ -12,6 +12,7 @@ import {
   type PaintColorId,
   type VectorIllustration,
 } from './rules'
+import { useCountdown } from '../../core/useCountdown'
 import { useResultRecorder } from '../../core/useResultRecorder'
 
 type Phase = 'memorize' | 'paint' | 'review'
@@ -222,24 +223,19 @@ export default function HafizaBoyaGame({
 
   // 6-second Memorize countdown (pauses automatically when GameFrame pause curtain is active)
   const relaxedTimer = settings.teacherMode && settings.teacherRelaxedTimer
-  useEffect(() => {
-    if (phase !== 'memorize' || paused || result || relaxedTimer) return
-    const id = window.setInterval(() => {
-      setMemorizeLeft((prev) => Math.max(0, prev - 1))
-    }, 1000)
-    return () => window.clearInterval(id)
-  }, [phase, paused, result, relaxedTimer])
-
-  // Sounds and the phase switch run outside the updater (StrictMode-safe).
-  useEffect(() => {
-    if (phase !== 'memorize' || memorizeLeft >= MEMORIZE_SECONDS) return
-    if (memorizeLeft <= 0) {
+  useCountdown({
+    active: phase === 'memorize' && !result,
+    paused,
+    relaxed: relaxedTimer,
+    seconds: memorizeLeft,
+    warnAt: MEMORIZE_SECONDS - 1,
+    onTick: () => setMemorizeLeft((prev) => Math.max(0, prev - 1)),
+    onWarn: () => sfx.tick(),
+    onExpire: () => {
       sfx.turn()
       setPhase('paint')
-    } else {
-      sfx.tick()
-    }
-  }, [memorizeLeft, phase])
+    },
+  })
 
   const handleRegionClick = (regionId: string) => {
     if (phase !== 'paint' || paused || result) return

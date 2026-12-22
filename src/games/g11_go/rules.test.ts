@@ -7,6 +7,7 @@ import {
   chooseBotMove,
   createInitialState,
   finalizeScoring,
+  replayGoLog,
   resumeFromScoring,
   toIdx,
   toggleDeadGroup,
@@ -134,5 +135,62 @@ describe('g11_go (Go 9×9)', () => {
     if (botMove !== 'pass') {
       expect(validatePlaceStone(state, botMove, 2).ok).toBe(true)
     }
+  })
+
+  it('enforces 6-ply Triple Ko Positional Superko and preserves it across replayGoLog', () => {
+    // 3 disjoint Ko shapes (rows 1, 4, 7):
+    // Ko A (B captures W at (1,1) by playing (1,2)): B(0,1),(2,1),(1,0)  W(0,2),(2,2),(1,3),(1,1)
+    // Ko B (W captures B at (4,1) by playing (4,2)): W(3,1),(5,1),(4,0)  B(3,2),(5,2),(4,3),(4,1)
+    // Ko C (B captures W at (7,1) by playing (7,2)): B(6,1),(8,1),(7,0)  W(6,2),(8,2),(7,3),(7,1)
+    // Balanced 11 B vs 11 W (B filler at (0,8)), W places (7,1) last -> B to move.
+    const setup: number[] = [
+      toIdx(0, 1), toIdx(0, 2),
+      toIdx(2, 1), toIdx(2, 2),
+      toIdx(1, 0), toIdx(1, 3),
+      toIdx(3, 2), toIdx(3, 1),
+      toIdx(5, 2), toIdx(5, 1),
+      toIdx(4, 3), toIdx(4, 0),
+      toIdx(6, 1), toIdx(6, 2),
+      toIdx(8, 1), toIdx(8, 2),
+      toIdx(7, 0), toIdx(7, 3),
+      toIdx(4, 1), toIdx(1, 1),
+      toIdx(0, 8), toIdx(7, 1),
+    ]
+
+    let state = createInitialState()
+    for (const m of setup) {
+      const next = applyPlaceStone(state, m)
+      expect(next).not.toBe(state)
+      state = next
+    }
+    const baseBoard = state.board.slice()
+    expect(state.turn).toBe(1)
+
+    // 5 legal captures in the Triple Ko cycle (none are immediate Simple Ko recaptures)
+    const cycle: number[] = [
+      toIdx(1, 2), // 1. B caps A1 (1,1)
+      toIdx(4, 2), // 2. W caps B1 (4,1)
+      toIdx(7, 2), // 3. B caps C1 (7,1)
+      toIdx(1, 1), // 4. W caps A2 (1,2)
+      toIdx(4, 1), // 5. B caps B2 (4,2)
+    ]
+    const log = [...setup]
+    for (const m of cycle) {
+      const chk = validatePlaceStone(state, m)
+      expect(chk.ok).toBe(true)
+      state = applyPlaceStone(state, m)
+      log.push(m)
+    }
+
+    // 6. W playing (7,1) recaptures C2 (7,2) and restores baseBoard from 6 plies ago -> Superko!
+    expect(validatePlaceStone(state, toIdx(7, 1), 2).reason).toBe('ko')
+    expect(state.board).not.toEqual(baseBoard)
+
+    // Compact replay reconstructs exact board, captures, historyHashes, and still enforces Superko
+    const replayed = replayGoLog(log)
+    expect(replayed.state.board).toEqual(state.board)
+    expect(replayed.state.captures).toEqual(state.captures)
+    expect(replayed.state.historyHashes).toEqual(state.historyHashes)
+    expect(validatePlaceStone(replayed.state, toIdx(7, 1), 2).reason).toBe('ko')
   })
 })

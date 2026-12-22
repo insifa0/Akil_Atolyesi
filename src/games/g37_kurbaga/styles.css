@@ -429,3 +429,26 @@
     transition: none !important;
   }
 }
+
+/* Tahta duyarlı yerleşim (src/index.css içinden taşındı) */
+@media (min-width: 768px) {
+  .frog-game {
+    width: min(100%, 54dvh);
+  }
+
+  .frog-pond {
+    max-height: 54dvh;
+  }
+}
+
+@media (min-width: 960px) {
+  .game-board-pane > .frog-game {
+    width: min(100%, calc(100dvh - 160px));
+    max-width: 560px;
+  }
+
+  .frog-pond {
+    max-height: calc(100dvh - 205px);
+  }
+}
+

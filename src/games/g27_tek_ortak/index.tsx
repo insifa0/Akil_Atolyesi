@@ -11,6 +11,7 @@ import {
   orderForDifficulty,
   type DobbleCard,
 } from './rules'
+import { useCountdown } from '../../core/useCountdown'
 import { useResultRecorder } from '../../core/useResultRecorder'
 import { useSafeTimeout } from '../../core/useSafeTimeout'
 
@@ -622,24 +623,6 @@ export default function TekOrtakGame({
     p2: 'Üst Oyuncu (P2)',
   })
   const relaxedTimer = settings.teacherMode && settings.teacherRelaxedTimer
-  useEffect(() => {
-    if (mode !== 'solo' || paused || result || relaxedTimer) return
-    const id = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(id)
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
-    return () => window.clearInterval(id)
-  }, [mode, paused, result, relaxedTimer])
-
-  // Last-seconds tick sound lives outside the state updater (StrictMode-safe).
-  useEffect(() => {
-    if (mode === 'solo' && !result && !relaxedTimer && timeLeft > 0 && timeLeft <= 5) sfx.tick()
-  }, [timeLeft, mode, result, relaxedTimer])
 
   useEffect(() => {
     if (mode !== 'split' || result) return
@@ -664,10 +647,15 @@ export default function TekOrtakGame({
     [mode, result, hits, order, score, recordResult],
   )
 
-  useEffect(() => {
-    if (mode !== 'solo' || relaxedTimer || timeLeft > 0 || result || recordedRef.current) return
-    finishSoloSession(false)
-  }, [mode, relaxedTimer, timeLeft, result, finishSoloSession])
+  useCountdown({
+    active: mode === 'solo' && !result && !recordedRef.current,
+    paused,
+    relaxed: relaxedTimer,
+    seconds: timeLeft,
+    onTick: () => setTimeLeft((prev) => Math.max(0, prev - 1)),
+    onWarn: () => sfx.tick(),
+    onExpire: () => finishSoloSession(false),
+  })
 
   const handleSoloPick = (symId: number) => {
     if (paused || result || hitSymbol !== null) return

@@ -9,15 +9,28 @@ export type MorrisAction =
   | { type: 'move'; from: number; to: number }
   | { type: 'capture'; target: number }
 
+export const NO_CAPTURE_DRAW_PLIES = 50
+
 export interface MorrisState {
   board: Cell[]
   inHand: Record<Player, number>
   turn: Player
   pendingCapture: boolean
-  winner: Player | null
+  winner: Player | 'draw' | null
+  drawReason?: 'repetition' | 'fifty-move' | null
+  noCaptureMoves?: number
+  positionCounts?: Record<string, number>
   moveCount: number
   lastMill: readonly [number, number, number] | null
   lastAction: MorrisAction | null
+}
+
+export function getMorrisPositionKey(
+  board: readonly Cell[],
+  inHand: Record<Player, number>,
+  turn: Player,
+): string {
+  return `${board.join('')}:${inHand[1]},${inHand[2]}:${turn}`
 }
 
 /** 24-node coordinates on a 0..6 logical grid */
@@ -118,12 +131,17 @@ export function opponentOf(player: Player): Player {
 }
 
 export function createInitialState(): MorrisState {
+  const board = Array<Cell>(24).fill(0)
+  const inHand: Record<Player, number> = { 1: 9, 2: 9 }
   return {
-    board: Array<Cell>(24).fill(0),
-    inHand: { 1: 9, 2: 9 },
+    board,
+    inHand,
     turn: 1,
     pendingCapture: false,
     winner: null,
+    drawReason: null,
+    noCaptureMoves: 0,
+    positionCounts: { [getMorrisPositionKey(board, inHand, 1)]: 1 },
     moveCount: 0,
     lastMill: null,
     lastAction: null,
@@ -235,7 +253,12 @@ export function getLegalActions(state: MorrisState): MorrisAction[] {
   return actions
 }
 
-function finalizeTurn(stateAfterMove: MorrisState, mover: Player): MorrisState {
+function finalizeTurn(
+  stateAfterMove: MorrisState,
+  mover: Player,
+  wasIrreversible: boolean,
+  prevPositionKey: string,
+): MorrisState {
   const nextTurn = opponentOf(mover)
   // Check if opponent is reduced to < 3 stones after placement phase
   if (stateAfterMove.inHand[nextTurn] === 0 && countStones(stateAfterMove.board, nextTurn) < 3) {
@@ -244,6 +267,7 @@ function finalizeTurn(stateAfterMove: MorrisState, mover: Player): MorrisState {
       turn: mover,
       pendingCapture: false,
       winner: mover,
+      drawReason: null,
     }
   }
   const switched: MorrisState = {
@@ -257,13 +281,58 @@ function finalizeTurn(stateAfterMove: MorrisState, mover: Player): MorrisState {
       ...switched,
       turn: mover,
       winner: mover,
+      drawReason: null,
     }
   }
-  return switched
+
+  const nextKey = getMorrisPositionKey(switched.board, switched.inHand, nextTurn)
+  if (wasIrreversible) {
+    return {
+      ...switched,
+      noCaptureMoves: 0,
+      positionCounts: { [nextKey]: 1 },
+      drawReason: null,
+    }
+  }
+
+  const noCaptureMoves = (stateAfterMove.noCaptureMoves ?? 0) + 1
+  const baseCounts = stateAfterMove.positionCounts ?? { [prevPositionKey]: 1 }
+  const nextCounts: Record<string, number> = {
+    ...baseCounts,
+    [nextKey]: (baseCounts[nextKey] ?? 0) + 1,
+  }
+
+  if (nextCounts[nextKey] >= 3) {
+    return {
+      ...switched,
+      noCaptureMoves,
+      positionCounts: nextCounts,
+      winner: 'draw',
+      drawReason: 'repetition',
+    }
+  }
+
+  if (noCaptureMoves >= NO_CAPTURE_DRAW_PLIES) {
+    return {
+      ...switched,
+      noCaptureMoves,
+      positionCounts: nextCounts,
+      winner: 'draw',
+      drawReason: 'fifty-move',
+    }
+  }
+
+  return {
+    ...switched,
+    noCaptureMoves,
+    positionCounts: nextCounts,
+    drawReason: null,
+  }
 }
 
 export function applyAction(state: MorrisState, action: MorrisAction): MorrisState {
   if (state.winner !== null) return state
+  const prevPositionKey = getMorrisPositionKey(state.board, state.inHand, state.turn)
 
   if (action.type === 'capture') {
     if (!state.pendingCapture) return state
@@ -279,6 +348,8 @@ export function applyAction(state: MorrisState, action: MorrisAction): MorrisSta
         lastAction: action,
       },
       state.turn,
+      true,
+      prevPositionKey,
     )
   }
 
@@ -320,6 +391,8 @@ export function applyAction(state: MorrisState, action: MorrisAction): MorrisSta
         lastAction: action,
       },
       state.turn,
+      true,
+      prevPositionKey,
     )
   }
 
@@ -354,6 +427,8 @@ export function applyAction(state: MorrisState, action: MorrisAction): MorrisSta
       lastAction: action,
     },
     state.turn,
+    false,
+    prevPositionKey,
   )
 }
 
@@ -361,6 +436,7 @@ function evaluateBoard(state: MorrisState, bot: Player): number {
   const opp = opponentOf(bot)
   if (state.winner === bot) return 10000
   if (state.winner === opp) return -10000
+  if (state.winner === 'draw') return 0
 
   const myStones = countStones(state.board, bot) + state.inHand[bot]
   const oppStones = countStones(state.board, opp) + state.inHand[opp]

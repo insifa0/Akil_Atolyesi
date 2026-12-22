@@ -12,6 +12,7 @@ import {
   type LookCell,
   type SymbolShape,
 } from './rules'
+import { useCountdown } from '../../core/useCountdown'
 import { useResultRecorder } from '../../core/useResultRecorder'
 import { useSafeTimeout } from '../../core/useSafeTimeout'
 
@@ -235,26 +236,7 @@ export default function HizliGozGame({
     p1: 'Alt Oyuncu (P1)',
     p2: 'Üst Oyuncu (P2)',
   })
-  // Solo countdown timer
   const relaxedTimer = settings.teacherMode && settings.teacherRelaxedTimer
-  useEffect(() => {
-    if (mode !== 'solo' || paused || result || relaxedTimer) return
-    const id = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(id)
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
-    return () => window.clearInterval(id)
-  }, [mode, paused, result, relaxedTimer])
-
-  // Last-seconds tick sound lives outside the state updater (StrictMode-safe).
-  useEffect(() => {
-    if (mode === 'solo' && !result && !relaxedTimer && timeLeft > 0 && timeLeft <= 5) sfx.tick()
-  }, [timeLeft, mode, result, relaxedTimer])
 
   // Split-screen lockout refresh timer
   useEffect(() => {
@@ -282,11 +264,15 @@ export default function HizliGozGame({
     [mode, result, correctCount, wrongCount, score, recordResult],
   )
 
-  // Finish solo when time hits 0
-  useEffect(() => {
-    if (mode !== 'solo' || relaxedTimer || timeLeft > 0 || result || recordedRef.current) return
-    finishSoloSession(false)
-  }, [mode, relaxedTimer, timeLeft, result, finishSoloSession])
+  useCountdown({
+    active: mode === 'solo' && !result && !recordedRef.current,
+    paused,
+    relaxed: relaxedTimer,
+    seconds: timeLeft,
+    onTick: () => setTimeLeft((prev) => Math.max(0, prev - 1)),
+    onWarn: () => sfx.tick(),
+    onExpire: () => finishSoloSession(false),
+  })
 
   const handleSoloTap = (cellIdx: number) => {
     if (paused || result || feedbackCell?.kind === 'correct') return

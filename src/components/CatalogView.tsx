@@ -496,18 +496,38 @@ export function CatalogView({
 
             <div className="setting-row">
               <div>
-                <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>Ses &amp; Titreşim</div>
+                <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>Ses Efektleri</div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-soft)' }}>
-                  Oyuncak sesleri ve dokunsal geri bildirim
+                  Oyuncak, hamle ve kutlama sesleri
                 </div>
               </div>
               <button
                 type="button"
                 role="switch"
+                aria-label="Ses Efektleri"
                 aria-checked={settings.soundEnabled}
                 className={`switch-btn ${settings.soundEnabled ? 'on' : ''}`}
                 onClick={() =>
                   onUpdateSettings({ ...settings, soundEnabled: !settings.soundEnabled })
+                }
+              />
+            </div>
+
+            <div className="setting-row">
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>Dokunsal Titreşim</div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-soft)' }}>
+                  Hamlelerde hafif titreşim geri bildirimi
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-label="Dokunsal Titreşim"
+                aria-checked={settings.hapticsEnabled}
+                className={`switch-btn ${settings.hapticsEnabled ? 'on' : ''}`}
+                onClick={() =>
+                  onUpdateSettings({ ...settings, hapticsEnabled: !settings.hapticsEnabled })
                 }
               />
             </div>

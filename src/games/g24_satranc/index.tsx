@@ -346,107 +346,9 @@ export default function SatrancGame({
       ? findKingSq(state.board, state.turn)
       : -1
 
-  return (
-    <GameFrame
-      meta={meta}
-      settings={settings}
-      subtitle={`FIDE Satranç • ${mode === 'bot' ? 'Bot' : '2 Kişi'}`}
-      canUndo={history.length > 0 && !isBotTurn && state.winner === null}
-      onUndo={handleUndo}
-      onRestart={handleRestart}
-      onBack={onBack}
-      result={resultDismissed ? null : resultPayload}
-      onDismissResult={() => setResultDismissed(true)}
-    >
-      {/* Mode & Difficulty */}
-      <div className="control-bar">
-        <div className="seg-group" role="group" aria-label="Oyun Modu">
-          <button
-            type="button"
-            className={`seg-btn ${mode === 'bot' ? 'active' : ''}`}
-            onClick={() => handleModeChange('bot')}
-          >
-            Bot
-          </button>
-          <button
-            type="button"
-            className={`seg-btn ${mode === 'pvp' ? 'active' : ''}`}
-            onClick={() => handleModeChange('pvp')}
-          >
-            2 Kişi
-          </button>
-        </div>
-
-        {mode === 'bot' && (
-          <div className="seg-group" role="group" aria-label="Zorluk">
-            {(['kolay', 'orta', 'zor'] as const).map((d) => (
-              <button
-                key={d}
-                type="button"
-                className={`seg-btn ${difficulty === d ? 'active' : ''}`}
-                onClick={() => {
-                  sfx.tap()
-                  setDifficulty(d)
-                }}
-              >
-                {d === 'kolay' ? 'Kolay' : d === 'orta' ? 'Orta' : 'Zor'}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Captured Trays & Active Turn */}
-      <div className="score-row">
-        <div className={`score-box ${state.turn === 'w' && !state.winner ? 'active' : ''}`}>
-          <div className="score-label">
-            <span className="turn-dot" style={{ background: '#F3E8D0' }} />
-            <span>{mode === 'bot' ? `${names.p1} (Sen)` : names.p1}</span>
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 1,
-              minHeight: 18,
-              overflow: 'hidden',
-            }}
-          >
-            {state.captured.w.length > 0
-              ? state.captured.w.map((t, i) => (
-                  <ChessPieceIcon key={`cw-${i}`} type={t} color="b" size={16} />
-                ))
-              : '—'}
-          </div>
-        </div>
-
-        <div className={`score-box ${state.turn === 'b' && !state.winner ? 'active' : ''}`}>
-          <div className="score-label">
-            <span className="turn-dot" style={{ background: '#231D1A' }} />
-            <span>{mode === 'bot' ? `Siyah (${names.p2})` : names.p2}</span>
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 1,
-              minHeight: 18,
-              overflow: 'hidden',
-            }}
-          >
-            {state.captured.b.length > 0
-              ? state.captured.b.map((t, i) => (
-                  <ChessPieceIcon key={`cb-${i}`} type={t} color="w" size={16} />
-                ))
-              : '—'}
-          </div>
-        </div>
-      </div>
-
-      {/* 8x8 Chessboard */}
-      <div className="oak-frame">
+    // 8x8 Chessboard
+  const boardElement = (
+    <div className="oak-frame">
         <div className="felt-surface board-stage" style={{ padding: 3 }}>
           <svg
             viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
@@ -588,6 +490,109 @@ export default function SatrancGame({
           </svg>
         </div>
       </div>
+  )
+
+  return (
+    <GameFrame
+      meta={meta}
+      settings={settings}
+      subtitle={`FIDE Satranç • ${mode === 'bot' ? 'Bot' : '2 Kişi'}`}
+      canUndo={history.length > 0 && !isBotTurn && state.winner === null}
+      onUndo={handleUndo}
+      onRestart={handleRestart}
+      onBack={onBack}
+      result={resultDismissed ? null : resultPayload}
+      onDismissResult={() => setResultDismissed(true)}
+      board={boardElement}
+    >
+      {/* Mode & Difficulty */}
+      <div className="control-bar">
+        <div className="seg-group" role="group" aria-label="Oyun Modu">
+          <button
+            type="button"
+            className={`seg-btn ${mode === 'bot' ? 'active' : ''}`}
+            onClick={() => handleModeChange('bot')}
+          >
+            Bot
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${mode === 'pvp' ? 'active' : ''}`}
+            onClick={() => handleModeChange('pvp')}
+          >
+            2 Kişi
+          </button>
+        </div>
+
+        {mode === 'bot' && (
+          <div className="seg-group" role="group" aria-label="Zorluk">
+            {(['kolay', 'orta', 'zor'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`seg-btn ${difficulty === d ? 'active' : ''}`}
+                onClick={() => {
+                  sfx.tap()
+                  setDifficulty(d)
+                }}
+              >
+                {d === 'kolay' ? 'Kolay' : d === 'orta' ? 'Orta' : 'Zor'}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Captured Trays & Active Turn */}
+      <div className="score-row">
+        <div className={`score-box ${state.turn === 'w' && !state.winner ? 'active' : ''}`}>
+          <div className="score-label">
+            <span className="turn-dot" style={{ background: '#F3E8D0' }} />
+            <span>{mode === 'bot' ? `${names.p1} (Sen)` : names.p1}</span>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 1,
+              minHeight: 18,
+              overflow: 'hidden',
+            }}
+          >
+            {state.captured.w.length > 0
+              ? state.captured.w.map((t, i) => (
+                  <ChessPieceIcon key={`cw-${i}`} type={t} color="b" size={16} />
+                ))
+              : '—'}
+          </div>
+        </div>
+
+        <div className={`score-box ${state.turn === 'b' && !state.winner ? 'active' : ''}`}>
+          <div className="score-label">
+            <span className="turn-dot" style={{ background: '#231D1A' }} />
+            <span>{mode === 'bot' ? `Siyah (${names.p2})` : names.p2}</span>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 1,
+              minHeight: 18,
+              overflow: 'hidden',
+            }}
+          >
+            {state.captured.b.length > 0
+              ? state.captured.b.map((t, i) => (
+                  <ChessPieceIcon key={`cb-${i}`} type={t} color="w" size={16} />
+                ))
+              : '—'}
+          </div>
+        </div>
+      </div>
+
+
 
       {callout && <FloatingCallout key={callout.key} text={callout.text} tone={callout.tone} />}
 

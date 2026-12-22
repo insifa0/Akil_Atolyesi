@@ -17,6 +17,7 @@ import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { GameFrame } from '../../components/GameFrame'
 import { SvgTabletopDefs } from '../../components/SvgPatterns'
 import { isWebGLAvailable } from '../../core/webgl'
+import { useAutoClear } from '../../core/useAutoClear'
 import { CikisYoluStage25D } from './Stage25D'
 import aracKirmiziImg from './assets/arac-kirmizi.webp'
 import aracSariImg from './assets/arac-sari.webp'
@@ -125,17 +126,8 @@ export default function CikisYoluGame({
     setCallout({ id: ++fxSeqRef.current, text, tone })
   }, [])
 
-  useEffect(() => {
-    if (sparkles.length === 0) return
-    const timer = window.setTimeout(() => setSparkles([]), 480)
-    return () => window.clearTimeout(timer)
-  }, [sparkles])
-
-  useEffect(() => {
-    if (!callout) return
-    const timer = window.setTimeout(() => setCallout(null), 1000)
-    return () => window.clearTimeout(timer)
-  }, [callout])
+  useAutoClear(sparkles, () => setSparkles([]), 480)
+  useAutoClear(callout, () => setCallout(null), 1000)
 
   const loadLevel = useCallback((idx: number) => {
     if (winTimerRef.current) {
@@ -377,77 +369,8 @@ export default function CikisYoluGame({
         ? { bg: '#FEF3C7', border: '#F59E0B', text: '#B45309' }
         : { bg: '#FEE2E2', border: '#F87171', text: '#B91C1C' }
 
-  return (
-    <GameFrame
-      meta={meta}
-      settings={settings}
-      subtitle={
-        isDaily
-          ? `Günlük Otopark • Seviye ${level.id}: ${level.name}`
-          : `Seviye ${level.id}/${RUSH_LEVELS.length} • ${level.name}`
-      }
-      canUndo={history.length > 0}
-      onUndo={handleUndo}
-      onRestart={handleRestart}
-      onBack={onBack}
-      toast={toast}
-      result={result}
-      onDismissResult={() => setResult(null)}
-      backdropUrl={otoparkBgImg}
-    >
-      {/* Floating Comic Callout */}
-      {callout && <FloatingCallout key={callout.id} text={callout.text} tone={callout.tone} />}
-
-      {/* Status Header */}
-      <div className="status-bar">
-        <div className="status-pill">
-          <span>Hamle:</span>
-          <span className="font-mono" style={{ color: '#C86414', fontWeight: 800 }}>
-            {state.moves}
-          </span>
-          <span style={{ color: 'var(--text-soft)', fontSize: '0.78rem' }}>/ Par {level.par}</span>
-        </div>
-
-        <div className="seg-group" role="group" aria-label="Görünüm Modu">
-          <button
-            type="button"
-            className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
-            onClick={() => {
-              sfx.tap()
-              setViewMode('25d')
-            }}
-          >
-            <Box size={14} /> 2.5D
-          </button>
-          <button
-            type="button"
-            className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
-            onClick={() => {
-              sfx.tap()
-              setViewMode('2d')
-            }}
-          >
-            <Grid2x2 size={14} /> 2D
-          </button>
-        </div>
-
-        <span
-          style={{
-            padding: '3px 11px',
-            borderRadius: 999,
-            fontSize: '0.76rem',
-            fontWeight: 800,
-            background: diffStyle.bg,
-            border: `1.5px solid ${diffStyle.border}`,
-            color: diffStyle.text,
-          }}
-        >
-          {diffLabel}
-        </span>
-      </div>
-
-      {/* 6x6 Parking Lot Board (2.5D GLB or 2D SVG Fallback) */}
-      {(() => {
+    // 6x6 Parking Lot Board (2.5D GLB or 2D SVG Fallback)
+  const boardElement = (() => {
         const svgBoard = (
           <div
             className="board-stage"
@@ -796,7 +719,84 @@ export default function CikisYoluGame({
         }
 
         return svgBoard
-      })()}
+      })()
+
+  return (
+    <GameFrame
+      meta={meta}
+      settings={settings}
+      subtitle={
+        isDaily
+          ? `Günlük Otopark • Seviye ${level.id}: ${level.name}`
+          : `Seviye ${level.id}/${RUSH_LEVELS.length} • ${level.name}`
+      }
+      canUndo={history.length > 0}
+      onUndo={handleUndo}
+      onRestart={handleRestart}
+      onBack={onBack}
+      toast={toast}
+      result={result}
+      onDismissResult={() => setResult(null)}
+      backdropUrl={otoparkBgImg}
+      board={boardElement}
+    >
+      {/* Floating Comic Callout */}
+      {callout && <FloatingCallout key={callout.id} text={callout.text} tone={callout.tone} />}
+
+      {/* Status Header */}
+      <div className="status-bar" style={{ flexWrap: 'wrap' }}>
+        <div className="status-pill" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+          <span>Hamle:</span>
+          <span className="font-mono" style={{ color: '#C86414', fontWeight: 800 }}>
+            {state.moves}
+          </span>
+          <span style={{ color: 'var(--text-soft)', fontSize: '0.78rem' }}>/ Par {level.par}</span>
+        </div>
+
+        <span
+          style={{
+            padding: '3px 11px',
+            borderRadius: 999,
+            fontSize: '0.76rem',
+            fontWeight: 800,
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+            background: diffStyle.bg,
+            border: `1.5px solid ${diffStyle.border}`,
+            color: diffStyle.text,
+          }}
+        >
+          {diffLabel}
+        </span>
+      </div>
+
+      {/* View Mode Bar */}
+      <div className="control-bar" style={{ justifyContent: 'center' }}>
+        <div className="seg-group" role="group" aria-label="Görünüm Modu">
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('25d')
+            }}
+          >
+            <Box size={14} /> 2.5D
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('2d')
+            }}
+          >
+            <Grid2x2 size={14} /> 2D
+          </button>
+        </div>
+      </div>
+
+
 
       {/* Tactile Nudge & Hint Controls */}
       <div className="control-bar">

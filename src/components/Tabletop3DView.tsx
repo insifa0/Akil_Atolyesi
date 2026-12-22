@@ -33,8 +33,9 @@ function configureTexture(
   repeatX = 1,
   repeatY = 1,
   anisotropy = 4,
+  onLoad?: () => void,
 ): THREE.Texture {
-  const tex = loader.load(url)
+  const tex = loader.load(url, onLoad)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.wrapS = THREE.RepeatWrapping
   tex.wrapT = THREE.RepeatWrapping
@@ -47,14 +48,14 @@ function configureTexture(
  * Loads tabletop PBR textures (wood, ivory marble, coral marble, speckled ceramic)
  * and constructs calibrated MeshStandardMaterial instances with bump maps.
  */
-export function createPbrTextures(maxAnisotropy = 4): PbrMaterialBundle {
+export function createPbrTextures(maxAnisotropy = 4, onLoad?: () => void): PbrMaterialBundle {
   const loader = new THREE.TextureLoader()
   const aniso = Math.min(Math.max(1, maxAnisotropy), 4)
 
-  const wood = configureTexture(loader, woodTextureUrl, 1.6, 1.6, aniso)
-  const ivory = configureTexture(loader, marbleIvoryUrl, 1, 1, aniso)
-  const coral = configureTexture(loader, marbleCoralUrl, 1, 1, aniso)
-  const ceramic = configureTexture(loader, ceramicSpeckleUrl, 2, 2, aniso)
+  const wood = configureTexture(loader, woodTextureUrl, 1.6, 1.6, aniso, onLoad)
+  const ivory = configureTexture(loader, marbleIvoryUrl, 1, 1, aniso, onLoad)
+  const coral = configureTexture(loader, marbleCoralUrl, 1, 1, aniso, onLoad)
+  const ceramic = configureTexture(loader, ceramicSpeckleUrl, 2, 2, aniso, onLoad)
 
   const materials = {
     wood: new THREE.MeshStandardMaterial({
@@ -206,6 +207,7 @@ export interface Tabletop3DContext {
   scene: THREE.Scene
   camera: THREE.PerspectiveCamera
   pbr: PbrMaterialBundle
+  requestRender: () => void
 }
 
 interface Tabletop3DViewProps {
@@ -222,18 +224,24 @@ interface Tabletop3DViewProps {
   /** Hint badge displayed softly at bottom-right */
   hint?: string
   /**
+   * Optional value whose changes wake demand-mode rendering without recreating
+   * the WebGL context (e.g. moveCount or a state snapshot key).
+   */
+  renderTrigger?: unknown
+  /**
    * Called once when the WebGL renderer, scene, camera and PBR bundle are ready.
-   * Return an optional frame tick callback and/or cleanup function.
+   * Return `true` from `onFrame` while animations/damping still need another frame.
    */
   onSetup: (ctx: Tabletop3DContext) => {
-    onFrame?: (dt: number, elapsed: number) => void
+    onFrame?: (dt: number, elapsed: number) => boolean | void
     onCleanup?: () => void
   } | void
 }
 
 /**
  * Reusable responsive 3D tabletop viewport with automatic ResizeObserver,
- * 60 FPS capped animation loop, warm studio lighting, PBR materials and full WebGL disposal.
+ * demand-driven rendering paused off-screen via IntersectionObserver, warm studio
+ * lighting, PBR materials, and full WebGL disposal.
  */
 export function Tabletop3DView({
   aspectRatio = '1 / 1',
@@ -242,13 +250,19 @@ export function Tabletop3DView({
   background = 'radial-gradient(circle at 50% 24%, #FFF9EC 0%, #F1DFC2 62%, #DFC092 100%)',
   ariaLabel,
   hint,
+  renderTrigger,
   onSetup,
 }: Tabletop3DViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const onSetupRef = useRef(onSetup)
+  const requestRenderRef = useRef<(() => void) | null>(null)
   useEffect(() => {
     onSetupRef.current = onSetup
   }, [onSetup])
+
+  useEffect(() => {
+    requestRenderRef.current?.()
+  }, [renderTrigger])
 
   useEffect(() => {
     const container = containerRef.current
@@ -282,10 +296,59 @@ export function Tabletop3DView({
     const camera = new THREE.PerspectiveCamera(fov, initialW / initialH, 0.1, 100)
     renderer.setSize(initialW, initialH, false)
 
-    const pbr = createPbrTextures(renderer.capabilities.getMaxAnisotropy())
+    let disposed = false
+    let isIntersecting = true
+    let isPageVisible = !document.hidden
+    let rafId = 0
+    let needsRenderOnResume = false
+    let lastTime = performance.now()
+    const startTime = lastTime
+
+    let hooks: {
+      onFrame?: (dt: number, elapsed: number) => boolean | void
+      onCleanup?: () => void
+    } | void = undefined
+
+    const animate = (now: number) => {
+      rafId = 0
+      if (disposed) return
+      if (!isIntersecting || !isPageVisible) {
+        needsRenderOnResume = true
+        return
+      }
+      const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05)
+      lastTime = now
+      const elapsed = (now - startTime) / 1000
+      const keepGoing = hooks?.onFrame?.(dt, elapsed) === true
+      renderer.render(scene, camera)
+      if (keepGoing) {
+        scheduleFrame()
+      }
+    }
+
+    const scheduleFrame = () => {
+      if (disposed || rafId !== 0) return
+      if (!isIntersecting || !isPageVisible) {
+        needsRenderOnResume = true
+        return
+      }
+      rafId = window.requestAnimationFrame(animate)
+    }
+
+    const requestRender = () => {
+      if (disposed) return
+      if (!isIntersecting || !isPageVisible) {
+        needsRenderOnResume = true
+        return
+      }
+      scheduleFrame()
+    }
+    requestRenderRef.current = requestRender
+
+    const pbr = createPbrTextures(renderer.capabilities.getMaxAnisotropy(), requestRender)
     setupStudioLighting(scene)
 
-    const hooks = onSetupRef.current({ container, renderer, scene, camera, pbr })
+    hooks = onSetupRef.current({ container, renderer, scene, camera, pbr, requestRender })
 
     const handleResize = () => {
       const w = Math.max(container.clientWidth, 1)
@@ -293,29 +356,71 @@ export function Tabletop3DView({
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       renderer.setSize(w, h, false)
+      requestRender()
     }
 
     const resizeObserver = new ResizeObserver(handleResize)
     resizeObserver.observe(container)
 
-    let rafId = 0
-    let lastTime = performance.now()
-    const startTime = lastTime
-
-    const animate = (now: number) => {
-      rafId = window.requestAnimationFrame(animate)
-      const dt = Math.min((now - lastTime) / 1000, 0.05)
-      lastTime = now
-      const elapsed = (now - startTime) / 1000
-      hooks?.onFrame?.(dt, elapsed)
-      renderer.render(scene, camera)
+    const resumeIfNeeded = () => {
+      if (isIntersecting && isPageVisible && needsRenderOnResume) {
+        needsRenderOnResume = false
+        lastTime = performance.now()
+        scheduleFrame()
+      }
     }
 
-    rafId = window.requestAnimationFrame(animate)
+    const intersectionObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0]
+              isIntersecting = entry ? entry.isIntersecting : true
+              if (!isIntersecting && rafId !== 0) {
+                window.cancelAnimationFrame(rafId)
+                rafId = 0
+                needsRenderOnResume = true
+              } else {
+                resumeIfNeeded()
+              }
+            },
+            { threshold: 0 },
+          )
+        : null
+    intersectionObserver?.observe(container)
+
+    const onVisibility = () => {
+      isPageVisible = !document.hidden
+      if (!isPageVisible && rafId !== 0) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+        needsRenderOnResume = true
+      } else {
+        resumeIfNeeded()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+
+    const wakeOnPointer = () => requestRender()
+    const canvasEl = renderer.domElement
+    canvasEl.addEventListener('pointerdown', wakeOnPointer, { passive: true })
+    canvasEl.addEventListener('pointermove', wakeOnPointer, { passive: true })
+    canvasEl.addEventListener('pointerup', wakeOnPointer, { passive: true })
+    canvasEl.addEventListener('pointerleave', wakeOnPointer, { passive: true })
+
+    scheduleFrame()
 
     return () => {
-      window.cancelAnimationFrame(rafId)
+      disposed = true
+      requestRenderRef.current = null
+      if (rafId !== 0) window.cancelAnimationFrame(rafId)
       resizeObserver.disconnect()
+      intersectionObserver?.disconnect()
+      document.removeEventListener('visibilitychange', onVisibility)
+      canvasEl.removeEventListener('pointerdown', wakeOnPointer)
+      canvasEl.removeEventListener('pointermove', wakeOnPointer)
+      canvasEl.removeEventListener('pointerup', wakeOnPointer)
+      canvasEl.removeEventListener('pointerleave', wakeOnPointer)
       hooks?.onCleanup?.()
       const sharedMats = new Set<THREE.Material>(Object.values(pbr.materials))
       disposeObject3D(scene, sharedMats)

@@ -425,7 +425,7 @@ export function DusenBilyeStage3D({
           <group key={key} position={[wx, 0.008, wz]}>
             <RoundedBox
               args={[0.98, 0.04, 0.98]}
-              radius={0.04}
+              radius={0.015}
               smoothness={2}
               receiveShadow
               onPointerOver={(e) => {

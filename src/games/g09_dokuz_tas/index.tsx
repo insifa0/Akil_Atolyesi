@@ -7,7 +7,7 @@ import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { findUndoIndex } from '../../core/undo'
 import { getPlayerNames } from '../../core/playerNames'
-import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
+import { clearGameState, loadGameState } from '../../core/storage'
 import {
   BOARD_EDGES,
   NODE_COORDS,
@@ -20,6 +20,8 @@ import {
   getPlayerPhase,
 } from './rules'
 import type { MorrisAction, MorrisState } from './rules'
+import { useBotTurn } from '../../core/useBotTurn'
+import { usePersistedGame } from '../../core/usePersistedGame'
 import { useResultRecorder } from '../../core/useResultRecorder'
 
 interface SavedData {
@@ -109,13 +111,16 @@ export default function DokuzTasGame({
     prevPendingCaptureRef.current = state.pendingCapture
   }, [state.pendingCapture, state.lastMill])
 
-  useEffect(() => {
-    if (state.winner !== null) {
-      clearGameState(meta.id)
-    } else if (state.moveCount > 0) {
-      saveGameState<SavedData>(meta.id, { state, history, mode, difficulty })
-    }
-  }, [state, history, mode, difficulty, meta.id])
+  const persistedValue = useMemo<SavedData>(
+    () => ({ state, history, mode, difficulty }),
+    [state, history, mode, difficulty],
+  )
+  usePersistedGame({
+    gameId: meta.id,
+    enabled: state.moveCount > 0,
+    shouldClear: state.winner !== null,
+    value: persistedValue,
+  })
 
   const names = getPlayerNames(settings, mode === 'bot', {
     p1: '1. Oyuncu',
@@ -125,6 +130,16 @@ export default function DokuzTasGame({
 
   const resultPayload = useMemo<GameResultPayload | null>(() => {
     if (state.winner === null) return null
+    if (state.winner === 'draw') {
+      return {
+        title: 'Berabere!',
+        subtitle:
+          state.drawReason === 'repetition'
+            ? 'Aynı konum 3 kez tekrarlandı.'
+            : '50 hamle boyunca taş alınmadı.',
+        winner: 'draw',
+      }
+    }
     const isP1 = state.winner === 1
     return {
       title:
@@ -138,12 +153,14 @@ export default function DokuzTasGame({
       subtitle: `Kalan taşlar — ${names.p1}: ${countStones(state.board, 1)}, ${names.p2}: ${countStones(state.board, 2)}`,
       winner: isP1 ? 'p1' : mode === 'bot' ? 'lose' : 'p2',
     }
-  }, [state.winner, state.board, mode, names.p1, names.p2])
+  }, [state.winner, state.drawReason, state.board, mode, names.p1, names.p2])
 
   useEffect(() => {
     if (resultPayload && !recordedRef.current) {
       recordedRef.current = true
-      if (mode === 'bot') {
+      if (resultPayload.winner === 'draw') {
+        sfx.turn()
+      } else if (mode === 'bot') {
         if (resultPayload.winner === 'p1') sfx.win()
         else sfx.lose()
       } else {
@@ -204,15 +221,16 @@ export default function DokuzTasGame({
     }
   }, [state, settings.reducedMotion])
 
-  useEffect(() => {
-    if (!isBotTurn) return
-    const delay = settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850
-    const timer = window.setTimeout(() => {
+  useBotTurn({
+    active: isBotTurn,
+    reducedMotion: settings.reducedMotion,
+    teacherMode: settings.teacherMode,
+    turnKey: `${state.moveCount}-${state.pendingCapture ? 1 : 0}`,
+    onTurn: () => {
       const act = chooseBotAction(state, difficulty)
       if (act) commitAction(act)
-    }, delay)
-    return () => window.clearTimeout(timer)
-  }, [isBotTurn, state, difficulty, settings.reducedMotion, commitAction])
+    },
+  })
 
   const handleNodeClick = (idx: number) => {
     if (isBotTurn || state.winner !== null) return
@@ -441,7 +459,11 @@ export default function DokuzTasGame({
                 isCapturable ||
                 isLegalDest ||
                 isPlaceable ||
-                (!isBotTurn && !state.pendingCapture && currentPhase !== 'place' && cell === state.turn)
+                (!isBotTurn &&
+                  !state.winner &&
+                  !state.pendingCapture &&
+                  currentPhase !== 'place' &&
+                  cell === state.turn)
 
               return (
                 <g
@@ -577,9 +599,11 @@ export default function DokuzTasGame({
             style={{ background: state.turn === 1 ? TEAM_COLORS[0].hex : TEAM_COLORS[1].hex }}
           />
           {state.winner
-            ? state.winner === 1
-              ? `${names.p1} kazandı!`
-              : `${names.p2} kazandı!`
+            ? state.winner === 'draw'
+              ? 'Berabere!'
+              : state.winner === 1
+                ? `${names.p1} kazandı!`
+                : `${names.p2} kazandı!`
             : isBotTurn
               ? 'Bot hamlesini hesaplıyor...'
               : state.pendingCapture

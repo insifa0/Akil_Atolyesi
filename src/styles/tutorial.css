@@ -1,0 +1,145 @@
+/* =========================================================
+   NINTENDO CLUBHOUSE GAMES 3-STEP "NASIL OYNANIR?" GUIDE
+   ========================================================= */
+
+.tutorial-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 112px;
+  padding: 16px 14px;
+  margin-bottom: 12px;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.85) 0%, transparent 62%),
+    linear-gradient(155deg, #FFF5DB 0%, #FFE4B0 100%);
+  border: 2px solid #F6CE82;
+  border-bottom: 4px solid #DFA54A;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.86),
+    0 8px 18px rgba(176, 114, 34, 0.16);
+  overflow: hidden;
+  text-align: center;
+}
+
+.tutorial-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.32) 0%,
+    transparent 42%
+  );
+  pointer-events: none;
+}
+
+.tutorial-hero svg,
+.tutorial-hero img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+
+.tutorial-step-card {
+  position: relative;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF9EE 100%);
+  border: 2px solid #EFE0C6;
+  border-bottom: 4px solid #DEC39A;
+  border-radius: 20px;
+  padding: 15px 16px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    0 8px 18px rgba(130, 82, 24, 0.1);
+  color: var(--text-main);
+  animation: popIn 240ms var(--anim-spring);
+}
+
+.tutorial-step-card h4 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: #2A2038;
+  line-height: 1.24;
+}
+
+.tutorial-step-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.48;
+  color: var(--text-soft);
+}
+
+.tutorial-step-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+
+.tutorial-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: #E4D0B0;
+  box-shadow: inset 0 1px 2px rgba(112, 72, 24, 0.22);
+  cursor: pointer;
+  transition:
+    width 220ms var(--anim-spring),
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 160ms var(--anim-spring);
+}
+
+.tutorial-dot:hover {
+  background: #D8BA8E;
+  transform: scale(1.12);
+}
+
+.tutorial-dot.active {
+  width: 28px;
+  background: linear-gradient(90deg, #FF9A44 0%, #FF5E5B 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 3px 8px rgba(255, 94, 91, 0.34);
+}
+
+.tutorial-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-soft);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 120ms var(--anim-spring);
+}
+
+.tutorial-skip-btn:hover {
+  background: rgba(235, 215, 186, 0.45);
+  color: var(--text-main);
+}
+
+.tutorial-skip-btn:active {
+  transform: scale(0.96);
+}
+

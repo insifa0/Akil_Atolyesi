@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
@@ -48,7 +48,7 @@ function pebbleOffsets3D(
     const shrink = layer === 0 ? 1 : 0.65
     pts.push({
       dx: Math.cos(angle) * radiusScale * rx * shrink,
-      dy: 0.055 + layer * 0.09,
+      dy: 0.065 + layer * 0.095,
       dz: Math.sin(angle) * radiusScale * rz * shrink,
     })
   }
@@ -154,6 +154,8 @@ export interface MangalaStage25DProps {
     storeIndex: number
   } | null
   reducedMotion: boolean
+  p1Name?: string
+  p2Name?: string
   onPitClick: (pitIdx: number) => void
   fallback: ReactNode
 }
@@ -167,11 +169,28 @@ export function MangalaStage25D({
   mode,
   sownFx,
   reducedMotion,
+  p1Name = 'FİLDİŞİ',
+  p2Name = 'MERCAN',
   onPitClick,
   fallback,
 }: MangalaStage25DProps) {
   const textures = useTabletopTextures()
   const [hoveredPit, setHoveredPit] = useState<number | null>(null)
+
+  const boardWoodTex = useMemo(() => {
+    const tex = textures.wood.clone()
+    tex.wrapS = THREE.RepeatWrapping
+    tex.wrapT = THREE.RepeatWrapping
+    tex.repeat.set(0.18, 0.18)
+    tex.needsUpdate = true
+    return tex
+  }, [textures.wood])
+
+  useEffect(() => {
+    return () => {
+      boardWoodTex.dispose()
+    }
+  }, [boardWoodTex])
 
   const previewArcDots = useMemo(() => {
     if (!preview) return []
@@ -216,15 +235,26 @@ export function MangalaStage25D({
         : PALETTE_3D.darkOak
 
     return (
-      <group key={`store-${storeIdx}`} position={[pos.x, 0.01, pos.z]}>
-        {/* Oval carved well */}
-        <mesh position={[0, 0.004, 0]} scale={[0.58, 1, 1.56]} receiveShadow>
-          <cylinderGeometry args={[1, 0.88, 0.03, 32]} />
-          <meshStandardMaterial color="#19453B" roughness={0.72} />
+      <group key={`store-${storeIdx}`} position={[pos.x, 0.004, pos.z]}>
+        {/* Sloped outer carved wall */}
+        <mesh position={[0, 0.008, 0]} scale={[0.6, 1, 1.58]} receiveShadow>
+          <cylinderGeometry args={[1, 0.88, 0.032, 32]} />
+          <meshStandardMaterial color="#11322B" roughness={0.86} />
         </mesh>
-        {/* Rim */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.024, 0]} scale={[0.58, 1.56, 1]}>
-          <torusGeometry args={[1, 0.05, 12, 36]} />
+        {/* Deep bowl floor shadow layer */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.02, 0.0255, -0.03]} scale={[0.5, 1.38, 1]}>
+          <circleGeometry args={[1, 32]} />
+          <meshStandardMaterial color="#091E19" roughness={0.94} metalness={0} />
+        </mesh>
+        {/* Raised carved rim */}
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 0.034, 0]}
+          scale={[0.6, 1.58, 1]}
+          castShadow
+          receiveShadow
+        >
+          <torusGeometry args={[1, 0.055, 12, 36]} />
           <meshStandardMaterial
             color={rimColor}
             emissive={isLanding ? PALETTE_3D.jade : '#000000'}
@@ -253,7 +283,7 @@ export function MangalaStage25D({
           scale={0.44}
         />
         <Badge3D
-          text={isP1 ? 'FİLDİŞİ' : mode === 'bot' ? 'BOT' : 'MERCAN'}
+          text={isP1 ? p1Name : mode === 'bot' ? 'BOT' : p2Name}
           position={[0, 0.22, isP1 ? -1.82 : 1.82]}
           bg={isP1 ? '#5B4021' : '#7A2721'}
           border={isP1 ? '#FFD38D' : '#FF8E8B'}
@@ -285,16 +315,16 @@ export function MangalaStage25D({
       {/* Main Carved Oak Slab */}
       <RoundedBox
         args={[9.5, 0.42, 4.45]}
-        radius={0.24}
+        radius={0.14}
         smoothness={4}
         position={[0, -0.21, 0]}
         castShadow
         receiveShadow
       >
         <meshStandardMaterial
-          map={textures.wood}
+          map={boardWoodTex}
           color={PALETTE_3D.honeyOak}
-          roughness={0.44}
+          roughness={0.46}
           metalness={0.04}
         />
       </RoundedBox>
@@ -302,12 +332,12 @@ export function MangalaStage25D({
       {/* Subtle center oak inlay strip */}
       <RoundedBox
         args={[6.1, 0.03, 0.24]}
-        radius={0.02}
+        radius={0.01}
         smoothness={2}
-        position={[0, 0.005, 0]}
+        position={[0, 0.015, 0]}
         receiveShadow
       >
-        <meshStandardMaterial map={textures.wood} color="#A66D38" roughness={0.55} />
+        <meshStandardMaterial map={boardWoodTex} color="#A66D38" roughness={0.55} />
       </RoundedBox>
 
       {/* Stores */}
@@ -344,21 +374,26 @@ export function MangalaStage25D({
                     : PALETTE_3D.darkOak
 
         return (
-          <group key={pitIdx} position={[pos.x, 0.01, pos.z]}>
-            {/* Pit well */}
-            <mesh position={[0, 0.004, 0]} receiveShadow>
-              <cylinderGeometry args={[0.46, 0.4, 0.03, 28]} />
-              <meshStandardMaterial color="#19453B" roughness={0.72} />
+          <group key={pitIdx} position={[pos.x, 0.004, pos.z]}>
+            {/* Sloped carved pit wall */}
+            <mesh position={[0, 0.008, 0]} receiveShadow>
+              <cylinderGeometry args={[0.47, 0.39, 0.032, 28]} />
+              <meshStandardMaterial color="#11322B" roughness={0.86} />
+            </mesh>
+            {/* Deep pit floor shadow disc offset slightly from key light */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.025, 0.0255, -0.025]}>
+              <circleGeometry args={[0.37, 28]} />
+              <meshStandardMaterial color="#091E19" roughness={0.94} metalness={0} />
             </mesh>
 
-            {/* Carved rim ring */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.022, 0]}>
-              <torusGeometry args={[0.46, isSelected || isLanding ? 0.048 : 0.034, 10, 28]} />
+            {/* Raised carved rim ring */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.034, 0]} castShadow receiveShadow>
+              <torusGeometry args={[0.47, isSelected || isLanding ? 0.052 : 0.038, 10, 28]} />
               <meshStandardMaterial
                 color={rimColor}
                 emissive={isSelected || isLanding || isHov ? rimColor : '#000000'}
                 emissiveIntensity={isSelected || isLanding ? 0.4 : isHov ? 0.25 : 0}
-                roughness={0.35}
+                roughness={0.36}
               />
             </mesh>
 

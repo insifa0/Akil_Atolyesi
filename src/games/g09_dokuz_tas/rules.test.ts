@@ -138,4 +138,63 @@ describe('g09_dokuz_tas (Dokuz Taş / Nine Men’s Morris)', () => {
     const act = chooseBotAction(state, 'zor')
     expect(act).toEqual({ type: 'move', from: 20, to: 2 })
   })
+
+  it('detects 3-fold repetition draw and resets noCaptureMoves on capture', () => {
+    const board = Array<Cell>(24).fill(0)
+    board[0] = 1
+    board[2] = 1
+    board[4] = 1
+    board[10] = 1
+    board[16] = 2
+    board[18] = 2
+    board[20] = 2
+    board[14] = 2
+
+    let s: MorrisState = {
+      ...createInitialState(),
+      board,
+      inHand: { 1: 0, 2: 0 },
+      turn: 1,
+      noCaptureMoves: 10,
+      positionCounts: undefined,
+    }
+    const cycle: Array<Parameters<typeof applyAction>[1]> = [
+      { type: 'move', from: 0, to: 7 },
+      { type: 'move', from: 16, to: 23 },
+      { type: 'move', from: 7, to: 0 },
+      { type: 'move', from: 23, to: 16 },
+    ]
+    for (const a of cycle) s = applyAction(s, a)
+    expect(s.winner).toBeNull()
+    expect(s.noCaptureMoves).toBe(14)
+
+    for (const a of cycle) s = applyAction(s, a)
+    expect(s.winner).toBe('draw')
+    expect(s.drawReason).toBe('repetition')
+  })
+
+  it('detects 50-ply no-capture draw', () => {
+    const board = Array<Cell>(24).fill(0)
+    board[0] = 1
+    board[2] = 1
+    board[4] = 1
+    board[10] = 1
+    board[16] = 2
+    board[18] = 2
+    board[20] = 2
+    board[14] = 2
+
+    const s: MorrisState = {
+      ...createInitialState(),
+      board,
+      inHand: { 1: 0, 2: 0 },
+      turn: 1,
+      noCaptureMoves: 49,
+      positionCounts: {},
+    }
+    const next = applyAction(s, { type: 'move', from: 0, to: 7 })
+    expect(next.winner).toBe('draw')
+    expect(next.drawReason).toBe('fifty-move')
+    expect(next.noCaptureMoves).toBe(50)
+  })
 })

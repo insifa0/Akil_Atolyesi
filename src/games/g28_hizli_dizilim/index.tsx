@@ -14,6 +14,7 @@ import {
   type CupId,
   type CupTaskCard,
 } from './rules'
+import { useCountdown } from '../../core/useCountdown'
 import { useResultRecorder } from '../../core/useResultRecorder'
 import { useSafeTimeout } from '../../core/useSafeTimeout'
 
@@ -226,26 +227,7 @@ export default function HizliDizilimGame({
     [isDaily, dailySeed],
   )
 
-  // Countdown timer
   const relaxedTimer = settings.teacherMode && settings.teacherRelaxedTimer
-  useEffect(() => {
-    if (paused || result || relaxedTimer) return
-    const id = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(id)
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
-    return () => window.clearInterval(id)
-  }, [paused, result, relaxedTimer])
-
-  // Last-seconds tick sound lives outside the state updater (StrictMode-safe).
-  useEffect(() => {
-    if (!result && !relaxedTimer && timeLeft > 0 && timeLeft <= 5) sfx.tick()
-  }, [timeLeft, result, relaxedTimer])
 
   // Memory mode hide curtain after 3s on each card
   useEffect(() => {
@@ -274,11 +256,15 @@ export default function HizliDizilimGame({
     [result, completedCards, memoryMode, score, recordResult],
   )
 
-  // End sprint when timer hits 0
-  useEffect(() => {
-    if (relaxedTimer || timeLeft > 0 || result || recordedRef.current) return
-    finishSoloSession(false)
-  }, [relaxedTimer, timeLeft, result, finishSoloSession])
+  useCountdown({
+    active: !result && !recordedRef.current,
+    paused,
+    relaxed: relaxedTimer,
+    seconds: timeLeft,
+    onTick: () => setTimeLeft((prev) => Math.max(0, prev - 1)),
+    onWarn: () => sfx.tick(),
+    onExpire: () => finishSoloSession(false),
+  })
 
   const placedSet = new Set(slots.filter((s): s is CupId => s !== null))
   const allFilled = slots.every((s) => s !== null)

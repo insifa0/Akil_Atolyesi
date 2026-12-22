@@ -1,0 +1,148 @@
+/* =========================================================
+   3D MASA (THREE.JS) CONTAINER & TRANSITION STYLES
+   ========================================================= */
+
+.canvas-3d-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  min-height: 290px;
+  border-radius: calc(var(--radius-lg) - 8px);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(220, 255, 248, 0.16) 0%, transparent 52%),
+    radial-gradient(circle at 28% 20%, #249481 0%, #156B5D 58%, #0C4038 100%);
+  box-shadow:
+    inset 0 4px 16px rgba(6, 36, 32, 0.54),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -2px 8px rgba(4, 28, 24, 0.36);
+  transition: opacity 260ms var(--anim-ease), transform 260ms var(--anim-spring);
+  animation: popIn 260ms var(--anim-ease);
+}
+
+.canvas-3d-wrap canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+  outline: none;
+}
+
+.view-3d-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(28, 20, 40, 0.82);
+  color: #FFF9EC;
+  border: 1.5px solid rgba(255, 232, 184, 0.48);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 4px 12px rgba(18, 10, 28, 0.32);
+  pointer-events: none;
+}
+
+.hint-3d-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(28, 20, 40, 0.84);
+  color: #FFF8E8;
+  border: 1.5px solid rgba(255, 228, 174, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 4px 12px rgba(18, 10, 28, 0.24);
+}
+
+.canvas-3d-wrap > .hint-3d-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.stage-25d-toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-25d-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 232, 184, 0.48);
+  background: rgba(28, 20, 40, 0.8);
+  color: #FFF9EC;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(18, 10, 28, 0.28);
+  transition: transform 140ms ease, background 140ms ease;
+}
+
+.stage-25d-reset-btn:hover {
+  background: rgba(44, 32, 62, 0.92);
+  transform: translateY(-1px);
+}
+
+.stage-25d-reset-btn:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 390px) {
+  .canvas-3d-wrap {
+    min-height: 256px;
+  }
+
+  .view-3d-badge {
+    top: 8px;
+    left: 8px;
+    padding: 4px 9px;
+    font-size: 0.7rem;
+  }
+
+  .hint-3d-bar {
+    padding: 6px 10px;
+    font-size: 0.72rem;
+  }
+}
+

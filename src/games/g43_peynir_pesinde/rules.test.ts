@@ -141,4 +141,42 @@ describe('g43_peynir_pesinde rules', () => {
     const hint = getHintMove(danger)
     expect(hint?.move.type).toBe('wall')
   })
+
+  it('anatoli blocks opponent 1 step from goal and penalizes lines where opponent can wall it off', () => {
+    const danger: PeynirState = {
+      ...createInitialState(),
+      pawns: { 1: { r: 1, c: 4 }, 2: { r: 5, c: 4 } },
+      turn: 2,
+    }
+    const move = chooseOpponentMove(danger, 'anatoli')
+    expect(move?.type).toBe('wall')
+    if (move) {
+      const next = applyMove(danger, move)
+      expect(bfsShortestDistance(next.pawns[1], 0, next.walls)).toBeGreaterThan(1)
+    }
+
+    // With walls on both sides near the center, anatoli must not underestimate opponent wall replies
+    const race: PeynirState = {
+      ...createInitialState(),
+      pawns: { 1: { r: 3, c: 4 }, 2: { r: 4, c: 4 } },
+      walls: [
+        { r: 4, c: 0, orientation: 'h' },
+        { r: 4, c: 2, orientation: 'h' },
+        { r: 4, c: 5, orientation: 'h' },
+        { r: 4, c: 7, orientation: 'h' },
+      ],
+      turn: 2,
+    }
+    const raceMove = chooseOpponentMove(race, 'anatoli')
+    expect(raceMove).not.toBeNull()
+    if (raceMove) {
+      const after = applyMove(race, raceMove)
+      expect(after).not.toBe(race)
+      // Must either lengthen opponent path or advance safely without illegally trapping
+      const oppDist = bfsShortestDistance(after.pawns[1], 0, after.walls)
+      const botDist = bfsShortestDistance(after.pawns[2], 8, after.walls)
+      expect(oppDist).not.toBeNull()
+      expect(botDist).not.toBeNull()
+    }
+  })
 })

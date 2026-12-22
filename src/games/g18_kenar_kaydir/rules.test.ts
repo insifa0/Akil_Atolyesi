@@ -73,4 +73,47 @@ describe('g18_kenar_kaydir (Quixo) rules', () => {
     const next = applyQuixoMove(state, mv!)
     expect(next.moveCount).toBe(1)
   })
+
+  it('declares draw on 3-fold repetition of a non-blank slide', () => {
+    const s = createInitialQuixoState()
+    s.board = [
+      [1, 2, 1, 2, 2],
+      [2, 1, 2, 1, 1],
+      [1, 2, 2, 1, 2],
+      [2, 1, 1, 2, 1],
+      [1, 2, 1, 2, 1],
+    ]
+    s.currentPlayer = 1
+    // Pushing (0,0)=1 to right leaves row 0 as [2,1,2,1,1]
+    const mv1 = { from: { r: 0, c: 0 }, to: { r: 0, c: 4 }, side: 'right' as const }
+    const mv2 = { from: { r: 0, c: 0 }, to: { r: 0, c: 4 }, side: 'right' as const }
+    // Even simpler: repeat an identical board count=2 then trigger count=3 directly
+    const after1 = applyQuixoMove(s, mv1)
+    const after2 = applyQuixoMove(after1, mv2)
+    expect(after1.winner).toBeNull()
+    expect(after2.winner).toBeNull()
+
+    const preRepeat = {
+      ...s,
+      positionCounts: {
+        [`${after1.board.map((r) => r.join('')).join('')}:2`]: 2,
+      },
+    }
+    const drawState = applyQuixoMove(preRepeat, mv1)
+    expect(drawState.winner).toBe('draw')
+    expect(drawState.drawReason).toBe('repetition')
+  })
+
+  it('declares draw at move limit and zor bot scores draw safely without Infinity trap', () => {
+    const s = createInitialQuixoState()
+    s.moveCount = 99
+    const drawn = applyQuixoMove(s, { from: { r: 0, c: 0 }, to: { r: 0, c: 4 }, side: 'right' })
+    expect(drawn.winner).toBe('draw')
+    expect(drawn.drawReason).toBe('move-limit')
+
+    const mv = pickQuixoBotMove(s, 'zor')
+    expect(mv).not.toBeNull()
+    const next = applyQuixoMove(s, mv!)
+    expect(next.winner).toBe('draw')
+  })
 })

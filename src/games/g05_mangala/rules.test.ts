@@ -150,4 +150,80 @@ describe('Mangala (g05_mangala) rules', () => {
       }
     }
   })
+
+  it('Turkish Mangala: even-capture emptying opponent last stone awards mover remaining stones to opponent', () => {
+    // P1 pit 5 has 3 stones -> Turkish leaves 1 in pit 5, lands in P1_STORE(6) then P2 pit 7 (1->2, even capture empties P2!)
+    const state: MangalaState = {
+      pits: [2, 3, 1, 0, 0, 3, 10, 1, 0, 0, 0, 0, 0, 28],
+      turn: 'p1',
+      variant: 'turkish',
+      winner: null,
+      extraTurn: false,
+      lastEvent: null,
+      lastMove: null,
+      moveCount: 0,
+    }
+    const next = applyMove(state, 5)
+    expect(next.winner).toBe('p2')
+    expect(next.pits[P1_STORE]).toBe(13) // 10 + 1 (store) + 2 (even capture)
+    expect(next.pits[P2_STORE]).toBe(35) // 29 + 6 (P1 remaining)
+    expect(sum(next.pits)).toBe(48)
+  })
+
+  it('Turkish Mangala: opposite-pit capture emptying opponent last stone awards mover remaining stones to opponent', () => {
+    // P1 pit 2 has 1 stone -> moves to pit 3 (empty!), captures P2 pit 9 (1 stone -> empties P2!)
+    // Turkish picks up single stone and drops into next pit (no leave-one).
+    const state: MangalaState = {
+      pits: [4, 2, 1, 0, 0, 0, 10, 0, 0, 1, 0, 0, 0, 30],
+      turn: 'p1',
+      variant: 'turkish',
+      winner: null,
+      extraTurn: false,
+      lastEvent: null,
+      lastMove: null,
+      moveCount: 0,
+    }
+    const next = applyMove(state, 2)
+    expect(next.winner).toBe('p2')
+    expect(next.pits[P1_STORE]).toBe(12) // 10 + 1 (own) + 1 (opp)
+    expect(next.pits[P2_STORE]).toBe(36) // 30 + 6 (P1 remaining)
+    expect(sum(next.pits)).toBe(48)
+  })
+
+  it('Turkish Mangala: simultaneous empty resolves winner by stores without double-sweeping', () => {
+    // P1 pit 5 has 1 stone -> drops into store (6), wait: opposite capture from P1 pit 4(1) -> pit 5(0) captures P2 pit 7(1)
+    const state: MangalaState = {
+      pits: [0, 0, 0, 0, 1, 0, 22, 1, 0, 0, 0, 0, 0, 24],
+      turn: 'p1',
+      variant: 'turkish',
+      winner: null,
+      extraTurn: false,
+      lastEvent: null,
+      lastMove: null,
+      moveCount: 0,
+    }
+    const next = applyMove(state, 4)
+    expect(next.pits[P1_STORE]).toBe(24)
+    expect(next.pits[P2_STORE]).toBe(24)
+    expect(next.winner).toBe('draw')
+  })
+
+  it('Kalah: opposite-pit capture emptying opponent side sweeps mover remaining stones into mover store', () => {
+    // P1 pit 2 has 1 stone -> lands in empty pit 3, captures P2 pit 9 (1 stone -> empties P2)
+    const state: MangalaState = {
+      pits: [4, 2, 1, 0, 0, 0, 10, 0, 0, 1, 0, 0, 0, 30],
+      turn: 'p1',
+      variant: 'kalah',
+      winner: null,
+      extraTurn: false,
+      lastEvent: null,
+      lastMove: null,
+      moveCount: 0,
+    }
+    const next = applyMove(state, 2)
+    expect(next.pits[P1_STORE]).toBe(18) // 10 + 1 + 1 + 6 (own remaining)
+    expect(next.pits[P2_STORE]).toBe(30)
+    expect(next.winner).toBe('p2')
+    expect(sum(next.pits)).toBe(48)
+  })
 })

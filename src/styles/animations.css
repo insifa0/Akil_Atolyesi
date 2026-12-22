@@ -1,0 +1,346 @@
+/* =========================================================
+   REUSABLE PHYSICAL GAME-FEEL ANIMATIONS FOR ALL 36 GAMES
+   ========================================================= */
+
+.piece-normal {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 220ms var(--anim-spring), opacity 150ms ease, filter 180ms ease;
+}
+
+.board-stage .piece-normal:hover {
+  filter: url(#stone-bevel) brightness(1.04);
+}
+
+.piece-glide {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 240ms var(--anim-spring), filter 180ms ease;
+}
+
+.piece-selected {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: url(#piece-lifted) drop-shadow(0 0 6px rgba(255, 222, 128, 0.72));
+  animation: liftBob 0.9s ease-in-out infinite;
+}
+
+.piece-stone {
+  filter: url(#stone-bevel);
+}
+
+.piece-preview {
+  opacity: 0.62;
+  stroke-dasharray: 5 3;
+}
+
+.piece-locked {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.anim-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: popSquash 300ms var(--anim-spring) both;
+}
+
+.anim-drop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gravityDrop 380ms cubic-bezier(0.28, 0.84, 0.42, 1) both;
+}
+
+.anim-flip {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flipDisc 340ms var(--anim-spring) both;
+}
+
+.anim-shake {
+  animation: shakeError 360ms ease;
+}
+
+.anim-pulse-target {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: targetPulse 1.25s ease-in-out infinite;
+}
+
+.anim-float {
+  animation: floatGentle 2.4s ease-in-out infinite;
+}
+
+/* SVG Sparkle Burst */
+.svg-sparkle-burst {
+  animation: sparkleFade 420ms ease-out forwards;
+}
+
+.svg-sparkle-ring {
+  animation: sparkleRing 420ms ease-out forwards;
+}
+
+/* Confetti Overlay */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 70;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -18px;
+  opacity: 0.95;
+  animation: confettiFall linear both;
+}
+
+/* Floating Comic Callout */
+.floating-callout {
+  position: fixed;
+  left: 50%;
+  top: 96px;
+  transform: translateX(-50%);
+  z-index: 55;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(42, 32, 56, 0.22);
+  animation: floatUpPop 950ms var(--anim-spring) forwards;
+}
+
+.floating-callout.tone-bonus {
+  background: linear-gradient(180deg, #FFD05B 0%, #FF9E1B 100%);
+  color: #4A2B00;
+  border: 2px solid #FFF2C2;
+}
+
+.floating-callout.tone-win {
+  background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+  color: #FFFFFF;
+  border: 2px solid #DCFCE7;
+}
+
+.floating-callout.tone-error {
+  background: linear-gradient(180deg, #FF7470 0%, #E03E3A 100%);
+  color: #FFFFFF;
+  border: 2px solid #FFD9D8;
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes popSquash {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.4;
+  }
+  58% {
+    transform: scale(1.16, 0.88);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(0.95, 1.06);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes gravityDrop {
+  0% {
+    transform: translateY(-140%) scaleY(1.08);
+    opacity: 0.82;
+  }
+  65% {
+    transform: translateY(4px) scale(1.1, 0.88);
+    opacity: 1;
+  }
+  82% {
+    transform: translateY(-5%) scale(0.98, 1.03);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes flipDisc {
+  0% {
+    transform: scaleX(1) scaleY(1);
+  }
+  45% {
+    transform: scaleX(0.08) scaleY(1.12);
+  }
+  100% {
+    transform: scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes liftBob {
+  0%,
+  100% {
+    transform: translateY(-3px) scale(1.07);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.1);
+  }
+}
+
+@keyframes shakeError {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(7px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes targetPulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+}
+
+@keyframes pulseDot {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes floatGentle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes sparkleFade {
+  0% {
+    opacity: 1;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes sparkleRing {
+  0% {
+    stroke-width: 4;
+  }
+  100% {
+    stroke-width: 0.5;
+  }
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-20px) rotate(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105dvh) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+@keyframes starBounce {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-25deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.22) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes floatUpPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.7);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.08);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -18px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -36px) scale(0.92);
+  }
+}
+
+/* Loading Spinner */
+.loader-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 20px;
+  color: var(--text-soft);
+}
+
+.spinner {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 4px solid #F4DFBE;
+  border-top-color: #FF8C42;
+  animation: spin 0.72s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+

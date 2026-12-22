@@ -231,11 +231,17 @@ export function applyMove(state: MangalaState, pitIndex: number): MangalaState {
       if (p1Remaining === 0 && p2Remaining > 0) {
         pits[P1_STORE] += p2Remaining
         for (let i = 7; i <= 12; i++) pits[i] = 0
-        lastEvent = `Fildişi taşlarını bitirdi ve kalan ${p2Remaining} taşı hazinesine aldı!`
+        lastEvent =
+          player === 'p1'
+            ? `Tüm taşlar bitti! 1. Oyuncu kalan ${p2Remaining} taşı hazinesine aldı!`
+            : `Hamleyle 1. Oyuncunun kuyuları boşaldı; kalan ${p2Remaining} taş 1. Oyuncunun hazinesine gitti!`
       } else if (p2Remaining === 0 && p1Remaining > 0) {
         pits[P2_STORE] += p1Remaining
         for (let i = 0; i <= 5; i++) pits[i] = 0
-        lastEvent = `Mercan taşlarını bitirdi ve kalan ${p1Remaining} taşı hazinesine aldı!`
+        lastEvent =
+          player === 'p2'
+            ? `Tüm taşlar bitti! 2. Oyuncu kalan ${p1Remaining} taşı hazinesine aldı!`
+            : `Hamleyle 2. Oyuncunun kuyuları boşaldı; kalan ${p1Remaining} taş 2. Oyuncunun hazinesine gitti!`
       }
     } else {
       // Kalah: each player sweeps their own remaining stones

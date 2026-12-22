@@ -15,6 +15,7 @@ import {
   BEAM_HEX,
   GRID_SIZE,
   LASER_LEVELS,
+  calculateLaserScore,
   createInitialPieces,
   getDailyLevelIndex,
   getHint,
@@ -177,7 +178,7 @@ export default function IsinAynasiGame({
           title: `Seviye ${level.id} Çözüldü!`,
           subtitle: `${level.name} • Tüm hedefler doğru yön ve renkle aydınlatıldı!`,
           winner: 'win',
-          score: 500 + level.inventory.length * 140,
+          score: calculateLaserScore(nextPieces.filter((p) => !p.fixed).length),
           levelCompleted: level.id,
         }
         setResult(payload)
@@ -191,7 +192,6 @@ export default function IsinAynasiGame({
     },
     [
       level.id,
-      level.inventory.length,
       level.name,
       recordResult,
       trace.hitTargetIds,

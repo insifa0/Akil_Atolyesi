@@ -456,30 +456,45 @@ export function chooseBotAction(state: PylosState, difficulty: Difficulty): Pylo
   for (const a of actions) {
     const next = resolveReclaim(applyAction(state, a))
     if (next.winner === perspective) return a
-    let score = evaluateState(next, perspective)
-    if (a.type === 'elevate') score += 16 // Saving a sphere is huge
+    const elevBonus = a.type === 'elevate' ? 16 : 0
+    let score = evaluateState(next, perspective) + elevBonus
 
-    if (difficulty === 'zor' && next.winner === null && next.turn !== perspective) {
+    if (
+      (difficulty === 'zor' || difficulty === 'orta') &&
+      next.winner === null &&
+      next.turn !== perspective
+    ) {
       // Check opponent's strongest reply (prioritize apex and elevations before slicing)
       const oppActions = getLegalActions(next)
-      const orderedOpp = [...oppActions].sort((x, y) => {
-        const prio = (act: PylosAction) => {
-          if (act.type === 'finish-reclaim') return -1
-          if (act.target === APEX_KEY) return 100
-          const z = NODE_MAP[act.target]?.z ?? 0
-          return (act.type === 'elevate' ? 20 : 0) + z * 4
+      if (difficulty === 'orta') {
+        const oppHasImmediateWin = oppActions.some((oa) => {
+          if (oa.type === 'finish-reclaim') return false
+          if (oa.target === APEX_KEY) return true
+          return resolveReclaim(applyAction(next, oa)).winner === next.turn
+        })
+        if (oppHasImmediateWin) {
+          score = -9500
         }
-        return prio(y) - prio(x)
-      })
-      let worstForMe = Infinity
-      const sample = orderedOpp.slice(0, 18)
-      for (const oa of sample) {
-        const afterOpp = resolveReclaim(applyAction(next, oa))
-        const val = evaluateState(afterOpp, perspective)
-        if (val < worstForMe) worstForMe = val
-      }
-      if (worstForMe < Infinity) {
-        score = worstForMe
+      } else {
+        const orderedOpp = [...oppActions].sort((x, y) => {
+          const prio = (act: PylosAction) => {
+            if (act.type === 'finish-reclaim') return -1
+            if (act.target === APEX_KEY) return 100
+            const z = NODE_MAP[act.target]?.z ?? 0
+            return (act.type === 'elevate' ? 20 : 0) + z * 4
+          }
+          return prio(y) - prio(x)
+        })
+        let worstForMe = Infinity
+        const sample = orderedOpp.slice(0, 18)
+        for (const oa of sample) {
+          const afterOpp = resolveReclaim(applyAction(next, oa))
+          const val = evaluateState(afterOpp, perspective)
+          if (val < worstForMe) worstForMe = val
+        }
+        if (worstForMe < Infinity) {
+          score = worstForMe > -9000 ? worstForMe + elevBonus : worstForMe
+        }
       }
     }
 
@@ -497,7 +512,9 @@ export function chooseBotAction(state: PylosState, difficulty: Difficulty): Pylo
     return pool[Math.floor(Math.random() * pool.length)].action
   }
   if (difficulty === 'orta') {
-    const pool = scored.slice(0, Math.min(2, scored.length))
+    const safeOrta = scored.filter((s) => s.score > -9000)
+    const source = safeOrta.length > 0 ? safeOrta : scored
+    const pool = source.slice(0, Math.min(2, source.length))
     return pool[Math.floor(Math.random() * pool.length)].action
   }
 

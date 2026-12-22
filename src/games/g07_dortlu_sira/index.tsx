@@ -387,11 +387,22 @@ function Connect4Stage3D({
         const botTurn = isBotTurnRef.current
         const blocked = blockedColRef.current
         const reduced = reducedMotionRef.current
+        let needsMore = false
 
         // Smooth board tilt spring
         const lerpAlpha = 1 - Math.exp(-10 * dt)
-        currentTiltY += (targetTiltY - currentTiltY) * lerpAlpha
-        currentTiltX += (targetTiltX - currentTiltX) * lerpAlpha
+        if (Math.abs(targetTiltY - currentTiltY) > 1e-4) {
+          currentTiltY += (targetTiltY - currentTiltY) * lerpAlpha
+          needsMore = true
+        } else {
+          currentTiltY = targetTiltY
+        }
+        if (Math.abs(targetTiltX - currentTiltX) > 1e-4) {
+          currentTiltX += (targetTiltX - currentTiltX) * lerpAlpha
+          needsMore = true
+        } else {
+          currentTiltX = targetTiltX
+        }
         boardGroup.rotation.y = currentTiltY
         boardGroup.rotation.x = currentTiltX
 
@@ -439,6 +450,7 @@ function Connect4Stage3D({
         // Step gravity + physical bounce animation
         for (const entry of discMap.values()) {
           if (entry.settled) continue
+          needsMore = true
           entry.vy -= 44 * dt
           entry.y += entry.vy * dt
           if (entry.y <= entry.targetY) {
@@ -478,6 +490,7 @@ function Connect4Stage3D({
             ring.rotation.x = Math.sin(elapsed * 3.1) * 0.35
             const pulse = 1 + 0.065 * Math.sin(elapsed * 5.2)
             ring.scale.setScalar(pulse)
+            needsMore = true
           }
         }
 
@@ -507,6 +520,7 @@ function Connect4Stage3D({
             landingRing.position.set(colToX3D(hoveredCol), rowToY3D(dropRow), 0.28)
             const s = reduced ? 1 : 1 + 0.06 * Math.sin(elapsed * 6)
             landingRing.scale.setScalar(s)
+            if (!reduced) needsMore = true
           } else {
             previewDiscGroup.visible = false
             landingRing.visible = false
@@ -516,6 +530,7 @@ function Connect4Stage3D({
           previewDiscGroup.visible = false
           landingRing.visible = false
         }
+        return needsMore
       },
       onCleanup: () => {
         dom.removeEventListener('pointerdown', onPointerDown)
@@ -547,6 +562,7 @@ function Connect4Stage3D({
       background="radial-gradient(circle at 50% 22%, #EFFAFF 0%, #D9F0FC 44%, #F5E6CD 100%)"
       ariaLabel="Dörtlü Sıra 3D PBR Tahtası"
       hint="Dokun: Bırak · Sürükle: Eğ"
+      renderTrigger={`${state.moveCount}-${state.winner ?? ''}-${isBotTurn ? 1 : 0}-${blockedCol ?? ''}-${reducedMotion ? 1 : 0}`}
       onSetup={handleSetup}
     />
   )

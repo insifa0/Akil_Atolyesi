@@ -1,0 +1,177 @@
+/* Merak Adası scenery and shared workshop materials. */
+.app-viewport {
+  background-color: #92cab4;
+  background-image: linear-gradient(180deg, transparent 45%, #92cab400 65%, #92cab4 100%),
+    url('../assets/site/merak-adasi.webp');
+  background-position: center top;
+  background-size: 100% max(100svh, 640px), 100% max(100svh, 640px);
+  background-repeat: no-repeat;
+}
+
+.app-viewport .seg-btn.active,
+.app-viewport .filter-chip.active {
+  color: #18473e;
+  background: linear-gradient(180deg, #ffea96, #ffcb46);
+  border-color: #a77727;
+  box-shadow: inset 0 1px 0 #fff4c3, 0 2px 0 #a77727;
+}
+
+.app-viewport .daily-strip {
+  color: #154e43;
+  background: linear-gradient(150deg, #e0f5d9, #a9d7bc);
+  border-color: #79ad94;
+}
+
+.catalog-header,
+.game-topbar {
+  background: linear-gradient(180deg, #fff8e9, #f5dfba);
+  border-bottom-color: #bb8a54;
+  box-shadow: inset 0 2px 0 #fffaf0, 0 4px 0 #986637, 0 9px 18px #154b4760;
+}
+
+.catalog-title-wrap h1,
+.game-topbar-title h2 {
+  color: #12544b;
+  text-shadow: 0 1px #fffdf5;
+}
+
+.catalog-title-wrap h1 span {
+  display: block;
+  color: #a03424;
+  font-size: 1.18em;
+}
+
+.game-topbar-title h2 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.game-topbar-title {
+  text-align: left;
+}
+
+.game-topbar-title > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #775023;
+}
+
+.game-topbar .btn-icon {
+  min-width: 44px;
+  min-height: 44px;
+  color: #12544b;
+}
+
+.btn-primary,
+.btn-oak {
+  color: #173e35;
+  background: linear-gradient(180deg, #ffe580, #ffca38 64%, #efaa14);
+  border-color: #a6640d;
+  box-shadow: inset 0 2px 1px #fff1a9, 0 3px 0 #a76a16;
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-oak:hover:not(:disabled) {
+  color: #173e35;
+  background: linear-gradient(180deg, #fff1a1, #ffd34f 64%, #f1b326);
+}
+
+.oak-frame {
+  background-image: linear-gradient(165deg, #fff3d6a8, #f0c5925e 54%, #a16e3c50),
+    url('../assets/textures/wood_texture.jpg');
+  background-size: cover, 220px auto;
+  background-repeat: no-repeat, repeat;
+  border-color: #fff1d6;
+  box-shadow: inset 0 2px 1px #fff9e8, inset 0 -3px 6px #77451b62,
+    0 7px 0 #88572f, 0 14px 26px #103b35a0;
+}
+
+.catalog-grid,
+.daily-strip,
+.game-main > .control-bar {
+  margin-top: 4px;
+}
+
+.game-main > .control-bar {
+  padding: 8px;
+  border-radius: 16px;
+  background: #fff3dc;
+  box-shadow: 0 3px 0 #a77b50, 0 6px 12px #16464055;
+}
+
+.game-main > .control-bar:has(> .seg-group + .seg-group) {
+  justify-content: flex-start;
+}
+
+@media (max-width: 520px) {
+  .game-topbar:has(.game-actions-row > :nth-child(6)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+    row-gap: 6px;
+  }
+
+  .game-topbar:has(.game-actions-row > :nth-child(6)) .game-topbar-title h2 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .game-topbar:has(.game-actions-row > :nth-child(6)) .game-actions-row {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 460px) {
+  .game-topbar {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+
+  .game-topbar .btn-icon {
+    min-width: 40px;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    border-radius: 12px;
+  }
+
+  .game-actions-row {
+    gap: 3px;
+  }
+
+  .game-main .score-box {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+
+  .game-main .seg-btn {
+    min-height: 40px;
+    padding-inline: 9px;
+  }
+}
+
+@media (max-width: 360px) {
+  .game-topbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+  }
+
+  .game-topbar .game-actions-row {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .game-main .score-val {
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+}
+

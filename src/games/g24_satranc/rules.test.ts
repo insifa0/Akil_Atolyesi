@@ -10,10 +10,19 @@ import {
 } from './rules'
 
 describe('g24_satranc (Satranç — Full FIDE Rules)', () => {
-  it('matches exact Perft(1)=20 and Perft(2)=400 from initial position', () => {
+  it('matches exact Perft(1)=20, Perft(2)=400, Perft(3)=8902 from initial position', () => {
     const init = createInitialState()
     expect(perft(init, 1)).toBe(20)
     expect(perft(init, 2)).toBe(400)
+    expect(perft(init, 3)).toBe(8902)
+  })
+
+  it('matches exact Kiwipete Perft(1)=48 and Perft(2)=2039', () => {
+    const kiwipete = stateFromFen(
+      'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1',
+    )
+    expect(perft(kiwipete, 1)).toBe(48)
+    expect(perft(kiwipete, 2)).toBe(2039)
   })
 
   it('supports short & long castling and blocks castling through attacked transit square', () => {

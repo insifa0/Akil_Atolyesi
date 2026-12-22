@@ -6,7 +6,6 @@ import { isWebGLAvailable } from '../../core/webgl'
 import { MangalaStage25D } from './Stage25D'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
-import { scheduleBotMove } from '../../core/geometry'
 import { getPlayerNames } from '../../core/playerNames'
 import { TEAM_COLORS } from '../../core/types'
 import type { Difficulty, GameComponentProps, GameResultPayload, PlayMode } from '../../core/types'
@@ -21,6 +20,7 @@ import {
   previewMove,
 } from './rules'
 import type { MangalaState, MangalaVariant } from './rules'
+import { useBotTurn } from '../../core/useBotTurn'
 import { useResultRecorder } from '../../core/useResultRecorder'
 
 interface PitGeom {
@@ -155,16 +155,19 @@ export default function MangalaGame({
         setToast(next.lastEvent ? { text: next.lastEvent, kind: 'info' } : null)
       }
     },
-    [state, mode],
+    [state, mode, names.p1, names.p2],
   )
 
-  useEffect(() => {
-    if (!isBotTurn) return
-    return scheduleBotMove(() => {
+  useBotTurn({
+    active: isBotTurn,
+    reducedMotion: settings.reducedMotion,
+    teacherMode: settings.teacherMode,
+    turnKey: state.moveCount,
+    onTurn: () => {
       const m = chooseBotMove(state, difficulty)
       if (m !== null) commitMove(m)
-    }, settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850)
-  }, [isBotTurn, state, difficulty, commitMove, settings.reducedMotion, settings.teacherMode])
+    },
+  })
 
   useEffect(() => {
     if (state.winner && !recordedRef.current) {
@@ -198,7 +201,7 @@ export default function MangalaGame({
       setResult(payload)
       recordResult(payload)
     }
-  }, [state.winner, state.pits, mode, recordResult])
+  }, [state.winner, state.pits, mode, recordResult, names.p1, names.p2])
 
   const handleRestart = (
     nextVariant: MangalaVariant = variant,
@@ -300,158 +303,9 @@ export default function MangalaGame({
 
   const p2Name = mode === 'bot' ? 'Bot (Üst)' : `${names.p2} (Üst)`
 
-  return (
-    <GameFrame
-      meta={meta}
-      settings={settings}
-      subtitle={`${variant === 'turkish' ? 'Türk Mangalası' : 'Kalah'} • ${mode === 'bot' ? `Bot (${difficulty})` : '2 Kişi'}`}
-      canUndo={history.length > 0 && !isBotTurn}
-      onUndo={handleUndo}
-      onRestart={() => handleRestart()}
-      onBack={onBack}
-      toast={toast}
-      result={result}
-      onDismissResult={() => setResult(null)}
-    >
-      {callout && <FloatingCallout key={callout.id} text={callout.text} tone={callout.tone} />}
-
-      {/* Variant & Mode Controls */}
-      <div className="control-bar">
-        <div className="seg-group">
-          <button
-            type="button"
-            className={`seg-btn ${variant === 'turkish' ? 'active' : ''}`}
-            onClick={() => {
-              sfx.tap()
-              handleRestart('turkish', mode, difficulty)
-            }}
-          >
-            Türk Mangalası
-          </button>
-          <button
-            type="button"
-            className={`seg-btn ${variant === 'kalah' ? 'active' : ''}`}
-            onClick={() => {
-              sfx.tap()
-              handleRestart('kalah', mode, difficulty)
-            }}
-          >
-            Kalah
-          </button>
-        </div>
-
-        <div className="seg-group">
-          <button
-            type="button"
-            className={`seg-btn ${mode === 'bot' ? 'active' : ''}`}
-            onClick={() => {
-              sfx.tap()
-              handleRestart(variant, 'bot', difficulty)
-            }}
-          >
-            Bot
-          </button>
-          <button
-            type="button"
-            className={`seg-btn ${mode === 'pvp' ? 'active' : ''}`}
-            onClick={() => {
-              sfx.tap()
-              handleRestart(variant, 'pvp', difficulty)
-            }}
-          >
-            2 Kişi
-          </button>
-        </div>
-      </div>
-
-      {mode === 'bot' ? (
-        <div className="control-bar" style={{ justifyContent: 'center' }}>
-          <div className="seg-group">
-            {(['kolay', 'orta', 'zor'] as const).map((d) => (
-              <button
-                key={d}
-                type="button"
-                className={`seg-btn ${difficulty === d ? 'active' : ''}`}
-                onClick={() => {
-                  sfx.tap()
-                  handleRestart(variant, 'bot', d)
-                }}
-              >
-                {d === 'kolay' ? 'Kolay' : d === 'orta' ? 'Orta' : 'Zor'}
-              </button>
-            ))}
-          </div>
-
-          <div className="seg-group" role="group" aria-label="Görünüm Modu">
-            <button
-              type="button"
-              className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
-              onClick={() => {
-                sfx.tap()
-                setViewMode('25d')
-              }}
-            >
-              <Box size={14} /> 2.5D
-            </button>
-            <button
-              type="button"
-              className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
-              onClick={() => {
-                sfx.tap()
-                setViewMode('2d')
-              }}
-            >
-              <Grid2x2 size={14} /> 2D
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="control-bar" style={{ justifyContent: 'center' }}>
-          <div className="seg-group" role="group" aria-label="Görünüm Modu">
-            <button
-              type="button"
-              className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
-              onClick={() => {
-                sfx.tap()
-                setViewMode('25d')
-              }}
-            >
-              <Box size={14} /> 2.5D
-            </button>
-            <button
-              type="button"
-              className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
-              onClick={() => {
-                sfx.tap()
-                setViewMode('2d')
-              }}
-            >
-              <Grid2x2 size={14} /> 2D
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Score Row */}
-      <div className="score-row">
-        <div className={`score-box ${state.turn === 'p1' && !state.winner ? 'active' : ''}`}>
-          <span className="score-label">
-            <span className="turn-dot" style={{ background: TEAM_COLORS[0].hex }} />
-            {names.p1} (Alt)
-          </span>
-          <span className="score-val">{state.pits[P1_STORE]}</span>
-        </div>
-        <div className={`score-box ${state.turn === 'p2' && !state.winner ? 'active' : ''}`}>
-          <span className="score-label">
-            <span className="turn-dot" style={{ background: TEAM_COLORS[1].hex }} />
-            {p2Name}
-          </span>
-          <span className="score-val">{state.pits[P2_STORE]}</span>
-        </div>
-      </div>
-
-      {/* Tactile Carved Oak Mangala Board (2.5D or 2D SVG fallback) */}
-      {(() => {
+    // Tactile Carved Oak Mangala Board (2.5D or 2D SVG fallback)
+  const boardElement = (
+    (() => {
         const svgBoard = (
           <div className="oak-frame">
             <div className="wood-surface board-stage" style={{ padding: '6px 4px' }}>
@@ -823,6 +677,8 @@ export default function MangalaGame({
               mode={mode}
               sownFx={sownFx}
               reducedMotion={settings.reducedMotion}
+              p1Name={names.p1.toLocaleUpperCase('tr-TR')}
+              p2Name={names.p2.toLocaleUpperCase('tr-TR')}
               onPitClick={handlePitClick}
               fallback={svgBoard}
             />
@@ -830,7 +686,161 @@ export default function MangalaGame({
         }
 
         return svgBoard
-      })()}
+      })()
+  )
+
+  return (
+    <GameFrame
+      meta={meta}
+      settings={settings}
+      subtitle={`${variant === 'turkish' ? 'Türk Mangalası' : 'Kalah'} • ${mode === 'bot' ? `Bot (${difficulty})` : '2 Kişi'}`}
+      canUndo={history.length > 0 && !isBotTurn}
+      onUndo={handleUndo}
+      onRestart={() => handleRestart()}
+      onBack={onBack}
+      toast={toast}
+      result={result}
+      onDismissResult={() => setResult(null)}
+      board={boardElement}
+    >
+      {callout && <FloatingCallout key={callout.id} text={callout.text} tone={callout.tone} />}
+
+      {/* Variant & Mode Controls */}
+      <div className="control-bar">
+        <div className="seg-group">
+          <button
+            type="button"
+            className={`seg-btn ${variant === 'turkish' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              handleRestart('turkish', mode, difficulty)
+            }}
+          >
+            Türk Mangalası
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${variant === 'kalah' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              handleRestart('kalah', mode, difficulty)
+            }}
+          >
+            Kalah
+          </button>
+        </div>
+
+        <div className="seg-group">
+          <button
+            type="button"
+            className={`seg-btn ${mode === 'bot' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              handleRestart(variant, 'bot', difficulty)
+            }}
+          >
+            Bot
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${mode === 'pvp' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              handleRestart(variant, 'pvp', difficulty)
+            }}
+          >
+            2 Kişi
+          </button>
+        </div>
+      </div>
+
+      {mode === 'bot' ? (
+        <div className="control-bar" style={{ justifyContent: 'center' }}>
+          <div className="seg-group">
+            {(['kolay', 'orta', 'zor'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`seg-btn ${difficulty === d ? 'active' : ''}`}
+                onClick={() => {
+                  sfx.tap()
+                  handleRestart(variant, 'bot', d)
+                }}
+              >
+                {d === 'kolay' ? 'Kolay' : d === 'orta' ? 'Orta' : 'Zor'}
+              </button>
+            ))}
+          </div>
+
+          <div className="seg-group" role="group" aria-label="Görünüm Modu">
+            <button
+              type="button"
+              className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
+              onClick={() => {
+                sfx.tap()
+                setViewMode('25d')
+              }}
+            >
+              <Box size={14} /> 2.5D
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+              onClick={() => {
+                sfx.tap()
+                setViewMode('2d')
+              }}
+            >
+              <Grid2x2 size={14} /> 2D
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="control-bar" style={{ justifyContent: 'center' }}>
+          <div className="seg-group" role="group" aria-label="Görünüm Modu">
+            <button
+              type="button"
+              className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
+              onClick={() => {
+                sfx.tap()
+                setViewMode('25d')
+              }}
+            >
+              <Box size={14} /> 2.5D
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+              onClick={() => {
+                sfx.tap()
+                setViewMode('2d')
+              }}
+            >
+              <Grid2x2 size={14} /> 2D
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Score Row */}
+      <div className="score-row">
+        <div className={`score-box ${state.turn === 'p1' && !state.winner ? 'active' : ''}`}>
+          <span className="score-label">
+            <span className="turn-dot" style={{ background: TEAM_COLORS[0].hex }} />
+            {names.p1} (Alt)
+          </span>
+          <span className="score-val">{state.pits[P1_STORE]}</span>
+        </div>
+        <div className={`score-box ${state.turn === 'p2' && !state.winner ? 'active' : ''}`}>
+          <span className="score-label">
+            <span className="turn-dot" style={{ background: TEAM_COLORS[1].hex }} />
+            {p2Name}
+          </span>
+          <span className="score-val">{state.pits[P2_STORE]}</span>
+        </div>
+      </div>
+
+
 
       {/* Bottom Action & Rule Reminder Bar */}
       <div className="status-bar">

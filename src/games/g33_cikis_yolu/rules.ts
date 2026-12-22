@@ -1,10 +1,20 @@
 import type { Difficulty } from '../../core/types'
 import { mulberry32 } from '../../core/daily'
+import {
+  EXIT_ROW,
+  GRID_SIZE,
+  applySlideMove,
+  buildOccupancyFlat,
+  getInitialPiecePositions,
+  getPieceRect,
+  getValidSlideRange,
+  isTargetAtExit,
+  solveSlidingBfs,
+} from '../../core/rushHour'
+import type { Axis } from '../../core/rushHour'
 
-export const GRID_SIZE = 6
-export const EXIT_ROW = 2
-
-export type Axis = 'h' | 'v'
+export { EXIT_ROW, GRID_SIZE }
+export type { Axis }
 
 export interface VehicleDef {
   id: string
@@ -42,7 +52,7 @@ export interface RushSolveResult {
 }
 
 export function getInitialPositions(level: RushLevel): number[] {
-  return level.vehicles.map((v) => (v.axis === 'h' ? v.x : v.y))
+  return getInitialPiecePositions(level.vehicles)
 }
 
 export function createInitialState(level: RushLevel): RushState {
@@ -57,10 +67,7 @@ export function getVehicleRect(
   v: VehicleDef,
   pos: number,
 ): { x: number; y: number; w: number; h: number } {
-  if (v.axis === 'h') {
-    return { x: pos, y: v.y, w: v.len, h: 1 }
-  }
-  return { x: v.x, y: pos, w: 1, h: v.len }
+  return getPieceRect(v, pos)
 }
 
 export function buildGridFlat(
@@ -68,29 +75,13 @@ export function buildGridFlat(
   positions: readonly number[],
   out?: Int8Array,
 ): Int8Array {
-  const grid = out ?? new Int8Array(GRID_SIZE * GRID_SIZE)
-  grid.fill(-1)
-  for (let i = 0; i < level.vehicles.length; i++) {
-    const v = level.vehicles[i]
-    const pos = positions[i]
-    if (v.axis === 'h') {
-      const rowOff = v.y * GRID_SIZE
-      for (let k = 0; k < v.len; k++) {
-        grid[rowOff + pos + k] = i
-      }
-    } else {
-      for (let k = 0; k < v.len; k++) {
-        grid[(pos + k) * GRID_SIZE + v.x] = i
-      }
-    }
-  }
-  return grid
+  return buildOccupancyFlat(level.vehicles, positions, out)
 }
 
 export function isWon(level: RushLevel, positions: readonly number[]): boolean {
   const tIdx = level.vehicles.findIndex((v) => v.isTarget)
   if (tIdx < 0) return false
-  return positions[tIdx] + level.vehicles[tIdx].len === GRID_SIZE
+  return isTargetAtExit(level.vehicles, positions, tIdx)
 }
 
 export function getValidRange(
@@ -98,21 +89,7 @@ export function getValidRange(
   positions: readonly number[],
   vehicleIndex: number,
 ): { min: number; max: number } {
-  const grid = buildGridFlat(level, positions)
-  const v = level.vehicles[vehicleIndex]
-  const pos = positions[vehicleIndex]
-  let min = pos
-  let max = pos
-
-  if (v.axis === 'h') {
-    const rowOff = v.y * GRID_SIZE
-    while (min > 0 && grid[rowOff + min - 1] === -1) min--
-    while (max + v.len < GRID_SIZE && grid[rowOff + max + v.len] === -1) max++
-  } else {
-    while (min > 0 && grid[(min - 1) * GRID_SIZE + v.x] === -1) min--
-    while (max + v.len < GRID_SIZE && grid[(max + v.len) * GRID_SIZE + v.x] === -1) max++
-  }
-  return { min, max }
+  return getValidSlideRange(level.vehicles, positions, vehicleIndex)
 }
 
 export function applyMove(
@@ -120,26 +97,13 @@ export function applyMove(
   level: RushLevel,
   move: RushMove,
 ): RushState | null {
-  if (move.vehicleIndex < 0 || move.vehicleIndex >= level.vehicles.length) return null
-  const cur = state.positions[move.vehicleIndex]
-  if (move.toPos === cur) return null
-  const range = getValidRange(level, state.positions, move.vehicleIndex)
-  if (move.toPos < range.min || move.toPos > range.max) return null
-  const nextPos = [...state.positions]
-  nextPos[move.vehicleIndex] = move.toPos
+  const nextPos = applySlideMove(level.vehicles, state.positions, move.vehicleIndex, move.toPos)
+  if (!nextPos) return null
   return {
     levelId: state.levelId,
     positions: nextPos,
     moves: state.moves + 1,
   }
-}
-
-function encodePos(positions: readonly number[]): string {
-  let s = ''
-  for (let i = 0; i < positions.length; i++) {
-    s += String.fromCharCode(48 + positions[i])
-  }
-  return s
 }
 
 export function solveRushHour(
@@ -151,111 +115,17 @@ export function solveRushHour(
   if (tIdx < 0) return { solvable: false, minMoves: -1, moves: [] }
   const targetLen = level.vehicles[tIdx].len
 
-  if (startPositions[tIdx] + targetLen === GRID_SIZE) {
-    return { solvable: true, minMoves: 0, moves: [] }
+  const res = solveSlidingBfs(
+    level.vehicles,
+    startPositions,
+    (pos) => pos[tIdx] + targetLen === GRID_SIZE,
+    { maxStates },
+  )
+  return {
+    solvable: res.solvable,
+    minMoves: res.minMoves,
+    moves: res.moves.map((m) => ({ vehicleIndex: m.pieceIndex, toPos: m.toPos })),
   }
-
-  const visited = new Set<string>([encodePos(startPositions)])
-  const queue: (readonly number[])[] = [startPositions]
-  const parents: number[] = [-1]
-  const moveVehicle: number[] = [-1]
-  const moveTo: number[] = [-1]
-  const grid = new Int8Array(GRID_SIZE * GRID_SIZE)
-
-  let head = 0
-  while (head < queue.length && visited.size < maxStates) {
-    const cur = queue[head]
-    buildGridFlat(level, cur, grid)
-
-    for (let i = 0; i < level.vehicles.length; i++) {
-      const v = level.vehicles[i]
-      const pos = cur[i]
-
-      if (v.axis === 'h') {
-        const rowOff = v.y * GRID_SIZE
-        for (let np = pos - 1; np >= 0 && grid[rowOff + np] === -1; np--) {
-          const next = [...cur]
-          next[i] = np
-          const key = encodePos(next)
-          if (!visited.has(key)) {
-            visited.add(key)
-            const idx = queue.length
-            queue.push(next)
-            parents.push(head)
-            moveVehicle.push(i)
-            moveTo.push(np)
-            if (i === tIdx && np + targetLen === GRID_SIZE) {
-              return reconstruct(idx, parents, moveVehicle, moveTo)
-            }
-          }
-        }
-        for (let np = pos + 1; np + v.len <= GRID_SIZE && grid[rowOff + np + v.len - 1] === -1; np++) {
-          const next = [...cur]
-          next[i] = np
-          const key = encodePos(next)
-          if (!visited.has(key)) {
-            visited.add(key)
-            const idx = queue.length
-            queue.push(next)
-            parents.push(head)
-            moveVehicle.push(i)
-            moveTo.push(np)
-            if (i === tIdx && np + targetLen === GRID_SIZE) {
-              return reconstruct(idx, parents, moveVehicle, moveTo)
-            }
-          }
-        }
-      } else {
-        for (let np = pos - 1; np >= 0 && grid[np * GRID_SIZE + v.x] === -1; np--) {
-          const next = [...cur]
-          next[i] = np
-          const key = encodePos(next)
-          if (!visited.has(key)) {
-            visited.add(key)
-            queue.push(next)
-            parents.push(head)
-            moveVehicle.push(i)
-            moveTo.push(np)
-          }
-        }
-        for (
-          let np = pos + 1;
-          np + v.len <= GRID_SIZE && grid[(np + v.len - 1) * GRID_SIZE + v.x] === -1;
-          np++
-        ) {
-          const next = [...cur]
-          next[i] = np
-          const key = encodePos(next)
-          if (!visited.has(key)) {
-            visited.add(key)
-            queue.push(next)
-            parents.push(head)
-            moveVehicle.push(i)
-            moveTo.push(np)
-          }
-        }
-      }
-    }
-    head++
-  }
-
-  return { solvable: false, minMoves: -1, moves: [] }
-}
-
-function reconstruct(
-  goalIdx: number,
-  parents: number[],
-  moveVehicle: number[],
-  moveTo: number[],
-): RushSolveResult {
-  const moves: RushMove[] = []
-  let cur = goalIdx
-  while (cur > 0) {
-    moves.push({ vehicleIndex: moveVehicle[cur], toPos: moveTo[cur] })
-    cur = parents[cur]
-  }
-  moves.reverse()
-  return { solvable: true, minMoves: moves.length, moves }
 }
 
 export function getHint(

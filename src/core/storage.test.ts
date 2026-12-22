@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, loadAllStats, loadSettings, recordGameResult } from './storage'
+import {
+  DEFAULT_SETTINGS,
+  loadAllStats,
+  loadGameState,
+  loadSettings,
+  recordGameResult,
+  saveGameState,
+} from './storage'
 
 function installMemoryStorage() {
   const map = new Map<string, string>()
@@ -93,5 +100,30 @@ describe('storage stats', () => {
       bestTimeSec: 45,
       highestLevel: 3,
     })
+  })
+
+  it('migrates missing hapticsEnabled from soundEnabled for legacy settings', () => {
+    storage.setItem('akil_atolyesi_settings_v1', JSON.stringify({ soundEnabled: false }))
+    expect(loadSettings().hapticsEnabled).toBe(false)
+
+    storage.setItem(
+      'akil_atolyesi_settings_v1',
+      JSON.stringify({ soundEnabled: false, hapticsEnabled: true }),
+    )
+    expect(loadSettings().hapticsEnabled).toBe(true)
+  })
+
+  it('validates saved game state version and schema, clearing invalid entries', () => {
+    const isScoreSave = (raw: unknown): raw is { score: number } =>
+      Boolean(raw && typeof raw === 'object' && typeof (raw as { score?: unknown }).score === 'number')
+
+    saveGameState('g99', { score: 42 }, 2)
+    expect(loadGameState('g99', { version: 2, validate: isScoreSave })).toEqual({ score: 42 })
+    expect(loadGameState('g99', { version: 1, validate: isScoreSave })).toBeNull()
+    expect(storage.getItem('akil_atolyesi_save_v1_g99')).toBeNull()
+
+    saveGameState('g98', { score: 'bad' })
+    expect(loadGameState('g98', isScoreSave)).toBeNull()
+    expect(storage.getItem('akil_atolyesi_save_v1_g98')).toBeNull()
   })
 })

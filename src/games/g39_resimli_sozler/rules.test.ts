@@ -26,7 +26,7 @@ describe('g39_resimli_sozler', () => {
     expect(atasozleri).toHaveLength(59)
     expect(deyimler).toHaveLength(24)
     expect(new Set(RESIMLI_SOZLER_DATA.map((i) => i.id)).size).toBe(83)
-    expect(RESIMLI_SOZLER_DATA.filter((i) => Boolean(i.imagePath))).toHaveLength(81)
+    expect(RESIMLI_SOZLER_DATA.filter((i) => Boolean(i.imagePath))).toHaveLength(83)
   })
 
   it('awards full score when guessed directly with 0 letter hints', () => {

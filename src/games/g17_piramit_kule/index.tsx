@@ -428,11 +428,22 @@ function PylosStage3D({
         const curElevateTargets = elevateTargetsRef.current
         const curFreeOwn = freeOwnRef.current
         const reduced = reducedMotionRef.current
+        let needsMore = false
 
         // Smooth damped 360° camera orbit
         const damp = 1 - Math.exp(-11 * dt)
-        currentAzimuth += (targetAzimuth - currentAzimuth) * damp
-        currentElevation += (targetElevation - currentElevation) * damp
+        if (Math.abs(targetAzimuth - currentAzimuth) > 1e-4) {
+          currentAzimuth += (targetAzimuth - currentAzimuth) * damp
+          needsMore = true
+        } else {
+          currentAzimuth = targetAzimuth
+        }
+        if (Math.abs(targetElevation - currentElevation) > 1e-4) {
+          currentElevation += (targetElevation - currentElevation) * damp
+          needsMore = true
+        } else {
+          currentElevation = targetElevation
+        }
         updateCamera()
 
         // Sync placed spheres, preview targets, and highlight halos
@@ -483,6 +494,7 @@ function PylosStage3D({
               entry.mesh.visible = !hiddenByLayer
               if (entry.animProgress < 1) {
                 entry.animProgress = Math.min(1, entry.animProgress + dt * 4.2)
+                needsMore = true
               }
               const t = entry.animProgress
               const easeOut = 1 - Math.pow(1 - t, 3)
@@ -530,6 +542,9 @@ function PylosStage3D({
               const bob = reduced ? 0 : Math.sin(elapsed * 3.5 + node.x + node.y) * 0.035
               pm.position.set(pos.x, pos.y + bob, pos.z)
               pm.scale.setScalar(hoveredKey === node.key ? 1.15 : pulse)
+              if (!reduced && (hoveredKey === node.key || isElevTarget || node.z === 3)) {
+                needsMore = true
+              }
             }
           }
 
@@ -562,12 +577,14 @@ function PylosStage3D({
                     : 1
                 hm.scale.setScalar(s)
                 hm.rotation.z = elapsed * (isElevSelected ? 2.2 : 1.1)
+                if (isReclaimCandidate || isElevSelected) needsMore = true
               }
             }
           }
         }
 
         initialized = true
+        return needsMore
       },
       onCleanup: () => {
         dom.removeEventListener('pointerdown', onPointerDown)
@@ -602,6 +619,7 @@ function PylosStage3D({
       background="radial-gradient(circle at 46% 20%, #e9f5dc 0%, #b9dfc9 52%, #6cae9c 100%)"
       ariaLabel="Piramit Küre 3D PBR Piramidi"
       hint="Sürükle: 360° Döndür · Dokun: Hamle"
+      renderTrigger={`${state.lastNodeKey ?? ''}-${state.phase}-${state.turn}-${String(viewMode)}-${elevateFrom ?? ''}-${state.winner ?? ''}-${isBotTurn ? 1 : 0}-${reducedMotion ? 1 : 0}-${state.reserves.p1}:${state.reserves.p2}`}
       onSetup={handleSetup}
     />
   )

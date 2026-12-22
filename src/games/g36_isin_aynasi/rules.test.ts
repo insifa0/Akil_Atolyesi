@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   GRID_SIZE,
   LASER_LEVELS,
+  calculateLaserScore,
   createInitialPieces,
   getDailyLevelIndex,
   getHint,
@@ -98,5 +99,15 @@ describe('g36_isin_aynasi — Işın Aynası (Laser Maze) BFS ray-tracer ve çö
       expect(hint, `Seviye ${level.id} ipucu`).not.toBeNull()
     }
     expect(getDailyLevelIndex(20261124)).toBe(getDailyLevelIndex(20261124))
+  })
+
+  it('Seviye 6 tam olarak 2 ayna ile çözülür ve skor yerleştirilen parça sayısına göre hesaplanır', () => {
+    const level6 = LASER_LEVELS.find((l) => l.id === 6)!
+    expect(level6.inventory).toHaveLength(2)
+    expect(solveLaserMaze(level6)).toHaveLength(2)
+    expect(calculateLaserScore(0)).toBe(500)
+    expect(calculateLaserScore(2)).toBe(780)
+    expect(calculateLaserScore(5)).toBe(1200)
+    expect(calculateLaserScore(-3)).toBe(500)
   })
 })

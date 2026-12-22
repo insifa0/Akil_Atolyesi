@@ -494,3 +494,58 @@ export function chooseBotMove(state: GoState, difficulty: Difficulty = 'orta'): 
 
   return candidates[0].idx
 }
+
+export type GoLogEntry = number | 'pass' | 'resume'
+
+export interface GoReplayResult {
+  state: GoState
+  history: Array<{ state: GoState; logLen: number }>
+}
+
+export function isGoLogEntry(raw: unknown): raw is GoLogEntry {
+  return (
+    raw === 'pass' ||
+    raw === 'resume' ||
+    (typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw < CELL_COUNT)
+  )
+}
+
+/**
+ * Reconstructs full GoState (including historyHashes for Positional Superko)
+ * and bounded undo history from a compact move log.
+ */
+export function replayGoLog(
+  moves: readonly GoLogEntry[],
+  deadIndices?: readonly number[],
+  maxHistory = 81,
+): GoReplayResult {
+  let state = createInitialState()
+  const history: Array<{ state: GoState; logLen: number }> = []
+
+  for (let i = 0; i < moves.length; i++) {
+    const entry = moves[i]
+    if (entry === 'resume') {
+      const next = resumeFromScoring(state)
+      if (next !== state) {
+        state = next
+      }
+      continue
+    }
+    const prev = state
+    const next = entry === 'pass' ? applyPass(prev) : applyPlaceStone(prev, entry)
+    if (next !== prev) {
+      history.push({ state: prev, logLen: i })
+      if (history.length > maxHistory) history.shift()
+      state = next
+    }
+  }
+
+  if (state.phase === 'scoring' && Array.isArray(deadIndices) && deadIndices.length > 0) {
+    const validDead = deadIndices.filter(
+      (idx) => Number.isInteger(idx) && idx >= 0 && idx < CELL_COUNT && state.board[idx] !== 0,
+    )
+    state = { ...state, deadIndices: Array.from(new Set(validDead)) }
+  }
+
+  return { state, history }
+}

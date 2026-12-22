@@ -1,24 +1,14 @@
 // Physical Acoustic Tabletop & Nintendo Clubhouse Games Web Audio API synthesizer + haptics
+import { getSfxGain, resumeSharedAudio } from './audioContext'
 import { haptics } from './haptics'
 
-let ctx: AudioContext | null = null
 let enabled = true
 let cachedNoiseCtx: AudioContext | null = null
 let cachedNoiseBuffer: AudioBuffer | null = null
 
-function getContext(): AudioContext | null {
+function getSfxBus(): { ctx: AudioContext; node: GainNode } | null {
   if (!enabled || typeof window === 'undefined') return null
-  if (!ctx) {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!AudioCtx) return null
-    ctx = new AudioCtx()
-  }
-  if (ctx.state === 'suspended') {
-    void ctx.resume().catch(() => {})
-  }
-  return ctx
+  return getSfxGain()
 }
 
 function getNoiseBuffer(c: AudioContext): AudioBuffer {
@@ -36,12 +26,16 @@ function getNoiseBuffer(c: AudioContext): AudioBuffer {
   return buffer
 }
 
+export function isSoundEnabled(): boolean {
+  return enabled
+}
+
 export function setSoundEnabled(value: boolean): void {
   enabled = value
 }
 
 export function unlockAudio(): void {
-  getContext()
+  if (enabled) resumeSharedAudio()
 }
 
 function tone(
@@ -53,8 +47,9 @@ function tone(
   delaySec = 0,
   attackSec = 0.005,
 ): void {
-  const c = getContext()
-  if (!c) return
+  const bus = getSfxBus()
+  if (!bus) return
+  const { ctx: c, node: out } = bus
   try {
     const now = c.currentTime + delaySec
     const osc = c.createOscillator()
@@ -69,7 +64,7 @@ function tone(
     gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainPeak), now + atk)
     gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec)
     osc.connect(gain)
-    gain.connect(c.destination)
+    gain.connect(out)
     osc.start(now)
     osc.stop(now + durationSec + 0.025)
   } catch {
@@ -82,13 +77,14 @@ function noiseBurst(
   filterType: BiquadFilterType,
   freq: number,
   q: number,
-  gainPeak: number,
+  gainPeak = 0.16,
   delaySec = 0,
   attackSec = 0.0012,
   endFreq?: number,
 ): void {
-  const c = getContext()
-  if (!c) return
+  const bus = getSfxBus()
+  if (!bus) return
+  const { ctx: c, node: out } = bus
   try {
     const now = c.currentTime + delaySec
     const src = c.createBufferSource()
@@ -110,7 +106,7 @@ function noiseBurst(
 
     src.connect(filter)
     filter.connect(gain)
-    gain.connect(c.destination)
+    gain.connect(out)
     src.start(now, 0, Math.min(durationSec + 0.02, 0.24))
     src.stop(now + durationSec + 0.02)
   } catch {

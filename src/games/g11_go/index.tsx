@@ -17,20 +17,54 @@ import {
   createInitialState,
   finalizeScoring,
   fromIdx,
+  isGoLogEntry,
+  replayGoLog,
   resumeFromScoring,
   toIdx,
   toggleDeadGroup,
   validatePlaceStone,
 } from './rules'
-import type { GoState } from './rules'
+import type { GoLogEntry, GoState } from './rules'
+import { useBotTurn } from '../../core/useBotTurn'
 import { useResultRecorder } from '../../core/useResultRecorder'
 import { findUndoIndex } from '../../core/undo'
 
-interface SavedData {
+interface CompactGoSave {
+  v: 2
+  moves: GoLogEntry[]
+  deadIndices?: number[]
+  mode: PlayMode
+  difficulty: Difficulty
+}
+
+interface LegacySavedData {
   state: GoState
   history: GoState[]
   mode: PlayMode
   difficulty: Difficulty
+}
+
+interface GoHistoryItem {
+  state: GoState
+  logLen: number
+}
+
+function isCompactGoSave(raw: unknown): raw is CompactGoSave {
+  if (!raw || typeof raw !== 'object') return false
+  const v = raw as Partial<CompactGoSave>
+  return (
+    v.v === 2 &&
+    Array.isArray(v.moves) &&
+    v.moves.every(isGoLogEntry) &&
+    (v.mode === 'bot' || v.mode === 'pvp') &&
+    (v.difficulty === 'kolay' || v.difficulty === 'orta' || v.difficulty === 'zor')
+  )
+}
+
+function isLegacyGoSave(raw: unknown): raw is LegacySavedData {
+  if (!raw || typeof raw !== 'object') return false
+  const v = raw as Partial<LegacySavedData>
+  return Boolean(v.state && Array.isArray(v.state.board) && (v.mode === 'bot' || v.mode === 'pvp'))
 }
 
 const SVG_SIZE = 380
@@ -47,12 +81,37 @@ export default function Go9x9Game({
   onBack,
   onRecordResult,
 }: GameComponentProps) {
-  const initialSaved = useMemo(() => loadGameState<SavedData>(meta.id), [meta.id])
+  const initialHydrated = useMemo(() => {
+    const saved = loadGameState<CompactGoSave | LegacySavedData>(meta.id, {
+      version: [2, 1],
+      validate: (raw): raw is CompactGoSave | LegacySavedData =>
+        isCompactGoSave(raw) || isLegacyGoSave(raw),
+    })
+    if (!saved) return null
+    if (isCompactGoSave(saved)) {
+      const replayed = replayGoLog(saved.moves, saved.deadIndices)
+      return {
+        state: replayed.state,
+        history: replayed.history,
+        moveLog: saved.moves,
+        mode: saved.mode,
+        difficulty: saved.difficulty,
+      }
+    }
+    return {
+      state: saved.state,
+      history: (saved.history ?? []).map((st) => ({ state: st, logLen: 0 })),
+      moveLog: [] as GoLogEntry[],
+      mode: saved.mode,
+      difficulty: saved.difficulty,
+    }
+  }, [meta.id])
 
-  const [state, setState] = useState<GoState>(() => initialSaved?.state ?? createInitialState())
-  const [history, setHistory] = useState<GoState[]>(() => initialSaved?.history ?? [])
-  const [mode, setMode] = useState<PlayMode>(() => initialSaved?.mode ?? 'pvp')
-  const [difficulty, setDifficulty] = useState<Difficulty>(() => initialSaved?.difficulty ?? 'orta')
+  const [state, setState] = useState<GoState>(() => initialHydrated?.state ?? createInitialState())
+  const [history, setHistory] = useState<GoHistoryItem[]>(() => initialHydrated?.history ?? [])
+  const [moveLog, setMoveLog] = useState<GoLogEntry[]>(() => initialHydrated?.moveLog ?? [])
+  const [mode, setMode] = useState<PlayMode>(() => initialHydrated?.mode ?? 'pvp')
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => initialHydrated?.difficulty ?? 'orta')
   const [pendingIdx, setPendingIdx] = useState<number | null>(null)
   const [toast, setToast] = useState<{ text: string; kind?: 'info' | 'error' | 'success' } | null>(null)
   const [sparkle, setSparkle] = useState<{ x: number; y: number; color: string; key: number } | null>(null)
@@ -108,10 +167,20 @@ export default function Go9x9Game({
   useEffect(() => {
     if (state.phase === 'finished') {
       clearGameState(meta.id)
-    } else if (state.moveCount > 0) {
-      saveGameState<SavedData>(meta.id, { state, history, mode, difficulty })
+    } else if (moveLog.length > 0) {
+      saveGameState<CompactGoSave>(
+        meta.id,
+        {
+          v: 2,
+          moves: moveLog,
+          deadIndices: state.phase === 'scoring' ? state.deadIndices : undefined,
+          mode,
+          difficulty,
+        },
+        2,
+      )
     }
-  }, [state, history, mode, difficulty, meta.id])
+  }, [state.phase, state.deadIndices, moveLog, mode, difficulty, meta.id])
 
   const liveScore = useMemo(
     () => calculateChineseScore(state.board, state.deadIndices, KOMI),
@@ -161,27 +230,31 @@ export default function Go9x9Game({
     const prev = state
     const next = applyPlaceStone(prev, idx)
     if (next === prev) return
-    setHistory((h) => [...h.slice(-80), prev])
+    setHistory((h) => [...h.slice(-80), { state: prev, logLen: moveLog.length }])
+    setMoveLog((log) => [...log, idx])
     setState(next)
     const capDiff = next.captures[prev.turn] - prev.captures[prev.turn]
     if (capDiff > 0) sfx.capture()
     else sfx.place()
     setPendingIdx(null)
-  }, [state])
+  }, [state, moveLog.length])
 
   const commitPass = useCallback(() => {
     const next = applyPass(state)
     if (next === state) return
-    setHistory((h) => [...h.slice(-80), state])
+    setHistory((h) => [...h.slice(-80), { state, logLen: moveLog.length }])
+    setMoveLog((log) => [...log, 'pass'])
     setState(next)
     setPendingIdx(null)
     sfx.turn()
-  }, [state])
+  }, [state, moveLog.length])
 
-  useEffect(() => {
-    if (!isBotTurn) return
-    const delay = settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850
-    const timer = window.setTimeout(() => {
+  useBotTurn({
+    active: isBotTurn,
+    reducedMotion: settings.reducedMotion,
+    teacherMode: settings.teacherMode,
+    turnKey: state.moveCount,
+    onTurn: () => {
       const move = chooseBotMove(state, difficulty)
       if (move === 'pass') {
         setToast({ text: 'Bot pas geçti.', kind: 'info' })
@@ -189,9 +262,8 @@ export default function Go9x9Game({
       } else {
         commitPlace(move)
       }
-    }, delay)
-    return () => window.clearTimeout(timer)
-  }, [isBotTurn, state, difficulty, settings.reducedMotion, commitPass, commitPlace])
+    },
+  })
 
   const handleIntersectionClick = (idx: number) => {
     if (state.phase === 'finished') return
@@ -227,10 +299,16 @@ export default function Go9x9Game({
   const handleUndo = () => {
     // Bot mode: return to the last position where the human was to play.
     // (After two passes the turn is not switched, so the old step heuristic looped.)
-    const idx = findUndoIndex(history, mode === 'bot', (s) => s.turn === 1 && s.phase === 'playing')
+    const idx = findUndoIndex(
+      history,
+      mode === 'bot',
+      (item) => item.state.turn === 1 && item.state.phase === 'playing',
+    )
     if (idx < 0) return
-    setState(history[idx])
+    const target = history[idx]
+    setState(target.state)
     setHistory((h) => h.slice(0, idx))
+    setMoveLog((log) => log.slice(0, target.logLen))
     setPendingIdx(null)
     setResultDismissed(false)
     recordedRef.current = false
@@ -240,6 +318,7 @@ export default function Go9x9Game({
     clearGameState(meta.id)
     setState(createInitialState())
     setHistory([])
+    setMoveLog([])
     setPendingIdx(null)
     setResultDismissed(false)
     recordedRef.current = false
@@ -254,6 +333,7 @@ export default function Go9x9Game({
     clearGameState(meta.id)
     setState(createInitialState())
     setHistory([])
+    setMoveLog([])
     setPendingIdx(null)
     setResultDismissed(false)
     recordedRef.current = false
@@ -624,6 +704,7 @@ export default function Go9x9Game({
               onClick={() => {
                 sfx.tap()
                 setState((prev) => resumeFromScoring(prev))
+                setMoveLog((log) => [...log, 'resume'])
               }}
             >
               Oyuna Devam Et

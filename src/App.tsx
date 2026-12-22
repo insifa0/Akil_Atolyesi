@@ -95,7 +95,7 @@ export default function App() {
 
   useEffect(() => {
     setSoundEnabled(settings.soundEnabled)
-    setHapticsEnabled(settings.soundEnabled)
+    setHapticsEnabled(settings.hapticsEnabled)
     setMusicEnabled(settings.musicEnabled)
     saveSettings(settings)
   }, [settings])

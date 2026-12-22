@@ -475,7 +475,7 @@ export const LASER_LEVELS: readonly LaserLevel[] = [
       { id: 'W2', kind: 'wall', x: 3, y: 1, rot: 0 },
       { id: 'T1', kind: 'target', x: 4, y: 0, rot: 2, color: 'blue' }, // open S
     ],
-    inventory: [{ kind: 'mirror1' }, { kind: 'mirror1' }, { kind: 'mirror1' }],
+    inventory: [{ kind: 'mirror1' }, { kind: 'mirror1' }],
   },
   // 7 — Orta: İki Yönlü Ayna
   {
@@ -574,3 +574,8 @@ export const LASER_LEVELS: readonly LaserLevel[] = [
     ],
   },
 ]
+
+export function calculateLaserScore(placedCount: number): number {
+  return 500 + Math.max(0, placedCount) * 140
+}
+

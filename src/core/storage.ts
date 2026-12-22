@@ -8,6 +8,7 @@ const TUTORIAL_PREFIX = 'akil_atolyesi_tutorial_v1_'
 
 export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
+  hapticsEnabled: true,
   musicEnabled: true,
   musicTrack: 'auto',
   reducedMotion: false,
@@ -45,9 +46,11 @@ export function loadSettings(): AppSettings {
       VALID_MUSIC_TRACKS.has(v.musicTrack as AppSettings['musicTrack'])
         ? (v.musicTrack as AppSettings['musicTrack'])
         : DEFAULT_SETTINGS.musicTrack
+    const soundEnabled = bool('soundEnabled')
 
     return {
-      soundEnabled: bool('soundEnabled'),
+      soundEnabled,
+      hapticsEnabled: typeof v.hapticsEnabled === 'boolean' ? v.hapticsEnabled : soundEnabled,
       musicEnabled: bool('musicEnabled'),
       musicTrack: track,
       reducedMotion: bool('reducedMotion'),
@@ -134,11 +137,16 @@ export function recordGameResult(
   return updated
 }
 
-export function saveGameState<T>(gameId: string, state: T): void {
+export interface LoadGameStateOptions<T> {
+  version?: number | readonly number[]
+  validate?: (raw: unknown) => raw is T
+}
+
+export function saveGameState<T>(gameId: string, state: T, version = 1): void {
   try {
     localStorage.setItem(
       SAVE_PREFIX + gameId,
-      JSON.stringify({ v: 1, ts: Date.now(), state }),
+      JSON.stringify({ v: version, ts: Date.now(), state }),
     )
   } catch {
     // Quota exceeded: drop the now-stale save instead of resuming an old position later.
@@ -150,13 +158,36 @@ export function saveGameState<T>(gameId: string, state: T): void {
   }
 }
 
-export function loadGameState<T>(gameId: string): T | null {
+export function loadGameState<T>(
+  gameId: string,
+  options?: ((raw: unknown) => raw is T) | LoadGameStateOptions<T>,
+): T | null {
   try {
     const raw = localStorage.getItem(SAVE_PREFIX + gameId)
     if (!raw) return null
-    const parsed = JSON.parse(raw) as { v?: number; state?: T }
-    return parsed && parsed.v === 1 && parsed.state !== undefined ? parsed.state : null
+    const parsed = JSON.parse(raw) as { v?: number; state?: unknown }
+    const expectedVersion =
+      typeof options === 'function' ? undefined : options?.version
+    const validate =
+      typeof options === 'function' ? options : options?.validate
+
+    const versionOk =
+      expectedVersion === undefined
+        ? parsed?.v === 1
+        : Array.isArray(expectedVersion)
+          ? expectedVersion.includes(parsed?.v ?? -1)
+          : parsed?.v === expectedVersion
+    if (!parsed || !versionOk || parsed.state === undefined) {
+      clearGameState(gameId)
+      return null
+    }
+    if (validate && !validate(parsed.state)) {
+      clearGameState(gameId)
+      return null
+    }
+    return parsed.state as T
   } catch {
+    clearGameState(gameId)
     return null
   }
 }

@@ -103,7 +103,8 @@ export interface GameFrameProps {
   extraHeaderActions?: ReactNode
   backdropUrl?: string
   disableFullscreenShortcut?: boolean
-  children: ReactNode
+  board?: ReactNode
+  children?: ReactNode
 }
 
 export function GameFrame({
@@ -124,6 +125,7 @@ export function GameFrame({
   extraHeaderActions,
   backdropUrl,
   disableFullscreenShortcut = false,
+  board,
   children,
 }: GameFrameProps) {
   const updateSettings = useSettingsUpdater()
@@ -192,7 +194,11 @@ export function GameFrame({
   }, [])
 
   const paused = isPaused || autoPaused
-  const { controls, boards } = splitGameChildren(children)
+  const hasExplicitBoardProp = board !== undefined
+  const split = hasExplicitBoardProp ? null : splitGameChildren(children)
+  const controlsContent = hasExplicitBoardProp ? children : split!.controls
+  const boardContent = hasExplicitBoardProp ? board : split!.boards
+  const hasBoard = hasExplicitBoardProp ? Boolean(board) : split!.boards.length > 0
   const isVictory = Boolean(
     result && (result.winner === 'win' || result.winner === 'p1' || result.winner === 'p2'),
   )
@@ -585,9 +591,9 @@ export function GameFrame({
       )}
 
       <main
-        className={`game-main ${boards.length > 0 ? 'game-main--split' : ''} ${isShaking ? 'anim-shake' : ''}`}
+        className={`game-main ${hasBoard ? 'game-main--split' : ''} ${isShaking ? 'anim-shake' : ''}`}
       >
-        {boards.length > 0 ? (
+        {hasBoard ? (
           <>
             <div className="game-controls-pane">
               {toast && (
@@ -599,9 +605,9 @@ export function GameFrame({
                   {toast.text}
                 </div>
               )}
-              {controls}
+              {controlsContent}
             </div>
-            <div className="game-board-pane">{boards}</div>
+            <div className="game-board-pane">{boardContent}</div>
           </>
         ) : (
           <>

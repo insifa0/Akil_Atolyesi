@@ -107,4 +107,65 @@ describe('Piramit Küre (g17_piramit_kule) rules', () => {
       }
     }
   })
+
+  it('declares mover winner when opponent has zero reserves and no legal elevation', () => {
+    const s = createInitialState()
+    s.reserves = { p1: 2, p2: 0 }
+    // p2 has no spheres on board to elevate
+    const ended = applyAction(s, { type: 'place', target: '0,0,0' })
+    expect(ended.winner).toBe('p1')
+  })
+
+  it('keeps game running when opponent has zero reserves but has a free sphere to elevate', () => {
+    const s = createInitialState()
+    s.board['0,0,0'] = 'p1'
+    s.board['0,1,0'] = 'p2'
+    s.board['0,0,1'] = 'p1'
+    s.board['0,3,3'] = 'p2'
+    s.reserves = { p1: 2, p2: 0 }
+    // p1 completes the mixed 2x2 base support for '1,0,0'; p2 can elevate '0,3,3' -> '1,0,0'
+    const next = applyAction(s, { type: 'place', target: '0,1,1' })
+    expect(next.phase).toBe('play')
+    expect(next.winner).toBeNull()
+    expect(next.turn).toBe('p2')
+  })
+
+  it('orta and zor bots refuse to gift an immediate apex win to the opponent', () => {
+    const s = createInitialState()
+    // Fill layers 0 and 1 fully, plus 3 of 4 spheres on layer 2 (leave '2,1,1' empty)
+    for (const n of ALL_NODES) {
+      if (n.z <= 1) s.board[n.key] = (n.x + n.y + n.z) % 2 === 0 ? 'p1' : 'p2'
+    }
+    s.board['2,0,0'] = 'p1'
+    s.board['2,1,0'] = 'p2'
+    s.board['2,0,1'] = 'p1'
+    // Give p1 a safe place? Wait: if layer 0 and 1 are full, only '2,1,1' is playable.
+    // Instead leave one safe base spot '0,3,3' empty so bot has a non-apex-gifting move!
+    s.board['0,3,3'] = null
+    s.board['1,2,2'] = null
+    s.reserves = { p1: 4, p2: 4 }
+    s.turn = 'p1'
+
+    for (const diff of ['orta', 'zor'] as const) {
+      for (let i = 0; i < 6; i++) {
+        const act = chooseBotAction(s, diff)
+        expect(act).not.toBeNull()
+        expect(act?.type === 'place' && act.target === '2,1,1').toBe(false)
+      }
+    }
+  })
+
+  it('zor bot prefers safe reserve-saving elevation over equivalent placement', () => {
+    const s = createInitialState()
+    s.board['0,0,0'] = 'p2'
+    s.board['0,1,0'] = 'p2'
+    s.board['0,0,1'] = 'p1'
+    s.board['0,1,1'] = 'p2'
+    s.board['0,3,3'] = 'p1'
+    s.reserves = { p1: 8, p2: 8 }
+    s.turn = 'p1'
+    // p1 can safely elevate '0,3,3' -> '1,0,0' saving a sphere
+    const act = chooseBotAction(s, 'zor')
+    expect(act?.type).toBe('elevate')
+  })
 })

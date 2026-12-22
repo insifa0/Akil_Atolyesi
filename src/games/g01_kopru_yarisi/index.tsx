@@ -9,7 +9,7 @@ import { KopruStage25D } from './Stage25D'
 import { sfx } from '../../core/audio'
 import { FloatingCallout, SparkleBurst } from '../../core/fx'
 import { getPlayerNames } from '../../core/playerNames'
-import { clearGameState, loadGameState, saveGameState } from '../../core/storage'
+import { clearGameState, loadGameState } from '../../core/storage'
 import {
   BOARD_SIZE,
   applyMove,
@@ -21,8 +21,12 @@ import {
   validateWallPlacement,
 } from './rules'
 import type { Pos, QuoridorMove, QuoridorState, Wall, WallOrientation } from './rules'
+import { useAutoClear } from '../../core/useAutoClear'
+import { useBotTurn } from '../../core/useBotTurn'
+import { usePersistedGame } from '../../core/usePersistedGame'
 import { useResultRecorder } from '../../core/useResultRecorder'
-import { findUndoIndex } from '../../core/undo'
+import { useUndoHistory } from '../../core/useUndoHistory'
+import './styles.css'
 
 type ActionMode = 'pawn' | 'wall-h' | 'wall-v'
 
@@ -56,9 +60,19 @@ export default function KopruYarisiGame({
   const initialSaved = useMemo(() => loadGameState<SavedData>(meta.id), [meta.id])
 
   const [state, setState] = useState<QuoridorState>(() => initialSaved?.state ?? createInitialState())
-  const [history, setHistory] = useState<QuoridorState[]>(() => initialSaved?.history ?? [])
   const [mode, setMode] = useState<PlayMode>(() => initialSaved?.mode ?? 'pvp')
   const [difficulty, setDifficulty] = useState<Difficulty>(() => initialSaved?.difficulty ?? 'orta')
+  const {
+    history,
+    push: pushHistory,
+    popToHuman: popHistoryToHuman,
+    reset: resetHistory,
+  } = useUndoHistory<QuoridorState>({
+    initialHistory: initialSaved?.history ?? [],
+    maxLength: 60,
+    isBotMode: mode === 'bot',
+    isHumanTurn: (s) => s.turn === 1,
+  })
   const [viewMode, setViewMode] = useState<'25d' | '2d'>(() => (isWebGLAvailable() ? '25d' : '2d'))
   const [actionMode, setActionMode] = useState<ActionMode>('pawn')
   const [previewWall, setPreviewWall] = useState<Wall | null>(null)
@@ -82,32 +96,20 @@ export default function KopruYarisiGame({
     setCallout({ text, tone, key: ++fxIdRef.current })
   }, [])
 
-  useEffect(() => {
-    if (!toast) return
-    const id = window.setTimeout(() => setToast(null), 2600)
-    return () => window.clearTimeout(id)
-  }, [toast])
+  useAutoClear(toast, () => setToast(null), 2600)
+  useAutoClear(sparkle, () => setSparkle(null), 460)
+  useAutoClear(callout, () => setCallout(null), 1000)
 
-  useEffect(() => {
-    if (!sparkle) return
-    const id = window.setTimeout(() => setSparkle(null), 460)
-    return () => window.clearTimeout(id)
-  }, [sparkle])
-
-  useEffect(() => {
-    if (!callout) return
-    const id = window.setTimeout(() => setCallout(null), 1000)
-    return () => window.clearTimeout(id)
-  }, [callout])
-
-  // Auto-save active match
-  useEffect(() => {
-    if (state.winner !== null) {
-      clearGameState(meta.id)
-    } else if (state.moveCount > 0) {
-      saveGameState<SavedData>(meta.id, { state, history, mode, difficulty })
-    }
-  }, [state, history, mode, difficulty, meta.id])
+  const savedPayload = useMemo<SavedData>(
+    () => ({ state, history, mode, difficulty }),
+    [state, history, mode, difficulty],
+  )
+  usePersistedGame<SavedData>({
+    gameId: meta.id,
+    enabled: state.moveCount > 0,
+    shouldClear: state.winner !== null,
+    value: savedPayload,
+  })
 
   const names = getPlayerNames(settings, mode === 'bot', {
     p1: '1. Oyuncu',
@@ -150,7 +152,7 @@ export default function KopruYarisiGame({
   const commitMove = useCallback((move: QuoridorMove) => {
     const next = applyMove(state, move)
     if (next === state) return
-    setHistory((h) => [...h.slice(-60), state])
+    pushHistory(state)
     setState(next)
     setPreviewWall(null)
     if (move.type === 'wall') {
@@ -164,20 +166,20 @@ export default function KopruYarisiGame({
     } else {
       sfx.slide()
     }
-  }, [state, triggerSparkle])
+  }, [state, pushHistory, triggerSparkle])
 
-  // Bot turn execution
-  useEffect(() => {
-    if (!isBotTurn) return
-    const delay = settings.reducedMotion ? 160 : settings.teacherMode ? 1100 : 850
-    const timer = window.setTimeout(() => {
+  useBotTurn({
+    active: isBotTurn,
+    reducedMotion: settings.reducedMotion,
+    teacherMode: settings.teacherMode,
+    turnKey: state.moveCount,
+    onTurn: () => {
       const botMove = chooseBotMove(state, difficulty)
       if (botMove) {
         commitMove(botMove)
       }
-    }, delay)
-    return () => window.clearTimeout(timer)
-  }, [isBotTurn, state, difficulty, settings.reducedMotion, commitMove])
+    },
+  })
 
   const legalPawnMoves = useMemo(
     () => (isBotTurn || state.winner !== null ? [] : getLegalPawnMoves(state)),
@@ -246,11 +248,9 @@ export default function KopruYarisiGame({
   }
 
   const handleUndo = () => {
-    const targetIdx = findUndoIndex(history, mode === 'bot', (s) => s.turn === 1)
-    if (targetIdx < 0) return
-    const prevState = history[targetIdx]
+    const prevState = popHistoryToHuman()
+    if (!prevState) return
     setState(prevState)
-    setHistory((h) => h.slice(0, targetIdx))
     setPreviewWall(null)
     setResultDismissed(false)
     recordedRef.current = false
@@ -259,7 +259,7 @@ export default function KopruYarisiGame({
   const handleRestart = () => {
     clearGameState(meta.id)
     setState(createInitialState())
-    setHistory([])
+    resetHistory()
     setActionMode('pawn')
     setPreviewWall(null)
     setResultDismissed(false)
@@ -274,7 +274,7 @@ export default function KopruYarisiGame({
     setMode(nextMode)
     clearGameState(meta.id)
     setState(createInitialState())
-    setHistory([])
+    resetHistory()
     setActionMode('pawn')
     setPreviewWall(null)
     setResultDismissed(false)
@@ -317,111 +317,9 @@ export default function KopruYarisiGame({
     )
   }
 
-  return (
-    <GameFrame
-      meta={meta}
-      settings={settings}
-      subtitle={mode === 'bot' ? `Bot (${difficulty.toUpperCase()}) • 9×9` : '2 Kişi • 9×9'}
-      canUndo={history.length > 0 && !isBotTurn}
-      onUndo={handleUndo}
-      onRestart={handleRestart}
-      onBack={onBack}
-      toast={toast}
-      result={resultDismissed ? null : resultPayload}
-      onDismissResult={() => setResultDismissed(true)}
-    >
-      {/* Mode, Difficulty & View Bar */}
-      <div className="control-bar">
-        <div className="seg-group" role="group" aria-label="Oyun Modu">
-          <button
-            type="button"
-            className={`seg-btn ${mode === 'bot' ? 'active' : ''}`}
-            onClick={() => handleModeChange('bot')}
-          >
-            Bot
-          </button>
-          <button
-            type="button"
-            className={`seg-btn ${mode === 'pvp' ? 'active' : ''}`}
-            onClick={() => handleModeChange('pvp')}
-          >
-            2 Kişi
-          </button>
-        </div>
-
-        <div className="seg-group" role="group" aria-label="Görünüm Modu">
-          <button
-            type="button"
-            className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
-            onClick={() => {
-              sfx.tap()
-              setViewMode('25d')
-            }}
-          >
-            <Box size={14} /> 2.5D
-          </button>
-          <button
-            type="button"
-            className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
-            onClick={() => {
-              sfx.tap()
-              setViewMode('2d')
-            }}
-          >
-            <Grid2x2 size={14} /> 2D
-          </button>
-        </div>
-
-        {mode === 'bot' && (
-          <div className="seg-group" role="group" aria-label="Zorluk">
-            {(['kolay', 'orta', 'zor'] as const).map((d) => (
-              <button
-                key={d}
-                type="button"
-                className={`seg-btn ${difficulty === d ? 'active' : ''}`}
-                onClick={() => {
-                  sfx.tap()
-                  setDifficulty(d)
-                }}
-              >
-                {d === 'kolay' ? 'Kolay' : d === 'orta' ? 'Orta' : 'Zor'}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Score & Walls HUD */}
-      <div className="score-row bridge-score">
-        <div className={`score-box ${state.turn === 1 && !state.winner ? 'active' : ''}`}>
-          <div className="score-label">
-            <span className="turn-dot" style={{ background: TEAM_COLORS[0].hex }} />
-            <span>
-              {mode === 'bot' && !(settings.teacherMode && settings.teacherP1Name.trim()) ? 'Sen' : names.p1} {settings.colorblindPatterns ? TEAM_COLORS[0].symbol : ''}
-            </span>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div className="score-val">{state.wallsLeft[1]} duvar</div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-soft)' }}>Hedef: {p1Dist} adım</div>
-          </div>
-        </div>
-
-        <div className={`score-box ${state.turn === 2 && !state.winner ? 'active' : ''}`}>
-          <div className="score-label">
-            <span className="turn-dot" style={{ background: TEAM_COLORS[1].hex }} />
-            <span>
-              {mode === 'bot' ? 'Bot' : names.p2} {settings.colorblindPatterns ? TEAM_COLORS[1].symbol : ''}
-            </span>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div className="score-val">{state.wallsLeft[2]} duvar</div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-soft)' }}>Hedef: {p2Dist} adım</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Board (2.5D or 2D SVG fallback) */}
-      {(() => {
+    // Board (2.5D or 2D SVG fallback)
+  const boardElement = (
+    (() => {
         const svgBoard = (
           <div className="oak-frame">
             <div className="felt-surface board-stage" style={{ padding: 4 }}>
@@ -661,7 +559,114 @@ export default function KopruYarisiGame({
         }
 
         return svgBoard
-      })()}
+      })()
+  )
+
+  return (
+    <GameFrame
+      meta={meta}
+      settings={settings}
+      subtitle={mode === 'bot' ? `Bot (${difficulty.toUpperCase()}) • 9×9` : '2 Kişi • 9×9'}
+      canUndo={history.length > 0 && !isBotTurn}
+      onUndo={handleUndo}
+      onRestart={handleRestart}
+      onBack={onBack}
+      toast={toast}
+      result={resultDismissed ? null : resultPayload}
+      onDismissResult={() => setResultDismissed(true)}
+      board={boardElement}
+    >
+      {/* Mode, Difficulty & View Bar */}
+      <div className="control-bar">
+        <div className="seg-group" role="group" aria-label="Oyun Modu">
+          <button
+            type="button"
+            className={`seg-btn ${mode === 'bot' ? 'active' : ''}`}
+            onClick={() => handleModeChange('bot')}
+          >
+            Bot
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${mode === 'pvp' ? 'active' : ''}`}
+            onClick={() => handleModeChange('pvp')}
+          >
+            2 Kişi
+          </button>
+        </div>
+
+        <div className="seg-group" role="group" aria-label="Görünüm Modu">
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '25d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('25d')
+            }}
+          >
+            <Box size={14} /> 2.5D
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('2d')
+            }}
+          >
+            <Grid2x2 size={14} /> 2D
+          </button>
+        </div>
+
+        {mode === 'bot' && (
+          <div className="seg-group" role="group" aria-label="Zorluk">
+            {(['kolay', 'orta', 'zor'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`seg-btn ${difficulty === d ? 'active' : ''}`}
+                onClick={() => {
+                  sfx.tap()
+                  setDifficulty(d)
+                }}
+              >
+                {d === 'kolay' ? 'Kolay' : d === 'orta' ? 'Orta' : 'Zor'}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Score & Walls HUD */}
+      <div className="score-row bridge-score">
+        <div className={`score-box ${state.turn === 1 && !state.winner ? 'active' : ''}`}>
+          <div className="score-label">
+            <span className="turn-dot" style={{ background: TEAM_COLORS[0].hex }} />
+            <span>
+              {mode === 'bot' && !(settings.teacherMode && settings.teacherP1Name.trim()) ? 'Sen' : names.p1} {settings.colorblindPatterns ? TEAM_COLORS[0].symbol : ''}
+            </span>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div className="score-val">{state.wallsLeft[1]} duvar</div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--text-soft)' }}>Hedef: {p1Dist} adım</div>
+          </div>
+        </div>
+
+        <div className={`score-box ${state.turn === 2 && !state.winner ? 'active' : ''}`}>
+          <div className="score-label">
+            <span className="turn-dot" style={{ background: TEAM_COLORS[1].hex }} />
+            <span>
+              {mode === 'bot' ? 'Bot' : names.p2} {settings.colorblindPatterns ? TEAM_COLORS[1].symbol : ''}
+            </span>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div className="score-val">{state.wallsLeft[2]} duvar</div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--text-soft)' }}>Hedef: {p2Dist} adım</div>
+          </div>
+        </div>
+      </div>
+
+
 
       {callout && <FloatingCallout key={callout.key} text={callout.text} tone={callout.tone} />}
 

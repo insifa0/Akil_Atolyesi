@@ -1,0 +1,15 @@
+/* Köprü Yarışı (g01) skor kartı düzeni */
+.bridge-score .score-box {
+  align-items: start;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bridge-score .score-box > div:last-child {
+  align-self: end;
+}
+
+.bridge-score .score-val {
+  font-size: 1rem;
+  white-space: nowrap;
+}

@@ -1,10 +1,20 @@
 import type { Difficulty } from '../../core/types'
 import { mulberry32 } from '../../core/daily'
+import {
+  EXIT_ROW,
+  GRID_SIZE,
+  applySlideMove,
+  buildOccupancyFlat,
+  getInitialPiecePositions,
+  getPieceRect,
+  getValidSlideRange,
+  isTargetAtExit,
+  solveSlidingBfs,
+} from '../../core/rushHour'
+import type { Axis } from '../../core/rushHour'
 
-export const GRID_SIZE = 6
-export const EXIT_ROW = 2
-
-export type Axis = 'h' | 'v'
+export { EXIT_ROW, GRID_SIZE }
+export type { Axis }
 export type BlockRole = 'target' | 'key' | 'blocker'
 
 export interface BlockDef {
@@ -50,7 +60,7 @@ export interface SolveResult {
 }
 
 export function getInitialPositions(level: KavsakLevel): number[] {
-  return level.blocks.map((b) => (b.axis === 'h' ? b.x : b.y))
+  return getInitialPiecePositions(level.blocks)
 }
 
 export function createInitialState(level: KavsakLevel): KavsakState {
@@ -65,31 +75,18 @@ export function getBlockCoords(
   block: BlockDef,
   pos: number,
 ): { x: number; y: number; w: number; h: number } {
-  if (block.axis === 'h') {
-    return { x: pos, y: block.y, w: block.len, h: 1 }
-  }
-  return { x: block.x, y: pos, w: 1, h: block.len }
+  return getPieceRect(block, pos)
 }
 
 export function buildOccupancyGrid(
   level: KavsakLevel,
   positions: readonly number[],
 ): number[][] {
-  const grid: number[][] = Array.from({ length: GRID_SIZE }, () =>
-    Array<number>(GRID_SIZE).fill(-1),
-  )
-  for (let i = 0; i < level.blocks.length; i++) {
-    const b = level.blocks[i]
-    const pos = positions[i]
-    if (b.axis === 'h') {
-      for (let k = 0; k < b.len; k++) {
-        grid[b.y][pos + k] = i
-      }
-    } else {
-      for (let k = 0; k < b.len; k++) {
-        grid[pos + k][b.x] = i
-      }
-    }
+  const flat = buildOccupancyFlat(level.blocks, positions)
+  const grid: number[][] = []
+  for (let r = 0; r < GRID_SIZE; r++) {
+    const start = r * GRID_SIZE
+    grid.push(Array.from(flat.subarray(start, start + GRID_SIZE)))
   }
   return grid
 }
@@ -128,8 +125,7 @@ export function isWon(level: KavsakLevel, positions: readonly number[]): boolean
   if (!isBarrierOpen(level, positions)) return false
   const targetIdx = level.blocks.findIndex((b) => b.role === 'target')
   if (targetIdx < 0) return false
-  const target = level.blocks[targetIdx]
-  return positions[targetIdx] + target.len === GRID_SIZE
+  return isTargetAtExit(level.blocks, positions, targetIdx)
 }
 
 export function getValidRange(
@@ -137,28 +133,7 @@ export function getValidRange(
   positions: readonly number[],
   blockIndex: number,
 ): { min: number; max: number } {
-  const grid = buildOccupancyGrid(level, positions)
-  const b = level.blocks[blockIndex]
-  const pos = positions[blockIndex]
-  let min = pos
-  let max = pos
-
-  if (b.axis === 'h') {
-    while (min > 0 && grid[b.y][min - 1] === -1) {
-      min--
-    }
-    while (max + b.len < GRID_SIZE && grid[b.y][max + b.len] === -1) {
-      max++
-    }
-  } else {
-    while (min > 0 && grid[min - 1][b.x] === -1) {
-      min--
-    }
-    while (max + b.len < GRID_SIZE && grid[max + b.len][b.x] === -1) {
-      max++
-    }
-  }
-  return { min, max }
+  return getValidSlideRange(level.blocks, positions, blockIndex)
 }
 
 export function applyMove(
@@ -166,13 +141,8 @@ export function applyMove(
   level: KavsakLevel,
   move: KavsakMove,
 ): KavsakState | null {
-  if (move.blockIndex < 0 || move.blockIndex >= level.blocks.length) return null
-  const cur = state.positions[move.blockIndex]
-  if (move.toPos === cur) return null
-  const range = getValidRange(level, state.positions, move.blockIndex)
-  if (move.toPos < range.min || move.toPos > range.max) return null
-  const nextPos = [...state.positions]
-  nextPos[move.blockIndex] = move.toPos
+  const nextPos = applySlideMove(level.blocks, state.positions, move.blockIndex, move.toPos)
+  if (!nextPos) return null
   return {
     levelId: state.levelId,
     positions: nextPos,
@@ -189,109 +159,17 @@ export function solveKavsak(
   startPositions: readonly number[] = getInitialPositions(level),
   maxStates = 80000,
 ): SolveResult {
-  if (isWon(level, startPositions)) {
-    return { solvable: true, minMoves: 0, moves: [] }
+  const res = solveSlidingBfs(
+    level.blocks,
+    startPositions,
+    (pos) => isWon(level, pos),
+    { maxStates },
+  )
+  return {
+    solvable: res.solvable,
+    minMoves: res.minMoves,
+    moves: res.moves.map((m) => ({ blockIndex: m.pieceIndex, toPos: m.toPos })),
   }
-
-  const startKey = encodePositions(startPositions)
-  const visited = new Set<string>([startKey])
-  const queuePos: (readonly number[])[] = [startPositions]
-  const parentIdx: number[] = [-1]
-  const moveTaken: (KavsakMove | null)[] = [null]
-
-  let head = 0
-  while (head < queuePos.length && visited.size < maxStates) {
-    const curPos = queuePos[head]
-    const grid = buildOccupancyGrid(level, curPos)
-
-    for (let i = 0; i < level.blocks.length; i++) {
-      const b = level.blocks[i]
-      const pos = curPos[i]
-
-      if (b.axis === 'h') {
-        for (let np = pos - 1; np >= 0 && grid[b.y][np] === -1; np--) {
-          const nextPos = [...curPos]
-          nextPos[i] = np
-          const key = encodePositions(nextPos)
-          if (!visited.has(key)) {
-            visited.add(key)
-            const idx = queuePos.length
-            queuePos.push(nextPos)
-            parentIdx.push(head)
-            moveTaken.push({ blockIndex: i, toPos: np })
-            if (isWon(level, nextPos)) {
-              return reconstructPath(idx, parentIdx, moveTaken)
-            }
-          }
-        }
-        for (let np = pos + 1; np + b.len <= GRID_SIZE && grid[b.y][np + b.len - 1] === -1; np++) {
-          const nextPos = [...curPos]
-          nextPos[i] = np
-          const key = encodePositions(nextPos)
-          if (!visited.has(key)) {
-            visited.add(key)
-            const idx = queuePos.length
-            queuePos.push(nextPos)
-            parentIdx.push(head)
-            moveTaken.push({ blockIndex: i, toPos: np })
-            if (isWon(level, nextPos)) {
-              return reconstructPath(idx, parentIdx, moveTaken)
-            }
-          }
-        }
-      } else {
-        for (let np = pos - 1; np >= 0 && grid[np][b.x] === -1; np--) {
-          const nextPos = [...curPos]
-          nextPos[i] = np
-          const key = encodePositions(nextPos)
-          if (!visited.has(key)) {
-            visited.add(key)
-            const idx = queuePos.length
-            queuePos.push(nextPos)
-            parentIdx.push(head)
-            moveTaken.push({ blockIndex: i, toPos: np })
-            if (isWon(level, nextPos)) {
-              return reconstructPath(idx, parentIdx, moveTaken)
-            }
-          }
-        }
-        for (let np = pos + 1; np + b.len <= GRID_SIZE && grid[np + b.len - 1][b.x] === -1; np++) {
-          const nextPos = [...curPos]
-          nextPos[i] = np
-          const key = encodePositions(nextPos)
-          if (!visited.has(key)) {
-            visited.add(key)
-            const idx = queuePos.length
-            queuePos.push(nextPos)
-            parentIdx.push(head)
-            moveTaken.push({ blockIndex: i, toPos: np })
-            if (isWon(level, nextPos)) {
-              return reconstructPath(idx, parentIdx, moveTaken)
-            }
-          }
-        }
-      }
-    }
-    head++
-  }
-
-  return { solvable: false, minMoves: -1, moves: [] }
-}
-
-function reconstructPath(
-  goalIdx: number,
-  parentIdx: number[],
-  moveTaken: (KavsakMove | null)[],
-): SolveResult {
-  const moves: KavsakMove[] = []
-  let cur = goalIdx
-  while (cur > 0) {
-    const m = moveTaken[cur]
-    if (m) moves.push(m)
-    cur = parentIdx[cur]
-  }
-  moves.reverse()
-  return { solvable: true, minMoves: moves.length, moves }
 }
 
 export function getHint(

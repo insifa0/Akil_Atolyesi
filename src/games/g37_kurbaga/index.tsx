@@ -197,83 +197,8 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
     : blocked ? 'Hamle kalmadı. Geri al veya yeniden başlat.'
       : message || (selected === null ? 'Sıçratmak istediğin kurbağayı seç.' : 'İşaretli boş nilüferlerden birini seç.')
 
-  return (
-    <GameFrame meta={meta} settings={settings} onBack={onBack}
-      subtitle={isDaily ? 'Günlük bulmaca' : level.name}
-      canUndo={history.length > 0 && !won} onUndo={undo}
-      onRestart={() => loadLevel(levelIndex)}
-      result={showResult ? makeResult(history.length) : null}
-      onDismissResult={() => setShowResult(false)}
-    >
-      {/* Sol Kontrol Paneli */}
-      <div className="frog-controls">
-        {!isDaily && (
-          <label className="frog-level">
-            <span>Bölüm</span>
-            <select value={levelIndex} onChange={event => loadLevel(Number(event.target.value))}>
-              {LEVELS.map((item, index) => <option key={item.name} value={index}>{index + 1}. {item.name}</option>)}
-            </select>
-          </label>
-        )}
-
-        <div className="seg-group" role="group" aria-label="Görünüm Modu" style={{ alignSelf: 'center' }}>
-          <button
-            type="button"
-            className={`seg-btn ${viewMode === '3d' ? 'active' : ''}`}
-            onClick={() => {
-              sfx.tap()
-              setViewMode('3d')
-            }}
-          >
-            <Box size={14} /> 3D
-          </button>
-          <button
-            type="button"
-            className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
-            onClick={() => {
-              sfx.tap()
-              setViewMode('2d')
-            }}
-          >
-            <Grid2x2 size={14} /> 2D
-          </button>
-        </div>
-
-        <div className="frog-stats">
-          <div className="frog-stat-chip">
-            <span>Hamle</span>
-            <strong>{history.length}</strong>
-          </div>
-          <div className="frog-stat-chip">
-            <span>Kurbağa</span>
-            <strong>{frogCount}</strong>
-          </div>
-        </div>
-
-        <button type="button" className="btn btn-oak frog-hint-btn" onClick={showHint} disabled={won || blocked}>
-          <Lightbulb size={17} aria-hidden="true" /> İpucu Göster
-        </button>
-
-        <p className="frog-status" role="status">{status}</p>
-
-        {won && !isDaily && levelIndex + 1 < LEVELS.length && (
-          <button type="button" className="btn btn-primary frog-next-btn" onClick={() => loadLevel(levelIndex + 1)}>
-            Sonraki Bölüm
-          </button>
-        )}
-
-        <div className="frog-guide">
-          <strong>Nasıl Oynanır?</strong>
-          <ul>
-            <li>Bir kurbağayı seç ve diğer kurbağanın üzerinden boş nilüfere atlat.</li>
-            <li>Üzerinden atlanan yeşil kurbağa suya dalar.</li>
-            <li>Gölette yalnızca <strong>taçlı altın kurbağa</strong> kalınca kazanırsın!</li>
-          </ul>
-        </div>
-      </div>
-
-      {/* Sağ Oyun Tahtası (3D Gölet veya 2D Yedek) */}
-      {(() => {
+    // Sağ Oyun Tahtası (3D Gölet veya 2D Yedek)
+  const boardElement = (() => {
         const pond2D = (
           <div className="board-stage frog-board-stage" aria-label="Kurbağa bulmacası">
         <div className="frog-pond" role="group" aria-label="Gölet">
@@ -390,7 +315,85 @@ export default function KurbagaGame({ meta, settings, isDaily, dailySeed = 0, on
         }
 
         return pond2D
-      })()}
+      })()
+
+  return (
+    <GameFrame meta={meta} settings={settings} onBack={onBack}
+      subtitle={isDaily ? 'Günlük bulmaca' : level.name}
+      canUndo={history.length > 0 && !won} onUndo={undo}
+      onRestart={() => loadLevel(levelIndex)}
+      result={showResult ? makeResult(history.length) : null}
+      onDismissResult={() => setShowResult(false)}
+      board={boardElement}
+    >
+      {/* Sol Kontrol Paneli */}
+      <div className="frog-controls">
+        {!isDaily && (
+          <label className="frog-level">
+            <span>Bölüm</span>
+            <select value={levelIndex} onChange={event => loadLevel(Number(event.target.value))}>
+              {LEVELS.map((item, index) => <option key={item.name} value={index}>{index + 1}. {item.name}</option>)}
+            </select>
+          </label>
+        )}
+
+        <div className="seg-group" role="group" aria-label="Görünüm Modu" style={{ alignSelf: 'center' }}>
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '3d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('3d')
+            }}
+          >
+            <Box size={14} /> 3D
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${viewMode === '2d' ? 'active' : ''}`}
+            onClick={() => {
+              sfx.tap()
+              setViewMode('2d')
+            }}
+          >
+            <Grid2x2 size={14} /> 2D
+          </button>
+        </div>
+
+        <div className="frog-stats">
+          <div className="frog-stat-chip">
+            <span>Hamle</span>
+            <strong>{history.length}</strong>
+          </div>
+          <div className="frog-stat-chip">
+            <span>Kurbağa</span>
+            <strong>{frogCount}</strong>
+          </div>
+        </div>
+
+        <button type="button" className="btn btn-oak frog-hint-btn" onClick={showHint} disabled={won || blocked}>
+          <Lightbulb size={17} aria-hidden="true" /> İpucu Göster
+        </button>
+
+        <p className="frog-status" role="status">{status}</p>
+
+        {won && !isDaily && levelIndex + 1 < LEVELS.length && (
+          <button type="button" className="btn btn-primary frog-next-btn" onClick={() => loadLevel(levelIndex + 1)}>
+            Sonraki Bölüm
+          </button>
+        )}
+
+        <div className="frog-guide">
+          <strong>Nasıl Oynanır?</strong>
+          <ul>
+            <li>Bir kurbağayı seç ve diğer kurbağanın üzerinden boş nilüfere atlat.</li>
+            <li>Üzerinden atlanan yeşil kurbağa suya dalar.</li>
+            <li>Gölette yalnızca <strong>taçlı altın kurbağa</strong> kalınca kazanırsın!</li>
+          </ul>
+        </div>
+      </div>
+
+
     </GameFrame>
   )
 }

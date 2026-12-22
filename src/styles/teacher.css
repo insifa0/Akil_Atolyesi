@@ -1,0 +1,254 @@
+/* Explorer Mascots, Player Avatars & Smooth Piece Animations */
+.explorer-mascots {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.explorer-mascots img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(23, 62, 53, 0.25));
+  transition: transform 220ms var(--anim-spring);
+}
+
+.explorer-mascots img:hover {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.teacher-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  background: #FFFDF8;
+  border: 1.5px solid #FFE48A;
+  flex-shrink: 0;
+}
+
+.victory-explorers {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.victory-explorers img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  animation: popIn 380ms var(--anim-spring) both;
+}
+
+.board-stage svg circle,
+.board-stage svg rect,
+.board-stage svg polygon,
+.board-stage svg g {
+  transition: transform 220ms var(--anim-spring), opacity 180ms ease, filter 180ms ease;
+}
+
+/* Clear keyboard & mouse focus ring for computer/smartboard use */
+.btn:focus-visible,
+.seg-btn:focus-visible,
+.filter-chip:focus-visible,
+.game-card:focus-visible,
+.switch-btn:focus-visible,
+input:focus-visible {
+  outline: 3px solid #FFB300;
+  outline-offset: 2px;
+}
+
+/* Teacher & Classroom Mode */
+.teacher-toggle-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 0.84rem;
+  color: #12544b;
+  background: #FFF9EE;
+  border-color: #D7B98A;
+}
+
+.teacher-toggle-btn.active {
+  color: #173e35;
+  background: linear-gradient(180deg, #ffe580, #ffca38 70%, #efaa14);
+  border-color: #a6640d;
+  border-bottom-color: #8c5314;
+}
+
+.filter-row-sub {
+  margin-top: 6px;
+  padding-top: 2px;
+}
+
+.filter-chip-sm {
+  padding: 5px 11px;
+  font-size: 0.78rem;
+}
+
+.teacher-settings-box {
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #FFF7E4;
+  border: 1.5px solid #EAD1A6;
+}
+
+.teacher-name-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.teacher-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--text-soft);
+}
+
+.teacher-field input,
+.teacher-inline-names input {
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1.5px solid #DEC294;
+  background: #FFFFFF;
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.teacher-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: linear-gradient(90deg, #174f46 0%, #1e6b5e 100%);
+  color: #FFFDF6;
+  border-bottom: 2px solid #0e3832;
+  box-shadow: 0 3px 10px rgba(14, 56, 50, 0.22);
+  z-index: 12;
+}
+
+.teacher-bar-left,
+.teacher-bar-actions,
+.teacher-inline-names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.teacher-inline-names input {
+  width: 112px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+
+.teacher-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #FFE48A;
+}
+
+.teacher-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 240, 198, 0.36);
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 110ms ease;
+}
+
+.teacher-chip:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.teacher-chip.active {
+  background: #FFD44D;
+  color: #173e35;
+  border-color: #FFF3C4;
+}
+
+.teacher-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #FFFFFF;
+}
+
+.teacher-dot.p1 {
+  background: var(--team-1);
+}
+
+.teacher-dot.p2 {
+  background: var(--team-2);
+}
+
+.teacher-winner-pill {
+  display: inline-block;
+  margin: 4px auto 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #FFF3C4;
+  border: 1.5px solid #E5A84B;
+  color: #173e35;
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.app-viewport.teacher-mode .score-box.active {
+  box-shadow: 0 0 0 3px #FFB300, 0 6px 14px rgba(130, 82, 24, 0.16);
+}
+
+.app-viewport.teacher-large-text .game-topbar-title h2 {
+  font-size: 1.44rem;
+}
+
+.app-viewport.teacher-large-text .score-label {
+  font-size: 0.88rem;
+  color: #2A2038;
+}
+
+.app-viewport.teacher-large-text .score-val {
+  font-size: 1.56rem;
+}
+
+.app-viewport.teacher-large-text .status-pill,
+.app-viewport.teacher-large-text .toast-banner {
+  font-size: 1.04rem;
+  border-width: 2.5px;
+}
+
+.app-viewport.teacher-large-text .seg-btn {
+  font-size: 1rem;
+  padding: 9px 15px;
+}
+
+.app-viewport.teacher-large-text .turn-dot {
+  width: 20px;
+  height: 20px;
+}
+

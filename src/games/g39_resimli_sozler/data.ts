@@ -156,6 +156,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 15,
     type: 'atasozu',
     text: 'Acele işe şeytan karışır',
+    imagePath: 'sozler/15.jpg',
     meaning: 'Düşünmeden, telaşla yapılan işler yanlışlıklarla ve aksiliklerle sonuçlanır.',
     sceneTr: 'Çözülmüş ayakkabı bağcıklarına takılıp kolları havada telaşla düşen figürün ahşap blok kulesini devirip kırmızı boya kovasını her yere dökmesi.',
     sceneEn:
@@ -185,6 +186,7 @@ export const RESIMLI_SOZLER_DATA: readonly ResimliSozItem[] = [
     id: 18,
     type: 'atasozu',
     text: 'Akıl akıldan üstündür',
+    imagePath: 'sozler/18.jpg',
     meaning: 'Başkalarının fikirlerine danışmak daha iyi çözümler bulmamızı sağlar.',
     sceneTr: 'Yuvarlak ahşap masada bulmaca çözen iki figür; birinin üzerinde küçük sönükçe ampul, büyüteçle doğru parçayı gösteren diğerinin üzerinde ise çok daha büyük ve parlak altın ampul.',
     sceneEn:
